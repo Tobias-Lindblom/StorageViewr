@@ -26,6 +26,7 @@ import { startInventory, saveLocationCount, finishInventory } from "../src/featu
 import { getDashboard } from "../src/features/dashboard/service";
 import { getDashboardActivity } from "../src/features/dashboard/activity";
 import { getWarehouseSetupState } from "../src/features/dashboard/setup-state";
+import { getLocationOverview } from "../src/features/locations/location-overview-data";
 import { getVerification } from "../src/features/inventory/verification";
 import { getInventoryHealthSummary } from "../src/features/inventory/inventory-health";
 import { listDiscrepancies, updateDiscrepancy } from "../src/features/inventory/discrepancies";
@@ -747,8 +748,8 @@ test("dashboard prioritizes real open discrepancies and excludes unplaced produc
   assert.equal(result.insights.health.openDiscrepancies, 1);
   assert.equal(result.insights.health.productsWithoutInventory, 1);
   assert.equal(result.insights.pendingDiscrepancies, 1);
-  assert.equal(result.insights.suggestedLocations[0].id, f.location.id);
-  assert.ok(!result.insights.suggestedLocations.some(row => row.id === uncounted.id));
+  assert.equal(result.insights.health.attentionItems[0].locationId, f.location.id);
+  assert.ok(!result.insights.health.attentionItems.some(row => row.locationId === uncounted.id));
 });
 
 test("dashboard health verifies every placement, ignores active counts and separates old or changed stock", async () => {
@@ -876,4 +877,77 @@ test("location activity scopes physical counts and stock history without duplica
   const pending = await startInventory(f.context, { name: "Pågående kontroll", warehouseId: f.warehouse.id, locationIds: [f.location.id] });
   await saveLocationCount(f.context, pending.id, f.location.id, f.count(13, 2));
   assert.deepEqual(await getDashboardActivity(worker, { locationId: f.location.id }), counted);
+});
+
+test("overview events group completed inventories and describe receipts and transfers without duplicate destinations", async () => {
+  const f = await fixture(10);
+  await saveLocationCount(f.context, f.inventory.id, f.location.id, f.count(10));
+  await saveLocationCount(f.context, f.inventory.id, f.empty.id, f.blank);
+  await finish(f);
+  const receipt = await registerStockMovement(f.context, {
+    type: "RECEIPT", productId: f.product.id, locationId: f.location.id,
+    quantity: 5, expectedVersion: 1, reason: "Leverans",
+  });
+  assert.equal(receipt.type, "RECEIPT");
+  await registerStockMovement(f.context, {
+    type: "TRANSFER", productId: f.product.id,
+    sourceLocationId: f.location.id, destinationLocationId: f.empty.id,
+    quantity: 2, expectedSourceVersion: receipt.version, expectedDestinationVersion: null,
+    reason: "Fördela material",
+  });
+  const items = await getDashboardActivity(f.context);
+  assert.equal(items.length, 3);
+  assert.deepEqual(new Set(items.map(row => row.kind)), new Set(["receipt", "transfer", "inventory"]));
+  assert.equal(items.find(row => row.kind === "receipt")?.description, "GLOVE-01 – 5 st till A-01-01");
+  const transfer = items.filter(row => row.kind === "transfer");
+  assert.equal(transfer.length, 1);
+  assert.equal(transfer[0].description, "GLOVE-01 – 2 st från A-01-01 till A-01-02");
+  const completed = items.find(row => row.kind === "inventory")!;
+  assert.equal(completed.title, "Inventering slutförd");
+  assert.equal(completed.description, "September – Huvudlager");
+  assert.equal(completed.href, "/inventories/" + f.inventory.id);
+  assert.equal(completed.createdAt, (await InventorySession.findById(f.inventory.id).lean())?.completedAt?.toISOString());
+  const worker = await getDashboardActivity({ ...f.context, role: "warehouse" });
+  assert.equal(worker.length, 1);
+  assert.equal(worker[0].id, completed.id);
+  assert.deepEqual(await getDashboardActivity(tenant()), []);
+});
+
+
+test("location overview uses completed tenant counts and real ledger trust, leaving unscored places unknown", async () => {
+  const f = await fixture(10);
+  await saveLocationCount(f.context, f.inventory.id, f.location.id, f.count(10));
+  await saveLocationCount(f.context, f.inventory.id, f.empty.id, f.blank);
+  const pending = await getLocationOverview(f.context);
+  assert.ok(pending.every(row => row.lastCountedAt === null && !row.verified));
+  await finish(f);
+  const completed = await getLocationOverview(f.context, f.warehouse.id);
+  const occupied = completed.find(row => row.id === f.location.id)!;
+  const empty = completed.find(row => row.id === f.empty.id)!;
+  assert.equal(occupied.verified, true);
+  assert.equal(occupied.healthScore, 100);
+  assert.ok(occupied.lastCountedAt);
+  assert.equal(empty.verified, true);
+  assert.equal(empty.healthScore, null);
+  assert.ok(empty.lastCountedAt);
+  const never = await createLocation(f.context, { warehouseId: f.warehouse.id, zone: "B", shelf: "02", position: "01" });
+  const neverCounted = (await getLocationOverview(f.context)).find(row => row.id === never.id)!;
+  assert.equal(neverCounted.lastCountedAt, null);
+  assert.equal(neverCounted.healthScore, null);
+  assert.equal(neverCounted.verified, false);
+  await correctStock(f.context, { ...f.pair, quantity: 11, expectedVersion: 1, reason: "Manuell korrigering" });
+  const changed = (await getLocationOverview(f.context)).find(row => row.id === f.location.id)!;
+  assert.equal(changed.verified, false);
+  assert.equal(changed.healthScore, 0);
+  assert.equal(changed.lastCountedAt, occupied.lastCountedAt);
+  const oldDate = new Date(Date.now() - 40 * 86_400_000);
+  await InventorySessionLocation.updateOne({ organizationId: f.context.organizationId, locationId: f.empty.id }, { $set: { completedAt: oldDate } });
+  const staleEmpty = (await getLocationOverview(f.context)).find(row => row.id === f.empty.id)!;
+  assert.equal(staleEmpty.verified, false);
+  assert.equal(staleEmpty.healthScore, null);
+  assert.equal(staleEmpty.lastCountedAt, oldDate.toISOString());
+  assert.deepEqual(await getLocationOverview(tenant()), []);
+  assert.deepEqual(await getLocationOverview(tenant(), f.warehouse.id), []);
+  await updateLocation(f.context, never.id, { zone: "B", shelf: "02", position: "01", active: false });
+  assert.ok((await getLocationOverview({ ...f.context, role: "warehouse" })).every(row => row.active && row.id !== never.id));
 });

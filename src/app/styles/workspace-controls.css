@@ -1,0 +1,93 @@
+/* Shared controls for the workspace and its portal dialogs. */
+@media screen {
+  body:has(.workspace-theme) {
+    --glass-control: #172f3b;
+    --glass-control-hover: #203d49;
+    --glass-control-border: rgb(188 224 233 / 0.42);
+    --glass-control-shadow: inset 0 1px 0 rgb(235 251 255 / 0.12);
+    --glass-primary: #145650;
+    --glass-primary-hover: #1b6860;
+    --brand-gradient: var(--glass-primary);
+    --on-brand: #effffb;
+    --action-surface: var(--glass-primary);
+  }
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    body:has(.workspace-theme) {
+      --glass-control: linear-gradient(135deg, rgb(203 235 242 / 0.09), transparent 70%), rgb(9 29 40 / 0.62);
+      --glass-control-hover: linear-gradient(135deg, rgb(203 235 242 / 0.13), transparent 70%), rgb(15 42 54 / 0.74);
+      --glass-primary: linear-gradient(135deg, rgb(173 255 237 / 0.10), transparent 70%), rgb(8 85 79 / 0.86);
+      --glass-primary-hover: linear-gradient(135deg, rgb(173 255 237 / 0.14), transparent 70%), rgb(12 101 92 / 0.94);
+    }
+  }
+
+  body:has(.workspace-theme) :is(.workspace-theme, .bottom-sheet, .profile-menu) :is(
+    input:not(:where([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="range"], [type="submit"])), select, textarea,
+    .product-search-field, .location-search-field, .field-readonly, .location-code-preview,
+    .button-secondary, .product-page-control, .product-filter-trigger, .location-filter-trigger,
+    .product-stock-chip, .location-status-chip, .location-all-chip, .location-select-chip, .choice-chip,
+    .location-toolbar-action, .inventory-discrepancy-actions button,
+    .product-edit-link, .location-edit-action, .warehouse-more-trigger, .product-more-trigger,
+    .quick-action, .scanner-manual-trigger, .page-heading-back
+  ) {
+    border-color: var(--glass-control-border);
+    background: var(--glass-control);
+    color: var(--text-primary);
+    box-shadow: var(--glass-control-shadow);
+    -webkit-backdrop-filter: var(--glass-backdrop);
+    backdrop-filter: var(--glass-backdrop);
+  }
+  body:has(.workspace-theme) :is(.workspace-theme, .bottom-sheet, .profile-menu) :is(
+    .button, .product-create, .location-create, .warehouse-create, .inventory-create,
+    .organization-primary-action, .location-inventory-action, .scanner-submit, .scanner-retry, .setup-primary-action
+  ) {
+    border-color: rgb(127 245 232 / 0.48);
+    background: var(--glass-primary);
+    color: var(--on-brand);
+    box-shadow: var(--glass-control-shadow);
+    -webkit-backdrop-filter: var(--glass-backdrop);
+    backdrop-filter: var(--glass-backdrop);
+  }
+  body:has(.workspace-theme) :is(.workspace-theme, .bottom-sheet, .profile-menu) :is(
+    .product-stock-chip.is-active, .location-status-chip.is-active, .location-all-chip.is-active,
+    .location-select-chip.is-selected, .inventory-discrepancy-actions button.is-selected, .choice-chip[aria-checked="true"], .choice-chip[aria-pressed="true"]
+  ) { background: var(--glass-primary); border-color: var(--border-active); color: var(--on-brand); }
+
+  /* Search and select wrappers own the glass; their inner fields stay clear. */
+  body:has(.workspace-theme) :is(.workspace-theme, .bottom-sheet) :is(.product-search-field, .location-search-field, .location-select-chip) > :is(input, select) {
+    background: transparent; border: 0; box-shadow: none;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  /* Fields inside a frosted panel do not need a second blur pass. */
+  body:has(.workspace-theme) :is(.panel, .form-card, .product-editor-card, .bottom-sheet) :is(input, select, textarea, .button, .button-secondary, .field-readonly, .location-code-preview) {
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  body:has(.workspace-theme) :is(.workspace-theme, .bottom-sheet) :is(input, textarea)::placeholder { color: #b7cbd4; opacity: 1; }
+  body:has(.workspace-theme) select { color-scheme: dark; }
+  body:has(.workspace-theme) :is(option, optgroup) { background: #172f3b; color: #f5fafc; }
+  body:has(.workspace-theme) :is(.workspace-theme, .bottom-sheet) :is(input, textarea, select)[aria-invalid="true"] { border-color: var(--danger); }
+  body:has(.workspace-theme) :is(.workspace-theme, .bottom-sheet) :is(input, select, textarea):focus,
+  body:has(.workspace-theme) :is(.workspace-theme, .bottom-sheet) :is(.product-search-field, .location-search-field, .location-select-chip):focus-within {
+    border-color: var(--brand-light); box-shadow: var(--glass-control-shadow), 0 0 0 2px rgb(127 245 232 / 0.18);
+  }
+  body:has(.workspace-theme) :is(.workspace-theme, .bottom-sheet) :is(.product-search-field, .location-search-field, .location-select-chip) > :is(input, select):focus {
+    box-shadow: none;
+  }
+  body:has(.workspace-theme) .location-overview .location-filter-trigger {
+    min-height: 40px; padding-inline: 12px; border: 1px solid var(--glass-control-border); border-radius: 12px;
+  }
+  body:has(.workspace-theme) .workspace-theme .location-toolbar-action { border-radius: 12px; }
+  body:has(.workspace-theme) .workspace-theme :is(.location-all-chip, .location-select-chip) { min-height: 40px; }
+
+  @media (hover: hover) {
+    body:has(.workspace-theme) :is(.workspace-theme, .bottom-sheet) :is(.button-secondary, .product-page-control, .product-filter-trigger, .location-filter-trigger, .product-edit-link, .location-edit-action, .page-heading-back):hover:not(:disabled) {
+      background: var(--glass-control-hover); border-color: var(--border-strong); color: var(--text-primary);
+    }
+    body:has(.workspace-theme) :is(.workspace-theme, .bottom-sheet) :is(.button, .product-create, .location-create, .warehouse-create, .inventory-create, .organization-primary-action, .location-inventory-action, .scanner-submit, .scanner-retry):hover:not(:disabled) {
+      background: var(--glass-primary-hover); color: var(--on-brand); filter: none;
+    }
+  }
+  body:has(.workspace-theme) :is(.workspace-theme, .bottom-sheet) .button-receipt { background: #174d3e; border-color: var(--success); color: #b8f8db; }
+  @media (prefers-reduced-transparency: reduce) {
+    body:has(.workspace-theme) { --glass-control: #172f3b; --glass-control-hover: #203d49; --glass-primary: #145650; --glass-primary-hover: #1b6860; }
+  }
+}

@@ -1,7 +1,5 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
-import { MaterialArrow } from "@/components/material-arrow";
 import { PageHeading } from "@/components/page-heading";
 import { WarehouseForm } from "@/features/warehouses/warehouse-form";
 import { getWarehouse } from "@/features/warehouses/service";
@@ -19,14 +17,9 @@ export default async function EditWarehousePage({
   const warehouse = await pageResource(() => getWarehouse(context, id));
   return (
     <AppShell context={context}>
-      <Link
-        href="/warehouses"
-        className="page-back"
-      >
-        <MaterialArrow name="back" />
-        Alla lager
-      </Link>
       <PageHeading
+        backHref="/warehouses"
+        backLabel="Tillbaka till lager"
         title="Redigera lager"
         description={warehouse.name + " · " + warehouse.code}
       />

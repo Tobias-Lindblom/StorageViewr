@@ -12,7 +12,7 @@ export function LocationProductList({ items }: { items: StockData["items"] }) {
         <span className="location-product-identity">
           <span>{row.productName}</span><span>SKU {row.sku}{!row.active && " · Inaktiv"}</span>
         </span>
-        <strong className={"location-product-quantity" + (row.quantity === 0 ? " is-empty" : "")}>{row.quantity.toLocaleString("sv-SE")} st</strong>
+        <strong className={"location-product-quantity" + (row.quantity === 0 ? " is-empty" : "")}><span className="location-quantity-label">Antal</span><span className="location-quantity-value">{row.quantity.toLocaleString("sv-SE")}</span><small>st</small></strong>
         <AppIcon name="chevron" width={14} height={14} className="shrink-0 text-muted" />
       </Link>
     </li>)}

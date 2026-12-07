@@ -6,7 +6,7 @@ export function ProductPlacementList({ items }: { items: StockData["items"] }) {
   return <ul className="product-placement-list">
     {items.map(row => <li key={row.id}>
       <Link href={"/locations/" + row.locationId} className="product-placement-row">
-        <span className="product-location-marker"><AppIcon name="location" width={28} height={28} fill="currentColor" strokeWidth={0} fillRule="evenodd" /></span>
+        <span className="product-location-marker"><AppIcon name="location" width={24} height={24} /></span>
         <div className="product-placement-identity">
           <p>{row.locationCode}</p>
           <span>{row.warehouseName}{!row.active && " · Inaktiv"}</span>

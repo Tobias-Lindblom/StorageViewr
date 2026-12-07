@@ -10,6 +10,7 @@ import { getInventoryHealthSummary } from "./inventory-health";
 type Count = InventoryCountRecord & { _id: Types.ObjectId };
 export type VerificationData = {
   countedAt: string | null;
+  countedByName?: string | null;
   sessionId: string | null;
   state: "never" | "partial" | "changed" | "old" | "verified";
   checked: number;
@@ -36,6 +37,7 @@ export async function getVerification(context: TenantContext, input: unknown, st
   let counts: Count[] = [];
   let fallbackDate: Date | null = null;
   let sessionId: string | null = null;
+  let countedByName: string | null = null;
   if (scope.productId) {
     const latest = await InventoryCount.aggregate<Count>([
       { $match: { ...filter, productId: new Types.ObjectId(scope.productId) } },
@@ -47,7 +49,7 @@ export async function getVerification(context: TenantContext, input: unknown, st
     counts = latest;
   } else {
     const places = await InventorySessionLocation.aggregate<{
-      inventorySessionId: Types.ObjectId; completedAt?: Date;
+      inventorySessionId: Types.ObjectId; completedAt?: Date; completedByName?: string;
     }>([
       { $match: { ...filter, locationId: new Types.ObjectId(scope.locationId), status: "counted" } },
       completedSession(context), { $unwind: "$session" },
@@ -57,6 +59,7 @@ export async function getVerification(context: TenantContext, input: unknown, st
     if (place) {
       sessionId = String(place.inventorySessionId);
       fallbackDate = place.completedAt ?? null;
+      countedByName = place.completedByName ?? null;
       counts = await InventoryCount.find({ ...filter, locationId: scope.locationId,
         inventorySessionId: place.inventorySessionId }).lean();
     }
@@ -103,7 +106,7 @@ export async function getVerification(context: TenantContext, input: unknown, st
   const verifiedQuantity = allCounted
     ? relevant.reduce((sum, row) => sum + BigInt(row.countedQuantity), BigInt(0)).toString()
     : null;
-  return { countedAt: date?.toISOString() ?? null, sessionId, state,
+  return { countedAt: date?.toISOString() ?? null, countedByName, sessionId, state,
     checked: matching.length, total: stock.items.length,
     corrections: relevant.filter(row => row.difference !== 0).length, productScope,
     verifiedQuantity, healthScore, openDiscrepancies };

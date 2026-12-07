@@ -109,19 +109,15 @@
 .product-placement-list > li + li,
 .inventory-place-list > li + li { border-top: 1px solid var(--border-subtle); }
 
-.quick-action,
-.dashboard-action {
+.quick-action {
   border-color: var(--border-default);
   border-radius: var(--radius-sm);
   background: var(--surface-1);
   color: var(--text-primary);
 }
-.quick-action-success,
-.action-success { border-color: var(--border-default); background: var(--surface-1); color: var(--color-success); }
-.quick-action-neutral,
-.action-neutral { border-color: var(--border-default); background: var(--surface-1); color: var(--brand); }
-.quick-action:hover,
-.dashboard-action:hover { border-color: color-mix(in srgb, currentColor 38%, var(--border-default)); background: var(--surface-2); filter: none; }
+.quick-action-success { border-color: var(--border-default); background: var(--surface-1); color: var(--color-success); }
+.quick-action-neutral { border-color: var(--border-default); background: var(--surface-1); color: var(--brand); }
+.quick-action:hover { border-color: color-mix(in srgb, currentColor 38%, var(--border-default)); background: var(--surface-2); filter: none; }
 
 .dashboard-card {
   border-color: var(--border-subtle);
@@ -133,9 +129,6 @@
 .health-progress > span { background: var(--brand-strong); box-shadow: none; }
 .health-metrics,
 .health-metrics li + li { border-color: var(--border-subtle); }
-.dashboard-focus-action { border-color: var(--border-subtle); border-radius: var(--radius-sm); background: var(--surface-2); }
-.dashboard-focus-action:hover { border-color: var(--border-active); background: var(--surface-3); }
-.dashboard-focus-icon { background: color-mix(in srgb, var(--color-cyan) 10%, var(--surface-3)); }
 .dashboard-overview-block {
   gap: 0;
   overflow: hidden;
@@ -156,7 +149,6 @@
   border-radius: var(--radius-md);
   background: var(--surface-1);
 }
-.dashboard-activity-overview .activity-amount { border-color: color-mix(in srgb, currentColor 34%, transparent); background: color-mix(in srgb, currentColor 8%, transparent); }
 
 .scanner-camera {
   border-color: var(--border-default);
@@ -265,8 +257,7 @@
   .button:active:not(:disabled),
   .button-secondary:active:not(:disabled),
   .product-create:active,
-  .location-create:active,
-  .dashboard-action:active { transform: none; }
+  .location-create:active { transform: none; }
 }
 .discrepancy-list { max-width: 980px; }
 .discrepancy-row { grid-template-columns: auto minmax(0, 1fr) auto; cursor: default; }

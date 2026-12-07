@@ -1,5 +1,78 @@
 # StorageViewr UI-system
 
+## Aktuellt designsystem, 2026-12-07
+
+Arbetsappen och autentiseringsvyerna använder dämpade mörkblå glasytor med teal
+som primär accent. Samma uttryck gäller listor, detaljvyer, formulär och dialoger. Se [implementation och QA](glassmorphism-review.md) samt
+`src/app/styles/workspace-theme.css` för gällande tokens och ytregler.
+Lagerbakgrunden ska vara urskiljbar: behåll hyllornas detaljer och använd
+CSS-nedtoning i stället för inbakad oskärpa. Toppbaren är transparent.
+Datakort använder genomskinligt, lätt frostat glas med diskreta reflexer
+och tunna ljusa kanter. Frostning hör till yttre kort, inte nästlade rader.
+Kontrollerna i workspace-controls.css ger sökfält, filter, formulär och
+knappar en gemensam mörk glasbotten, tunn kant och diskret reflex. Primära
+knappar och valda filter använder teal med ljus text. Lägg glaset på sökfältets
+yttre ram och undvik dubbla blur-lager i formulär. Bottennavigationen delar
+kortens glasyta och har en genomskinlig teal-markering för aktuell sida.
+I genomförda inventeringar använder värdesammanställningar samma yttre
+glasyta som övriga kort. Inre värdeceller och utfällda produktresultat är
+transparenta. Lagerplatser samlas i ett glaskort med tunna radavdelare.
+Bottom sheets använder en sammanhängande glasyta med 16 px lokal frostning,
+ljus kant och transparent rubrik- och knapprad. Bakomliggande sida tonas ned
+försiktigt. Behåll opak fallback vid reducerad transparens.
+Landingpage, pilot och utskrifter behåller sitt tidigare uttryck.
+Översikten visar KPI-kort, lagerhälsa och Senaste händelser med dämpade
+kanter, fristående statistikikoner och större händelsetext. Lagerhälsan
+sammanfattas i en statusmening och visar avvikelser när de finns.
+Aktiv mobilnavigation använder teal utan yttre glöd. Dagens fokus
+och översiktens snabbknappar är borttagna. Produktlistan använder separata
+glaskort med produktbild, SKU, lagerplats och en avdelad saldokolumn.
+Uppladdade produktbilder fyller miniatyren med centrerad beskärning, utan
+padding eller färgad kant. Helbildsvisningen visar hela fotot.
+Produktdetaljen har samlat produktkort, tre värdekolumner i eget kort, ett
+separat verifieringskort, lagerplatskort och samma händelsestil. Produktnamnet
+och redigeringsknappen har reserverade ytor och lagerplatsrubriken saknar
+antal. Lageråtgärder finns under Hantera. Lagerplatsöversikten visar separata
+glaskort med verifieringsstatus, senaste räkning och faktisk lagerhälsa samt
+filterchips för zon, status och lagerhälsa. Platsens detaljvy har separata
+identitets-, värde- och verifieringskort, produktlista och händelser.
+Lageråtgärderna finns under Hantera och borttagning i Redigera plats.
+Trepunktsmenyn och QR-dialogen är borttagna. Produktlistans rubrik saknar antal.
+Skannern har samma glasstil med separat kamerayta, felstatus, återförsök och
+knapp för manuell platskod. Videobilden återges utan visuella filter.
+Ny produkt och Redigera produkt använder tre separata glaskort med tydliga fält, ett eget bildkort och
+en gemensam handlingsrad i det normala dokumentflödet, efter produktbilden.
+Avbryt och Skapa/Spara ska inte vara sticky eller täcka formulärets innehåll.
+
+Sidhuvuden byggs med PageHeading. Komponenten äger titel, beskrivning,
+valfri primäråtgärd och tillbaka-länk. Alla arbetsvyer ska ha en kort,
+beskrivande text under sidtiteln, inklusive Lager, Historik och Inventering. Titelns storlek, vikt, radavstånd och
+bokstavsavstånd kommer från samma regler, även i dialoger och autentisering.
+Detaljernas produktnamn, platskod och inventeringsnamn behåller sin egen
+innehållshierarki under sidhuvudet.
+
+Ange backHref och en beskrivande backLabel för detalj-, skapa-, redigera-
+och undervyer. Knappen är 44 × 44 px och leder till överordnad route, så att
+direktlänkar fungerar utan tidigare webbläsarhistorik. Avgränsad historik går
+till produkten eller platsen; lageravgränsade lagerplatser går till lagerlistan.
+Huvudvyerna använder den ordinarie navigationen.
+
+Gemensamma regler för den fortsatta utvecklingen:
+
+- Använd temats yt- och kanttokens. Vanliga kort ska ha diskreta reflexer,
+  utan dekorativ glöd. Teal markerar handlingar och val; status har egna färger.
+- Sidrubriker är normalt 28 px på mobil och 32 px på desktop. Hjälptexter
+  och listornas metadata ska vara läsbara, med utrymme för radbrytning.
+- Formulärfält har mörk bakgrund, tydlig kant och 11 px hörnradie.
+  Primära knappar har en jämn tealton; sekundära handlingar är nedtonade.
+- Lager, inventering, historik, rapporter och företagsinställningar använder
+  samma ytor och avstånd. Undvik en extra färgad ruta runt varje ikon.
+- Konto- och företagsdialoger, Mer-menyn, autentisering, 404 och offlinevyn
+  följer samma färgsystem. Även PWA-ikoner och startbakgrund använder teal.
+
+Beskrivningen nedan dokumenterar det tidigare systemet; dess lila arbetsappsfärger
+och samlade KPI-block ersätts av det nya temalagret.
+
 ## Audit 2026-10-15
 
 Genomgången visade att PWA-skalet, safe-area-hanteringen och den interna

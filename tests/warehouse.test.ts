@@ -408,8 +408,6 @@ test("dashboard numbers reflect only real active data belonging to the current t
   assert.equal(empty.inventoryValueUnits, "0");
   assert.equal(empty.insights.health.score, null);
   assert.equal(empty.insights.health.totalPositions, 0);
-  assert.deepEqual(empty.insights.suggestedLocations, []);
-  assert.deepEqual(empty.activeInventories, []);
   assert.deepEqual(empty.activity, []);
   const warehouse = await createWarehouse(a, warehouseInput);
   const ownLocations = await createLocationBatch(a, { ...batchInput, warehouseId: warehouse.id });
@@ -432,64 +430,6 @@ test("dashboard numbers reflect only real active data belonging to the current t
     quantity: 1000,
     version: 1,
   });
-  const [activeInventory, completedInventory, foreignInventory] =
-    await InventorySession.create([
-      {
-        organizationId: a.organizationId,
-        warehouseId: warehouse.id,
-        warehouseName: warehouse.name,
-        name: "Pågående inventering",
-        status: "active",
-        startedBy: a.userId,
-      },
-      {
-        organizationId: a.organizationId,
-        warehouseId: warehouse.id,
-        warehouseName: warehouse.name,
-        name: "Genomförd inventering",
-        status: "completed",
-        startedBy: a.userId,
-        completedAt: new Date(),
-      },
-      {
-        organizationId: b.organizationId,
-        warehouseId: foreign.id,
-        warehouseName: foreign.name,
-        name: "Annat företags inventering",
-        status: "active",
-        startedBy: b.userId,
-      },
-    ]);
-  await InventorySessionLocation.create([
-    {
-      organizationId: a.organizationId,
-      inventorySessionId: activeInventory._id,
-      locationId: new Types.ObjectId(),
-      locationCode: "A-01-01",
-      status: "counted",
-    },
-    {
-      organizationId: a.organizationId,
-      inventorySessionId: activeInventory._id,
-      locationId: new Types.ObjectId(),
-      locationCode: "A-01-02",
-      status: "pending",
-    },
-    {
-      organizationId: a.organizationId,
-      inventorySessionId: completedInventory._id,
-      locationId: new Types.ObjectId(),
-      locationCode: "B-01-01",
-      status: "counted",
-    },
-    {
-      organizationId: b.organizationId,
-      inventorySessionId: foreignInventory._id,
-      locationId: new Types.ObjectId(),
-      locationCode: "C-01-01",
-      status: "counted",
-    },
-  ]);
   const dashboard = await getDashboard(a);
   assert.equal(dashboard.productCount, 1);
   assert.equal(dashboard.stockUnitCount, "1000");
@@ -497,19 +437,6 @@ test("dashboard numbers reflect only real active data belonging to the current t
   assert.equal((await getDashboard({ ...a, role: "warehouse" })).productCount, 1);
   assert.equal(dashboard.warehouseCount, 1);
   assert.equal(dashboard.locationCount, 10);
-  assert.deepEqual(dashboard.activeInventories, [
-    {
-      id: String(activeInventory._id),
-      name: "Pågående inventering",
-      warehouseName: warehouse.name,
-      counted: 1,
-      total: 2,
-    },
-  ]);
-  assert.deepEqual(
-    (await getDashboard({ ...a, role: "warehouse" })).activeInventories,
-    dashboard.activeInventories,
-  );
 });
 
 test("validation blocks malformed references, unsafe batches and open redirects", async () => {

@@ -1,5 +1,7 @@
 import type { SVGProps } from "react";
 const paths = {
+  home: "m3 10 9-7 9 7v11h-6v-7H9v7H3V10Z",
+  menu: "M4 6h16M4 12h16M4 18h16",
   info: "M12 11v6m0-10v.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0",
   keyboard: "M3 5h18v14H3zM6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M7 16h10",
   more: "M4 12h.01M12 12h.01M20 12h.01",
@@ -10,9 +12,12 @@ const paths = {
   plus: "M12 8v8M8 12h8M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0",
   minus: "M8 12h8M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0",
   edit: "m15 4 5 5M4 20l4-1L21 6l-5-5L3 14l1 6Z",
+  calendar: "M5 5h14v16H5V5ZM8 3v4M16 3v4M5 10h14M9 14h.01M15 14h.01M9 18h.01M15 18h.01",
   history: "M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0",
   filter: "M4 5h16M7 12h10M10 19h4",
   search: "M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6",
+  upload: "M12 16V3m-5 5 5-5 5 5M4 15v6h16v-6",
+  "history-back": "M3 4v5h5M3 9a9 9 0 1 1 1 9M12 7v5l-3 2",
   download: "M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4",
   transfer: "M7 7h12m-3-3 3 3-3 3M17 17H5m3 3-3-3 3-3",
   document: "M6 3h8l4 4v14H6V3Zm8 0v5h5M9 12h6M9 16h6",

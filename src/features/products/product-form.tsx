@@ -1,7 +1,8 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { AppIcon } from "@/components/app-icon";
 import { clientApi } from "@/lib/client-api";
 import { formatSekInput, parseSekValue } from "@/lib/money";
 import type { getProduct } from "./service";
@@ -13,6 +14,7 @@ export function ProductForm({
   initial?: Awaited<ReturnType<typeof getProduct>>;
 }) {
   const router = useRouter();
+  const fieldId = useId();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [photo, setPhoto] = useState<string | null | undefined>(undefined);
@@ -49,125 +51,68 @@ export function ProductForm({
     }
   }
   return (
-    <form onSubmit={submit} className="editor-form max-w-2xl">
-      <fieldset disabled={pending || photoBusy} className="space-y-5">
-        <section aria-labelledby="product-information-heading">
-          <h2 id="product-information-heading" className="form-section-heading">
-            Produktuppgifter
-          </h2>
-          <div className="space-y-5 form-card">
-            <label>
-              Produktnamn
-              <input
-                name="name"
-                required
-                minLength={2}
-                maxLength={160}
-                defaultValue={initial?.name}
-                placeholder="Exempel: Arbetshandske"
-                autoComplete="off"
-              />
-            </label>
-
-            <div className="grid gap-5 sm:grid-cols-2">
-              <label>
-                Artikelnummer (SKU)
-                <input
-                  name="sku"
-                  required
-                  maxLength={64}
-                  defaultValue={initial?.sku}
-                  placeholder="HANDSKE-01"
-                  autoCapitalize="characters"
-                  spellCheck={false}
-                />
-                <span className="mt-2 block text-xs font-normal leading-5 text-muted">
-                  Unikt artikelnummer. Sparas med stora bokstäver.
-                </span>
-              </label>
-              <label>
-                Streckkod <span className="font-normal text-muted">(valfritt)</span>
-                <input
-                  name="barcode"
-                  maxLength={100}
-                  defaultValue={initial?.barcode}
-                  placeholder="Skanna eller skriv in"
-                  spellCheck={false}
-                />
-              </label>
-            </div>
-
-            <label>
-              Styckvärde (kr) <span className="font-normal text-muted">(valfritt)</span>
-              <input
-                name="unitValue"
-                type="text"
-                inputMode="decimal"
-                maxLength={19}
-                defaultValue={formatSekInput(initial?.unitValue ?? null)}
-                placeholder="Exempel: 0,8451"
-                autoComplete="off"
-                spellCheck={false}
-                aria-describedby="unit-value-help"
-              />
-              <span id="unit-value-help" className="mt-2 block text-xs font-normal leading-5 text-muted">
-                Värde per styck i SEK, med högst fyra decimaler. Multipliceras med totalt saldo för att visa lagervärdet.
-                Lämna tomt om värdet inte är angivet.
-              </span>
-            </label>
-
-            <label>
-              Beskrivning <span className="font-normal text-muted">(valfritt)</span>
-              <textarea
-                name="description"
-                maxLength={2000}
-                rows={3}
-                defaultValue={initial?.description}
-                placeholder="Kort information om produkten"
-                className="resize-y"
-              />
-            </label>
-
-            {initial && (
-              <div className="border-t border-line/60 pt-5">
-                <label className="flex min-h-11 items-center gap-3">
-                  <input
-                    className="m-0! h-5! min-h-0! w-5! accent-accent"
-                    type="checkbox"
-                    name="active"
-                    defaultChecked={initial.active}
-                  />
-                  Aktiv produkt
-                </label>
-                <p className="mt-2 text-xs leading-5 text-muted">
-                  Produkter med saldo måste nollställas innan de kan inaktiveras.
-                </p>
+    <form onSubmit={submit} className="editor-form product-editor-form" aria-label={initial ? "Redigera produkt" : "Ny produkt"}>
+      <fieldset disabled={pending || photoBusy} className="product-editor-layout">
+        <div className="product-editor-fields">
+          <section className="product-editor-card" aria-labelledby={fieldId + "-information"}>
+            <header className="product-editor-card-heading">
+              <span className="product-editor-section-icon"><AppIcon name="product" width={21} height={21} /></span>
+              <div><h2 id={fieldId + "-information"}>Produktuppgifter</h2><p>Namn och artikelnummer är obligatoriska.</p></div>
+            </header>
+            <div className="product-editor-card-body">
+              <div className="product-editor-field">
+                <label htmlFor={fieldId + "-name"}>Produktnamn</label>
+                <input id={fieldId + "-name"} name="name" required minLength={2} maxLength={160}
+                  defaultValue={initial?.name} placeholder="Exempel: Arbetshandske" autoComplete="off" />
               </div>
-            )}
-          </div>
-        </section>
-
-        <ProductPhotoPicker
-          existing={initial?.photoUrl || initial?.imageUrl}
-          value={photo}
-          onChange={setPhoto}
-          onBusy={setPhotoBusy}
-          disabled={pending}
-        />
+              <div className="product-editor-identifiers">
+                <div className="product-editor-field">
+                  <label htmlFor={fieldId + "-sku"}>Artikelnummer (SKU)</label>
+                  <input id={fieldId + "-sku"} name="sku" required maxLength={64} defaultValue={initial?.sku}
+                    placeholder="HANDSKE-01" autoCapitalize="characters" spellCheck={false} aria-describedby={fieldId + "-sku-help"} />
+                  <p id={fieldId + "-sku-help"} className="product-editor-help">Unikt artikelnummer. Sparas med stora bokstäver.</p>
+                </div>
+                <div className="product-editor-field">
+                  <label htmlFor={fieldId + "-barcode"}>Streckkod <span>(valfritt)</span></label>
+                  <input id={fieldId + "-barcode"} name="barcode" maxLength={100} defaultValue={initial?.barcode}
+                    placeholder="Skriv in streckkod" spellCheck={false} />
+                </div>
+              </div>
+              {initial && <div className="product-editor-status">
+                <label><input type="checkbox" name="active" defaultChecked={initial.active} />Aktiv produkt</label>
+                <p className="product-editor-help">Produkter med saldo måste nollställas innan de kan inaktiveras.</p>
+              </div>}
+            </div>
+          </section>
+          <section className="product-editor-card" aria-labelledby={fieldId + "-details"}>
+            <header className="product-editor-card-heading">
+              <span className="product-editor-section-icon"><AppIcon name="coins" width={21} height={21} /></span>
+              <div><h2 id={fieldId + "-details"}>Värde och beskrivning</h2><p>Komplettera med värde och information.</p></div>
+            </header>
+            <div className="product-editor-card-body">
+              <div className="product-editor-field">
+                <label htmlFor={fieldId + "-value"}>Styckvärde (kr) <span>(valfritt)</span></label>
+                <input id={fieldId + "-value"} name="unitValue" type="text" inputMode="decimal" maxLength={19}
+                  defaultValue={formatSekInput(initial?.unitValue ?? null)} placeholder="Exempel: 0,8451" autoComplete="off"
+                  spellCheck={false} aria-describedby={fieldId + "-value-help"} />
+                <p id={fieldId + "-value-help"} className="product-editor-help">SEK per styck, högst fyra decimaler. Lämna tomt om värdet saknas.</p>
+              </div>
+              <div className="product-editor-field">
+                <label htmlFor={fieldId + "-description"}>Beskrivning <span>(valfritt)</span></label>
+                <textarea id={fieldId + "-description"} name="description" maxLength={2000} rows={3}
+                  defaultValue={initial?.description} placeholder="Kort information om produkten" />
+              </div>
+            </div>
+          </section>
+        </div>
+        <ProductPhotoPicker existing={initial?.photoUrl || initial?.imageUrl} value={photo}
+          onChange={setPhoto} onBusy={setPhotoBusy} disabled={pending} />
       </fieldset>
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-      <div className="form-actions">
-        <Link
-          className="button-secondary w-full sm:w-auto"
-          href={initial ? "/products/" + initial.id : "/products"}
-        >
-          Avbryt
-        </Link>
-        <button className="button w-full sm:w-auto" disabled={pending || photoBusy}>
+      {error && <p className="error product-editor-error" role="alert">{error}</p>}
+      <div className="form-actions product-editor-actions">
+        <Link className="button-secondary" href={initial ? "/products/" + initial.id : "/products"}>Avbryt</Link>
+        <button className="button" disabled={pending || photoBusy}>
+          <AppIcon name={initial ? "check" : "plus"} width={18} height={18} />
           {pending ? "Sparar…" : initial ? "Spara ändringar" : "Skapa produkt"}
         </button>
       </div>

@@ -1,7 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
-import { MaterialArrow } from "@/components/material-arrow";
 import { PageHeading } from "@/components/page-heading";
 import { EmptyState } from "@/components/empty-state";
 import { PrintButton } from "@/components/print-button";
@@ -24,14 +23,9 @@ export default async function LabelsPage({
   return (
     <AppShell context={context}>
       <div className="print-hidden">
-        <Link
-          href="/locations"
-          className="page-back"
-        >
-          <MaterialArrow name="back" />
-          Alla lagerplatser
-        </Link>
         <PageHeading
+          backHref={warehouseId ? "/locations?" + new URLSearchParams({ warehouseId }) : "/locations"}
+          backLabel="Tillbaka till lagerplatser"
           title="QR-etiketter"
           description={
             labels.length === 1

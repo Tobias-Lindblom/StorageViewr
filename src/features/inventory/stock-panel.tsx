@@ -3,7 +3,7 @@ import { Product } from "@/models/product";
 import { listLocations } from "@/features/locations/service";
 import type { TenantContext } from "@/lib/server/tenant";
 import { listStock, listMovements } from "./service";
-import { getVerification } from "./verification";
+import { getVerification, type VerificationData } from "./verification";
 import { StockSection } from "./stock-section";
 import { ProductStockSummary } from "@/features/products/product-stock-summary";
 import { ProductMovementList } from "@/features/products/product-movement-list";
@@ -20,6 +20,7 @@ export async function StockPanel({
   active,
   inventoryAction,
   productHeader,
+  locationHeader,
   unitValue = null,
 }: {
   context: TenantContext;
@@ -29,6 +30,7 @@ export async function StockPanel({
   active: boolean;
   inventoryAction?: ReactNode;
   productHeader?: (count: number) => ReactNode;
+  locationHeader?: (verification: VerificationData) => ReactNode;
   unitValue?: string | null;
 }) {
   const data = await listStock(
@@ -69,11 +71,12 @@ export async function StockPanel({
   return (
     <>
     {productHeader?.(data.items.length)}
+    {locationHeader?.(verification)}
     {kind === "product" ? <ProductStockSummary total={data.total} verification={verification} unitValue={unitValue} admin={context.role === "admin"} /> : <>
-      <LocationStockSummary total={data.total} count={data.items.length} />
+      <LocationStockSummary context={context} data={data} verification={verification} />
       <LocationVerification data={verification} admin={context.role === "admin"} />
     </>}
-    <div className={"grid items-start gap-x-7 " + (movements ? "xl:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]" : "")}>
+    <div className={kind === "product" ? "product-detail-body" : "location-detail-body"}>
     <StockSection
       data={data}
       scope={{ kind, id, label }}
@@ -84,8 +87,8 @@ export async function StockPanel({
       inventoryAction={inventoryAction}
     />
     {kind === "product" && movements && <ProductMovementList items={movements.items} href={"/inventory/history?productId=" + id} />}
-    {activity && <RecentActivity items={activity} admin={context.role === "admin"} compactLocation
-      href={context.role === "admin" ? "/inventory/history?locationId=" + id : "/inventories/completed"} />}
+    {activity && <div className="location-recent-activity"><RecentActivity items={activity} admin={context.role === "admin"} overview
+      title="Senaste händelser på platsen" href={context.role === "admin" ? "/inventory/history?locationId=" + id : "/inventories/completed"} /></div>}
     </div>
     </>
   );

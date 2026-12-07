@@ -27,17 +27,8 @@
 .dashboard-card-heading > a:hover,
 .dashboard-section-heading > a:hover { color: var(--text-primary); }
 
-.action-primary {
-  border-color: color-mix(in srgb, var(--brand) 44%, var(--border-default));
-  background: var(--brand-soft);
-  color: var(--brand);
-}
-.action-primary:hover { border-color: var(--border-active); background: color-mix(in srgb, var(--brand) 15%, var(--surface-2)); }
-.action-neutral,
 .quick-action-neutral { border-color: var(--border-default); background: var(--surface-1); color: var(--text-secondary); }
-.action-neutral:hover,
 .quick-action-neutral:hover { border-color: var(--border-strong); color: var(--text-primary); }
-.action-success,
 .quick-action-success { border-color: var(--border-default); background: var(--surface-1); color: var(--success); }
 
 .metric-neutral { color: var(--text-secondary); }
@@ -60,11 +51,6 @@
 .health-progress > span { box-shadow: none; }
 .health-details-summary { background: var(--surface-2); }
 
-.dashboard-focus-icon {
-  background: var(--info-soft);
-  color: var(--info);
-}
-.dashboard-focus-action:hover { border-color: var(--border-strong); }
 .dashboard-overview-icon {
   background: var(--surface-3);
   color: var(--icon-default);

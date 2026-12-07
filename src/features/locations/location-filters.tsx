@@ -9,11 +9,12 @@ export type LocationFiltersValue = {
   occupancy: "all" | "occupied" | "empty";
   status: "active" | "inactive" | "all";
 };
-export function LocationFilters({ value, warehouses, admin, onApply }: {
+export function LocationFilters({ value, warehouses, admin, onApply, onReset }: {
   value: LocationFiltersValue;
   warehouses: { id: string; name: string; active: boolean }[];
   admin: boolean;
   onApply: (value: LocationFiltersValue) => void;
+  onReset: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
@@ -35,7 +36,7 @@ export function LocationFilters({ value, warehouses, admin, onApply }: {
   return <>
     <button type="button" ref={trigger} className="location-filter-trigger" aria-haspopup="dialog"
       aria-label={filtered ? "Filter, aktiva filter" : "Filter"} onClick={() => setOpen(true)}>
-      <AppIcon name="filter" width={20} height={20} />
+      <AppIcon name="filter" width={15} height={15} />Filter
       {filtered && <span aria-hidden="true" className="location-filter-dot" />}
     </button>
     {open && <BottomSheet title="Filtrera lagerplatser" onClose={close}
@@ -56,7 +57,7 @@ export function LocationFilters({ value, warehouses, admin, onApply }: {
           <option value="active">Aktiva</option><option value="inactive">Inaktiva</option><option value="all">Alla</option>
         </select></label>}
         <button type="button" className="location-tools-link" onClick={() => {
-          onApply({ warehouseId: "", occupancy: "all", status: "active" }); close();
+          onReset(); close();
         }}>Rensa filter</button>
       </form>
     </BottomSheet>}

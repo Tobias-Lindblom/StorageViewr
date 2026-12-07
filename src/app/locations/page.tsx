@@ -2,7 +2,7 @@ import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
 import { AppIcon } from "@/components/app-icon";
 import { LocationOverview } from "@/features/locations/location-overview";
-import { listLocations } from "@/features/locations/service";
+import { getLocationOverview } from "@/features/locations/location-overview-data";
 import { getWarehouse, listWarehouses } from "@/features/warehouses/service";
 import { pageTenant } from "@/lib/server/page-auth";
 import { pageResource } from "@/lib/server/page-resource";
@@ -18,7 +18,7 @@ export default async function LocationsPage({
   const { warehouseId } = await searchParams;
   const selectedWarehouse = warehouseId ? await pageResource(() => getWarehouse(context, warehouseId)) : null;
   const [locations, warehouses] = await Promise.all([
-    pageResource(() => listLocations(context, warehouseId)), listWarehouses(context),
+    pageResource(() => getLocationOverview(context, warehouseId)), listWarehouses(context),
   ]);
   const scope = warehouseId ? "?" + new URLSearchParams({ warehouseId }) : "";
   const activeWarehouses = warehouses.filter(warehouse => warehouse.active &&

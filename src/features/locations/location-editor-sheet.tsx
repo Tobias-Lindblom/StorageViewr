@@ -78,7 +78,7 @@ export function LocationEditorSheet({
             initialCount={initialCount}
             embedded
             hideSubmit
-            showDelete={false}
+            showDelete={editing}
             onPendingChange={setPending}
             onSaved={(target) => {
               setOpen(false);

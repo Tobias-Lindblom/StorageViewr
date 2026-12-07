@@ -12,6 +12,7 @@ export default async function OrganizationPage() {
   return (
     <AppShell context={context}>
       <PageHeading
+        backHref="/dashboard" backLabel="Tillbaka till översikten"
         title="Ditt företag"
         description={"Företagskod: " + organization.slug}
         action={context.role === "admin" ? <Link href="/settings/organization/members" className="button"><AppIcon name="user" width={17} height={17} />Hantera medlemmar</Link> : undefined}

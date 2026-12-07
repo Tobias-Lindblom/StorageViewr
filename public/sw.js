@@ -1,10 +1,10 @@
-const CACHE_NAME = "storageviewr-shell-v2";
+const CACHE_NAME = "storageviewr-shell-v4";
 const OFFLINE_URL = "/offline.html";
 const PRECACHE = [
   OFFLINE_URL,
-  "/icons/icon-192.png?v=2",
-  "/icons/icon-512.png?v=2",
-  "/icons/apple-touch-icon.png?v=2",
+  "/icons/icon-192.png?v=3",
+  "/icons/icon-512.png?v=3",
+  "/icons/apple-touch-icon.png?v=3",
 ];
 
 self.addEventListener("install", (event) => {

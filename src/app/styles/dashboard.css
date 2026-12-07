@@ -3,11 +3,6 @@
 .metric-danger { color: var(--color-destructive); }
 .metric-neutral { color: var(--color-accent); }
 .metric-inventory { color: var(--color-cyan); }
-.dashboard-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
-.dashboard-action { display: flex; min-width: 0; min-height: 70px; touch-action: manipulation; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 9px 2px; border: 1px solid var(--color-line); border-radius: 9px; font-size: 11px; font-weight: 400; transition: filter 150ms ease; }
-.dashboard-action:hover { filter: brightness(1.2); }
-.action-success { border-color: color-mix(in srgb, var(--color-success) 35%, var(--color-line)); background: linear-gradient(135deg, color-mix(in srgb, var(--color-success) 12%, var(--color-surface)), var(--color-surface)); color: var(--color-success); }
-.action-neutral { border-color: color-mix(in srgb, var(--color-accent) 25%, var(--color-line)); background: linear-gradient(135deg, var(--color-surface-raised), var(--color-surface)); color: var(--color-accent); }
 .dashboard-section-heading { display: flex; min-height: 34px; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 3px; }
 .dashboard-section-heading > a { display: inline-flex; min-height: 44px; align-items: center; padding-left: 8px; color: var(--color-accent); font-size: 11px; }
 .dashboard-activity-list { border-top: 1px solid color-mix(in srgb, var(--color-line) 75%, transparent); margin: 0; padding: 0; list-style: none; }
@@ -41,7 +36,6 @@
 .dashboard-skeleton-line.is-copy { width: min(66%, 360px); height: 14px; }
 .dashboard-skeleton-card { min-height: 116px; border: 1px solid color-mix(in srgb, var(--color-line) 72%, transparent); border-radius: 12px; }
 .dashboard-skeleton-card.is-health { min-height: 170px; }
-.dashboard-skeleton-card.is-actions { min-height: 82px; }
 .dashboard-skeleton-card.is-activity { min-height: 180px; }
 @keyframes dashboard-skeleton-shimmer { to { background-position-x: -220%; } }
 @media (prefers-reduced-motion: reduce) { .dashboard-skeleton-line, .dashboard-skeleton-card { animation: none; } }
@@ -72,17 +66,6 @@
 .health-metrics strong { color: var(--color-foreground); font-size: 14px; line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; }
 .health-metrics small { margin-top: 2px; color: var(--color-muted); font-size: 9px; line-height: 1.25; }
 
-.dashboard-focus { padding: 11px 9px 8px; }
-.dashboard-focus .dashboard-card-heading { padding: 0 7px 7px; }
-.dashboard-focus-action { display: flex; width: 100%; min-height: 68px; align-items: center; gap: 12px; padding: 8px 9px; border: 1px solid color-mix(in srgb, var(--color-line) 72%, transparent); border-radius: 10px; background: linear-gradient(110deg, color-mix(in srgb, var(--color-surface-raised) 85%, var(--color-cyan) 4%), color-mix(in srgb, var(--color-surface) 64%, var(--color-canvas))); color: var(--color-foreground); text-align: left; }
-.dashboard-focus-action:hover { border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-line)); }
-.dashboard-focus-icon { display: flex; width: 48px; height: 48px; align-items: center; justify-content: center; flex-shrink: 0; border-radius: 10px; background: linear-gradient(145deg, color-mix(in srgb, var(--color-cyan) 15%, var(--color-surface-raised)), var(--color-surface-raised)); color: var(--color-cyan); }
-.dashboard-focus-copy { display: block; flex: 1; min-width: 0; }
-.dashboard-focus-copy strong, .dashboard-focus-copy span { display: block; overflow-wrap: anywhere; }
-.dashboard-focus-copy strong { font-size: 14px; line-height: 1.3; font-weight: 700; }
-.dashboard-focus-copy span { margin-top: 3px; color: var(--color-muted); font-size: 11px; line-height: 1.35; }
-.dashboard-focus-copy small { display: block; margin-top: 4px; color: var(--color-warning); font-size: 9px; line-height: 1.35; }
-.dashboard-focus-arrow { flex-shrink: 0; color: var(--color-muted); }
 
 .health-details-summary { display: flex; align-items: center; gap: 14px; padding: 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-2); }
 .health-details-summary > strong { min-width: 72px; color: var(--color-accent); font-size: 30px; line-height: 1; letter-spacing: -1px; }
@@ -108,9 +91,6 @@
 .health-details-empty { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 12px; border: 1px solid color-mix(in srgb, var(--color-success) 22%, var(--border-subtle)); border-radius: var(--radius-sm); color: var(--color-success); }
 .health-details-empty p { margin-top: 2px; color: var(--color-muted); font-size: 10px; }
 
-.dashboard-actions { gap: 10px; }
-.dashboard-action { min-height: 82px; gap: 9px; padding: 9px 2px; border-radius: 10px; font-size: 11px; }
-.dashboard-action svg { width: 25px; height: 25px; }
 .dashboard-section-heading { display: flex; min-height: 32px; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 3px; }
 .dashboard-section-heading > a { display: inline-flex; min-height: 44px; align-items: center; gap: 2px; padding-left: 8px; color: var(--color-accent); font-size: 11px; }
 
@@ -126,14 +106,16 @@
 .dashboard-overview-card strong { overflow-wrap: anywhere; font-size: clamp(11px, 3.2vw, 14px); line-height: 1.25; font-weight: 700; font-variant-numeric: tabular-nums; }
 .dashboard-overview-card small { margin-top: 2px; color: var(--color-muted); font-size: 9px; line-height: 1.25; }
 
-.dashboard-activity-overview .dashboard-activity-list { overflow: hidden; padding: 0 12px; border: 1px solid color-mix(in srgb, var(--color-line) 70%, transparent); border-radius: 10px; background: linear-gradient(135deg, color-mix(in srgb, var(--color-surface-raised) 65%, var(--color-canvas)), color-mix(in srgb, var(--color-surface) 50%, var(--color-canvas))); }
+.dashboard-activity-overview .dashboard-activity-list { padding: 0; border: 0; border-radius: 0; background: transparent; }
 .dashboard-activity-overview .dashboard-activity-list li:last-child { border-bottom: 0; }
-.dashboard-activity-overview .activity-row { grid-template-columns: 56px minmax(0, 1fr) 45px; gap: 10px; min-height: 47px; padding: 6px 0; }
-.dashboard-activity-overview .activity-amount { display: flex; width: 56px; min-height: 31px; align-items: center; justify-content: center; border: 1px solid currentColor; border-radius: 7px; background: color-mix(in srgb, currentColor 11%, transparent); font-size: 13px; line-height: 1; }
-.dashboard-activity-overview .activity-summary { overflow: hidden; color: var(--color-foreground); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
-.dashboard-activity-overview .activity-summary span { color: var(--color-muted); }
+.dashboard-activity-overview .activity-row { grid-template-columns: 32px minmax(0, 1fr) auto 12px; gap: 10px; min-height: 40px; padding: 4px 2px; }
+.dashboard-activity-overview .activity-copy { display: grid; gap: 2px; min-width: 0; }
+.dashboard-activity-overview .activity-title { font-size: 12px; font-weight: 700; line-height: 1.2; }
+.dashboard-activity-overview .activity-description { overflow: hidden; color: var(--text-secondary); font-size: 10px; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+.dashboard-activity-overview .activity-event-icon { display: grid; width: 32px; height: 32px; place-items: center; border: 1px solid transparent; border-radius: 7px; }
 .dashboard-activity-overview .activity-row time { font-size: 10px; }
-.dashboard-activity-overview .dashboard-activity-empty { padding: 14px; border: 1px solid var(--color-line); border-radius: 10px; background: var(--color-surface); }
+.dashboard-activity-overview .activity-chevron { color: var(--text-secondary); }
+.dashboard-activity-overview .dashboard-activity-empty { padding: 10px 2px; border: 0; background: transparent; font-size: 12px; }
 
 @media (max-width: 359px) {
   .dashboard-welcome h1 { font-size: 22px; }
@@ -144,8 +126,6 @@
   .health-metrics svg { width: 18px; height: 18px; }
   .health-metrics strong { font-size: 12px; }
   .health-metrics small { font-size: 8px; }
-  .dashboard-actions { gap: 7px; }
-  .dashboard-action { min-height: 78px; font-size: 10px; }
   .dashboard-overview-grid { gap: 6px; }
   .dashboard-overview-card { flex-direction: column; align-items: flex-start; gap: 5px; padding: 8px; }
 }
@@ -155,14 +135,10 @@
   .warehouse-dashboard { max-width: 960px; padding-top: 0; }
   .dashboard-welcome h1 { font-size: 28px; }
   .dashboard-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px; align-items: start; }
-  .dashboard-skeleton-card.is-health { grid-column: 1; grid-row: 1; }
-  .dashboard-skeleton-card.is-focus { grid-column: 1; grid-row: 2; }
-  .dashboard-skeleton-card.is-actions { grid-column: 1; grid-row: 3; }
-  .dashboard-skeleton-card.is-overview { grid-column: 2; grid-row: 1; }
-  .dashboard-skeleton-card.is-activity { grid-column: 2; grid-row: 2 / span 2; }
-  .dashboard-health { grid-column: 1; grid-row: 1; }
-  .dashboard-focus { grid-column: 1; grid-row: 2; }
-  .dashboard-actions-section { grid-column: 1; grid-row: 3; }
-  .dashboard-overview { grid-column: 2; grid-row: 1; }
-  .dashboard-activity { grid-column: 2; grid-row: 2 / span 2; }
+  .dashboard-skeleton-card.is-health { grid-column: 1; grid-row: 2; }
+  .dashboard-skeleton-card.is-overview { grid-column: 1 / -1; grid-row: 1; }
+  .dashboard-skeleton-card.is-activity { grid-column: 2; grid-row: 2; }
+  .dashboard-health { grid-column: 1; grid-row: 2; }
+  .dashboard-overview { grid-column: 1 / -1; grid-row: 1; }
+  .dashboard-activity { grid-column: 2; grid-row: 2; }
 }

@@ -37,7 +37,7 @@ export default async function InventoryPage({
     initialLocationVerified = true;
   }
   return (
-    <AppShell context={context} mobileDetail>
+    <AppShell context={context}>
       <InventoryWorkspace
         initial={inventory}
         admin={context.role === "admin"}

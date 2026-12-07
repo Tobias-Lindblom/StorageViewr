@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
-import { MaterialArrow } from "@/components/material-arrow";
 import { PageHeading } from "@/components/page-heading";
 import { EmptyState } from "@/components/empty-state";
 import { LocationForm } from "@/features/locations/location-form";
@@ -28,14 +27,9 @@ export default async function NewLocationPage({
   );
   return (
     <AppShell context={context}>
-      <Link
-        href="/locations"
-        className="page-back"
-      >
-        <MaterialArrow name="back" />
-        Alla lagerplatser
-      </Link>
       <PageHeading
+        backHref="/locations"
+        backLabel="Tillbaka till lagerplatser"
         title="Skapa lagerplatser"
         description="Skapa en lagerplats eller en följd med upp till 100 positioner."
       />

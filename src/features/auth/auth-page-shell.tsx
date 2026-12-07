@@ -13,7 +13,7 @@ export function AuthPageShell({
   children: ReactNode;
 }) {
   return (
-    <div className={`viewport-page ${styles.page}`}>
+    <div className={`viewport-page workspace-theme ${styles.page}`}>
       <header className={styles.header}>
         <div className={styles.headerInner}>
           <BrandLogo />
@@ -32,7 +32,7 @@ export function AuthPageShell({
       <main id="main-content" className={styles.main}>
         <section className={styles.card} aria-labelledby="auth-page-title">
           <header className={styles.heading}>
-            <h1 id="auth-page-title">{title}</h1>
+            <h1 id="auth-page-title" className="page-heading-title">{title}</h1>
             <p>{description}</p>
           </header>
           <div>{children}</div>

@@ -16,6 +16,8 @@
 @import "./styles/workspace-chrome.css";
 @import "./styles/component-surfaces.css";
 @import "./styles/semantic-colors.css";
+@import "./styles/workspace-theme.css";
+@import "./styles/workspace-controls.css";
 
 @theme {
   --color-canvas: #08070d;

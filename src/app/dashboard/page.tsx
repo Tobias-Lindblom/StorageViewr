@@ -42,10 +42,8 @@ function DashboardSkeleton() {
       <span className="dashboard-skeleton-line is-copy" />
     </header>
     <div className="dashboard-layout">
-      <span className="dashboard-skeleton-card is-health" />
-      <span className="dashboard-skeleton-card is-focus" />
-      <span className="dashboard-skeleton-card is-actions" />
       <span className="dashboard-skeleton-card is-overview" />
+      <span className="dashboard-skeleton-card is-health" />
       <span className="dashboard-skeleton-card is-activity" />
     </div>
   </div>;

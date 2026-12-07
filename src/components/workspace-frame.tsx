@@ -5,7 +5,7 @@ import type { OrganizationDocumentDetails } from "@/features/organizations/types
 
 export function WorkspaceFrame({ children, mobileDetail = false }: { children: ReactNode; mobileDetail?: boolean }) {
   return <div className={(mobileDetail ? " app-shell app-workspace mobile-detail " : " app-shell app-workspace ") +
-    "mx-auto flex h-dvh max-w-7xl flex-col overflow-hidden overscroll-none lg:px-7 print:h-auto print:max-w-none print:overflow-visible print:px-0"}>
+    "workspace-theme mx-auto flex h-dvh max-w-7xl flex-col overflow-hidden overscroll-none lg:px-7 print:h-auto print:max-w-none print:overflow-visible print:px-0"}>
     {children}
   </div>;
 }

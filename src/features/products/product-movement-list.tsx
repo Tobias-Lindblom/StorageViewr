@@ -1,37 +1,26 @@
-import Link from "next/link";
 import type { MovementData } from "@/features/inventory/service";
 import { movementLabel } from "@/features/inventory/movement-label";
+import { RecentActivity } from "@/features/dashboard/recent-activity";
+import type { DashboardActivity } from "@/features/dashboard/activity";
 
 export function ProductMovementList({ items, href }: { items: MovementData["items"]; href: string }) {
-  const rows = items
-    .filter((item) => item.type !== "TRANSFER" || item.transferDirection === "SOURCE")
-    .slice(0, 4);
-  return <section className="product-recent-movements" aria-labelledby="product-movements-heading">
-    <div className="product-section-heading">
-      <h2 id="product-movements-heading">Senaste händelser</h2><Link href={href}>Visa alla</Link>
-    </div>
-    {rows.length ? <ol className="product-movement-list">
-      {rows.map(item => {
-        const label = movementLabel(item.type);
-        const transfer = item.type === "TRANSFER";
-        const amount = transfer
-          ? "↔ " + Math.abs(item.difference).toLocaleString("sv-SE")
-          : (item.difference > 0 ? "+" : "") + item.difference.toLocaleString("sv-SE");
-        const location = transfer && item.counterpartLocationCode
-          ? item.locationCode + " → " + item.counterpartLocationCode
-          : item.locationCode;
-        const date = new Date(item.createdAt);
-        const time = date.toLocaleDateString("sv-SE", { day: "numeric", month: "short", timeZone: "Europe/Stockholm" }).replace(/\./g, "") +
-          ", " + date.toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Stockholm" });
-        return <li key={item.id}>
-          <Link href={href} className="product-movement-row" aria-label={amount + ", " + label + ", " + location + ", " + time}>
-            <strong className={"product-movement-amount " + (transfer ? "text-accent" : item.difference < 0 ? "text-destructive" : "text-success")} title={amount}>{amount}</strong>
-            <span className="product-movement-label" title={label}>{label}</span>
-            <span className="product-movement-location" title={location}>{location}</span>
-            <time dateTime={item.createdAt}>{time}</time>
-          </Link>
-        </li>;
-      })}
-    </ol> : <p className="product-movements-empty">Inga lagerhändelser registrerade.</p>}
-  </section>;
+  const rows: DashboardActivity[] = items
+    .filter(item => item.type !== "TRANSFER" || item.transferDirection === "SOURCE")
+    .slice(0, 3)
+    .map(item => {
+      const transfer = item.type === "TRANSFER";
+      const amount = (item.difference > 0 ? "+" : "") + item.difference.toLocaleString("sv-SE");
+      const detail = transfer && item.counterpartLocationCode
+        ? "Från " + item.locationCode + " till " + item.counterpartLocationCode
+        : item.reason || item.locationCode;
+      return {
+        id: item.id, amount, label: item.productName, locationCode: item.locationCode,
+        createdAt: item.createdAt, href,
+        tone: transfer ? "neutral" : item.difference < 0 ? "danger" : "success",
+        kind: item.type === "RECEIPT" ? "receipt" : transfer ? "transfer" : item.type === "INVENTORY" ? "inventory" : "correction",
+        title: movementLabel(item.type),
+        description: amount + " st · " + detail,
+      };
+    });
+  return <div className="product-recent-movements"><RecentActivity items={rows} admin overview href={href} /></div>;
 }

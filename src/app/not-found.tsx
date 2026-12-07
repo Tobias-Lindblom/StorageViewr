@@ -3,11 +3,11 @@ import { AppIcon } from "@/components/app-icon";
 import { BrandLogo } from "@/components/brand-logo";
 export default function NotFound() {
   return (
-    <main className="viewport-page system-state-page">
+    <main className="viewport-page system-state-page workspace-theme">
       <BrandLogo />
       <section className="system-state">
         <span className="system-state-icon"><AppIcon name="search" width={24} height={24} /></span>
-        <h1>Sidan kunde inte hittas</h1>
+        <h1 className="page-heading-title">Sidan kunde inte hittas</h1>
         <p>
           Kontrollera länken och att du har valt rätt företag.
         </p>

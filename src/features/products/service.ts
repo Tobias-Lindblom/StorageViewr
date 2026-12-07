@@ -6,6 +6,7 @@ import { productStockStages } from "./product-stock";
 import { connectDb } from "@/lib/server/db";
 import { prepareProductPhoto, saveProductPhoto } from "./photos";
 import { InventoryLevel } from "@/models/inventory-level";
+import { Location } from "@/models/location";
 import { Product, type ProductRecord } from "@/models/product";
 import { AppError, isDuplicateKey } from "@/lib/server/errors";
 import { requireAdmin, type TenantContext } from "@/lib/server/tenant";
@@ -72,12 +73,14 @@ export async function listProducts(context: TenantContext, input: unknown = {}) 
     updatedAt: Date;
     totalQuantity: string;
     locationCount: number;
+    locationIds: Types.ObjectId[];
   };
   const project: PipelineStage[] = [
     { $project: {
       sku: 1, name: 1, barcode: 1, description: 1, unitValue: 1, unitValueOre: 1,
       imageUrl: 1, hasPhoto: 1, active: 1, updatedAt: 1,
       totalQuantity: { $toString: "$stockTotal" }, locationCount: 1,
+      locationIds: { $ifNull: [{ $arrayElemAt: ["$stockSummary.locations", 0] }, []] },
     } },
   ];
   let total: number;
@@ -110,7 +113,9 @@ export async function listProducts(context: TenantContext, input: unknown = {}) 
     const window = (requested: number): PipelineStage.FacetPipelineStage[] => [
       { $sort: { name: 1, _id: 1 } }, { $skip: (requested - 1) * pageSize },
       { $limit: pageSize },
-      { $set: { totalQuantity: { $toString: "$stockTotal" } } },
+      { $set: { totalQuantity: { $toString: "$stockTotal" },
+        locationIds: { $ifNull: [{ $arrayElemAt: ["$stockSummary.locations", 0] }, []] },
+      } },
       { $unset: ["stockSummary", "stockTotal"] },
     ];
     const [result] = await Product.aggregate<{ count: { total: number }[]; items: Row[] }>([
@@ -120,13 +125,38 @@ export async function listProducts(context: TenantContext, input: unknown = {}) 
     page = Math.min(query.page, Math.max(1, Math.ceil(total / pageSize)));
     records = page === query.page ? result.items : await Product.aggregate<Row>([...pipeline, ...window(page)]);
   }
-  return { items: records.map(row => ({
-    id: row._id.toString(), sku: row.sku, name: row.name,
-    barcode: row.barcode, description: row.description,
-    unitValue: row.unitValue !== undefined ? row.unitValue : legacyOreToSek(row.unitValueOre ?? null),
-    imageUrl: row.imageUrl, photoUrl: productPhotoUrl(row), active: row.active,
-    totalQuantity: row.totalQuantity, locationCount: row.locationCount,
-  })), total, page, pages: Math.max(1, Math.ceil(total / pageSize)) };
+  // Resolve placement labels once for this page; tenant and active warehouse checks
+  // prevent a preview from exposing another organisation or a retired location.
+  type LocationPreview = { _id: Types.ObjectId; code: string; warehouseName: string };
+  const locationIds = records.flatMap(row => row.locationIds);
+  const locations = locationIds.length ? await Location.aggregate<LocationPreview>([
+    { $match: { organizationId: context.organizationId, active: true, _id: { $in: locationIds } } },
+    { $lookup: {
+      from: "warehouses", let: { warehouseId: "$warehouseId" },
+      pipeline: [{ $match: { organizationId: context.organizationId, active: true,
+        $expr: { $eq: ["$_id", "$$warehouseId"] },
+      } }], as: "warehouse",
+    } },
+    { $unwind: "$warehouse" },
+    { $project: { code: 1, warehouseName: "$warehouse.name" } },
+  ]) : [];
+  const locationsById = new Map(locations.map(location => [String(location._id), location]));
+  return { items: records.map(row => {
+    const placements = row.locationIds.map(id => locationsById.get(String(id)))
+      .filter(place => place !== undefined)
+      .sort((a, b) => a.code.localeCompare(b.code, "sv", { numeric: true }) ||
+        a.warehouseName.localeCompare(b.warehouseName, "sv", { numeric: true }));
+    return {
+      id: row._id.toString(), sku: row.sku, name: row.name,
+      barcode: row.barcode, description: row.description,
+      unitValue: row.unitValue !== undefined ? row.unitValue : legacyOreToSek(row.unitValueOre ?? null),
+      imageUrl: row.imageUrl, photoUrl: productPhotoUrl(row), active: row.active,
+      totalQuantity: row.totalQuantity, locationCount: row.locationCount,
+      primaryLocationCode: placements[0]?.code ?? null,
+      primaryLocationName: placements[0] ? placements[0].warehouseName + " · " + placements[0].code : null,
+      additionalLocationCount: Math.max(0, placements.length - 1),
+    };
+  }), total, page, pages: Math.max(1, Math.ceil(total / pageSize)) };
 }
 export async function getProductStockCounts(context: TenantContext, input: unknown = {}) {
   const query = productQuerySchema.parse(input);

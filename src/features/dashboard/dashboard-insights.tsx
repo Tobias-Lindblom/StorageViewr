@@ -27,40 +27,55 @@ export function DashboardInsights({ dashboard }: { dashboard: Awaited<ReturnType
     health.openDiscrepancies > 0 || progress < 60 ? "critical" :
       progress < 90 ? "attention" : "healthy";
   const metrics = [
-    { count: health.trustedPositions, text: "Verifierade positioner", icon: "product" as const, tone: "success" },
     { count: health.openDiscrepancies, text: "Öppna avvikelser", icon: "alert" as const, tone: "danger" },
     { count: health.stale, text: "Gamla kontroller", icon: "history" as const, tone: "warning" },
-  ];
+  ].filter(metric => metric.count > 0);
   return <>
     <section className={"dashboard-health dashboard-card health-tone-" + healthTone} aria-labelledby="warehouse-health-heading">
-      <button type="button" className="dashboard-card-heading dashboard-health-heading" ref={trigger} onClick={() => setOpen(true)}>
-        <h2 id="warehouse-health-heading"><AppIcon name="heart" width={21} height={21} />Lagerhälsa</h2>
-        <AppIcon name="chevron" width={17} height={17} />
+      <button type="button" className="dashboard-card-heading dashboard-health-heading" ref={trigger}
+        aria-labelledby="warehouse-health-heading" onClick={() => setOpen(true)}>
+        <span className="health-heading-identity">
+          <span className="health-heading-icon"><AppIcon name="heart" width={22} height={22} /></span>
+          <span className="health-heading-copy">
+            <h2 id="warehouse-health-heading">Lagerhälsa</h2>
+          </span>
+        </span>
+        <span className="health-details-link" aria-hidden="true">Se detaljer<AppIcon name="chevron" width={13} height={13} /></span>
       </button>
-      <button type="button" className="health-primary" onClick={() => setOpen(true)}
-        aria-label={health.score === null ? "Lagerhälsa kan ännu inte beräknas. Visa detaljer" : "Lagerhälsa " + progress + " procent. Visa detaljer"}>
-        <div className="health-score-row">
-          <div className="health-progress" role="progressbar" aria-label="Betrodda fysiska lagerpositioner"
+      <div className="health-summary">
+        <button type="button" className="health-primary" onClick={() => setOpen(true)}
+          aria-label={health.score === null ? "Lagerhälsa kan ännu inte beräknas. Visa detaljer" : "Lagerhälsa " + progress + " procent. Visa detaljer"}>
+          <div className="health-ring" role="progressbar" aria-label="Betrodda fysiska lagerpositioner"
             aria-valuemin={0} aria-valuemax={100} aria-valuenow={health.score === null ? undefined : progress}
             aria-valuetext={health.score === null ? "Ingen fysisk lagerdata att bedöma" : progress + " procent"}>
-            <span style={{ width: progress + "%" }} />
+            <svg viewBox="0 0 120 120" fill="none" aria-hidden="true">
+              <circle className="health-ring-track" cx="60" cy="60" r="52" strokeWidth="5" />
+              <circle className="health-ring-value" cx="60" cy="60" r="52" strokeWidth="5"
+                pathLength="100" strokeDasharray={progress + " 100"} strokeLinecap={progress > 0 ? "round" : "butt"} />
+            </svg>
+            <span className="health-ring-label" aria-hidden="true">
+              <strong>{health.score === null ? "—" : progress + "%"}</strong>
+              <small>Lagerhälsa</small>
+            </span>
           </div>
-          <strong>{health.score === null ? "—" : progress + "%"}</strong>
+        </button>
+        <div className="health-primary-copy">
+          {health.score === null
+            ? <p className="health-empty-copy">Inventera era första lagerplatser för att skapa en verifierad baslinje.</p>
+            : <p className="health-trusted">
+                {attention === 0 ? (health.totalPositions === 1 ? "Er enda" : "Alla " + health.totalPositions.toLocaleString("sv-SE")) :
+                  health.trustedPositions.toLocaleString("sv-SE") + " av " + health.totalPositions.toLocaleString("sv-SE")} {health.totalPositions === 1 ? "lagerposition är verifierad." : "lagerpositioner är verifierade."}
+              </p>}
+          {attention > 0 && <p className="health-attention">{attention.toLocaleString("sv-SE")} behöver uppmärksamhet</p>}
+          {metrics.length > 0 && <ul className="health-metrics">
+            {metrics.map(metric => <li key={metric.text}>
+              <span className={"health-metric-dot metric-" + metric.tone} aria-hidden="true" />
+              <span className="health-metric-label">{metric.text}</span>
+              <strong>{metric.count.toLocaleString("sv-SE")}</strong>
+            </li>)}
+          </ul>}
         </div>
-        {health.score === null
-          ? <p>Inventera era första lagerplatser för att skapa en verifierad baslinje.</p>
-          : <p>{health.trustedPositions.toLocaleString("sv-SE")} av {health.totalPositions.toLocaleString("sv-SE")} lagerpositioner är verifierade</p>}
-        <p className="health-attention"><AppIcon name="alert" width={15} height={15} />
-          {attention.toLocaleString("sv-SE")} behöver uppmärksamhet</p>
-      </button>
-      <ul className="health-metrics">
-        {metrics.map(metric => (
-          <li key={metric.text}>
-            <AppIcon name={metric.icon} width={22} height={22} className={"metric-" + metric.tone} />
-            <span><strong>{metric.count.toLocaleString("sv-SE")}</strong><small>{metric.text}</small></span>
-          </li>
-        ))}
-      </ul>
+      </div>
     </section>
     {open && <BottomSheet title="Lagerhälsa" onClose={() => { setOpen(false); trigger.current?.focus(); }}>
       <div className={"health-details-summary health-tone-" + healthTone}>

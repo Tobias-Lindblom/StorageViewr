@@ -11,7 +11,7 @@ export function ProductFilters({ q, status, stock, admin }: {
   return <>
     <button type="button" className="product-filter-trigger" onClick={() => setOpen(true)} aria-haspopup="dialog"
       aria-label={stock !== "all" || status !== "active" ? "Filter, aktiva filter" : "Filter"}>
-      <AppIcon name="filter" width={20} height={20} />
+      <span>Filter</span><AppIcon name="chevron" width={11} height={11} className="product-filter-chevron" />
       {(stock !== "all" || status !== "active") && <span aria-hidden="true" className="product-filter-dot" />}
     </button>
     {open && <BottomSheet title="Filtrera produkter" onClose={() => setOpen(false)}

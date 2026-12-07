@@ -213,7 +213,7 @@ export function LocationForm({
               <p className="mb-2 text-xs text-muted">
                 {initial ? "Platskod" : "Platskoder som skapas"}
               </p>
-              <p className="flex min-h-11 items-center gap-2 rounded-xl bg-canvas px-4 font-mono text-sm text-accent">
+              <p className="location-code-preview flex min-h-11 items-center gap-2 rounded-xl border border-line px-4 font-mono text-sm text-accent">
                 {first ? (
                   first === last ? (
                     first

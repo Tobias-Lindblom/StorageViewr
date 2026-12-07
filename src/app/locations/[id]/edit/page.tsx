@@ -1,7 +1,5 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
-import { MaterialArrow } from "@/components/material-arrow";
 import { PageHeading } from "@/components/page-heading";
 import { LocationForm } from "@/features/locations/location-form";
 import { getLocation } from "@/features/locations/service";
@@ -20,14 +18,9 @@ export default async function EditLocationPage({
   if (!location.warehouseActive) notFound();
   return (
     <AppShell context={context}>
-      <Link
-        href={"/locations/" + id}
-        className="page-back"
-      >
-        <MaterialArrow name="back" />
-        Till lagerplatsen
-      </Link>
       <PageHeading
+        backHref={"/locations/" + id}
+        backLabel="Tillbaka till lagerplatsen"
         title="Redigera lagerplats"
         description={location.warehouseName + " · " + location.code}
       />

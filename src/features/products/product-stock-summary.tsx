@@ -18,48 +18,41 @@ export function ProductStockSummary({ total, verification, unitValue, admin }: {
   const dateLabel = date?.toLocaleString("sv-SE", { timeZone: "Europe/Stockholm", dateStyle: "medium", timeStyle: "short" }) ?? "Ingen avslutad inventering";
   const labels = verificationLabels;
   return <>
-    <div className="product-summary">
-      <div className="product-total">
-        <span className="product-summary-icon"><AppIcon name="layers" width={26} height={26} /></span>
-        <dl><dt>Registrerat saldo</dt><dd className={total === "0" ? "is-empty" : ""}>{BigInt(total).toLocaleString("sv-SE")} st</dd>
-          <small className="text-muted">Senast verifierat: {verification.verifiedQuantity === null ? "Ej komplett" : BigInt(verification.verifiedQuantity).toLocaleString("sv-SE") + " st"}</small>
-        </dl>
-      </div>
-      <button type="button" className="product-last-count" aria-haspopup="dialog"
+    <section className="product-summary" aria-label="Saldo och lagervärde">
+      <dl className="product-summary-metrics">
+        <div className="product-summary-metric is-quantity">
+          <dt><AppIcon name="product" width={20} height={20} />Saldo</dt>
+          <dd className={total === "0" ? "is-empty" : undefined}>
+            <span className="product-metric-value">{BigInt(total).toLocaleString("sv-SE")}</span>
+            <small>st</small>
+          </dd>
+        </div>
+        <div className="product-summary-metric is-unit-value">
+          <dt><AppIcon name="coins" width={20} height={20} />Styckvärde</dt>
+          <dd><span className="product-metric-value">{unitValue === null ? "Ej angivet" : formatUnitValue(unitValue).replace(/\s+kr$/, "")}</span><small>{unitValue === null ? "per st" : "kr / st"}</small></dd>
+        </div>
+        <div className="product-summary-metric is-total-value">
+          <dt><AppIcon name="chart" width={20} height={20} />Totalt värde</dt>
+          <dd><span className="product-metric-value">{totalValueUnits === null ? "Ej beräknat" : formatSek(totalValueUnits).replace(/\s+kr$/, "")}</span>{totalValueUnits !== null && <small>kr</small>}</dd>
+        </div>
+      </dl>
+    </section>
+    <section className="product-verification-card" aria-label="Inventeringsstatus">
+      <button type="button" className={"product-verification-strip" + (verification.state === "verified" ? " is-verified" : "")} aria-haspopup="dialog"
         aria-label={"Senast inventerad, " + dateLabel + ", " + labels[verification.state] + ". Visa inventeringsstatus"}
         ref={trigger} onClick={() => setOpen(true)}>
-        <span className="product-summary-icon"><AppIcon name="inventory" width={21} height={21} /></span>
-        <span className="product-count-text">
-          <span className="product-summary-label">Senast inventerad</span>
-          {date ? <time dateTime={verification.countedAt ?? undefined}>
-            <span>{date.toLocaleDateString("sv-SE", { day: "numeric", month: "short", year: "numeric", timeZone: "Europe/Stockholm" }).replace(/\./g, "")}</span>
-            <span>{date.toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Stockholm" })}</span>
-          </time> : <span className="product-count-none">Ej inventerad</span>}
-          {date && verification.state !== "verified" && <span className="product-count-warning">{labels[verification.state]}</span>}
-          <span className="product-count-warning">Lagerhälsa {verification.healthScore === null ? "–" : verification.healthScore + "%"}</span>
-          {verification.openDiscrepancies > 0 && <span className="product-count-warning">{verification.openDiscrepancies} öppna avvikelser</span>}
+        <AppIcon name="verified" width={19} height={19} />
+        <span className="product-verification-copy">
+          <strong>{labels[verification.state]}</strong>
+          <small>{date ? "Inventerad " + dateLabel : "Ingen avslutad inventering"} · Verifierat {verification.verifiedQuantity === null ? "ej komplett" : BigInt(verification.verifiedQuantity).toLocaleString("sv-SE") + " st"}</small>
         </span>
+        <span className="product-verification-score">{verification.healthScore === null ? "–" : verification.healthScore + "%"}<small>lagerhälsa</small></span>
+        <AppIcon name="chevron" width={12} height={16} />
       </button>
-      <div className="product-valuation" aria-label="Produktens lagervärde">
-        <div className="product-valuation-item">
-          <span className="product-summary-icon"><AppIcon name="tag" width={21} height={21} /></span>
-          <dl>
-            <dt>Styckvärde</dt>
-            <dd>{unitValue === null ? "Ej angivet" : formatUnitValue(unitValue)}</dd>
-          </dl>
-        </div>
-        <div className="product-valuation-item product-valuation-total">
-          <span className="product-summary-icon"><AppIcon name="coins" width={21} height={21} /></span>
-          <dl>
-            <dt>Totalt lagervärde</dt>
-            <dd>{totalValueUnits === null ? "Ej beräknat" : formatSek(totalValueUnits)}</dd>
-          </dl>
-        </div>
-      </div>
-      {admin && verification.openDiscrepancies > 0 && <Link href="/discrepancies" className="button-secondary col-span-full">
-        Visa {verification.openDiscrepancies} öppna avvikelser
+      {admin && verification.openDiscrepancies > 0 && <Link href="/discrepancies" className="product-open-discrepancies">
+        <AppIcon name="alert" width={16} height={16} />Visa {verification.openDiscrepancies} öppna avvikelser<AppIcon name="chevron" width={12} height={14} />
       </Link>}
-    </div>
+    </section>
     {open && <BottomSheet title="Inventeringsstatus" onClose={() => { setOpen(false); trigger.current?.focus(); }}>
       <InventoryVerification data={verification} />
     </BottomSheet>}

@@ -16,6 +16,7 @@ import { InventoryMovement } from "../src/models/inventory-movement";
 import { createProduct, updateProduct, getProduct, listProducts, getProductStockCounts } from "../src/features/products/service";
 import { createWarehouse, updateWarehouse } from "../src/features/warehouses/service";
 import { createLocation, updateLocation, getLocation } from "../src/features/locations/service";
+import { getLocationValuation } from "../src/features/locations/location-valuation";
 import { getStockPair, listStock, listMovements, placeProduct, registerStockMovement } from "../src/features/inventory/service";
 import { correctStockForTest as correctStock } from "./helpers/stock";
 import { listHistory } from "../src/features/inventory/history-service";
@@ -575,6 +576,10 @@ test("product overview sums all places exactly and stock filters precede paginat
   assert.equal(result.total, 1);
   assert.equal(result.items[0].id, f.product.id);
   assert.equal(result.items[0].locationCount, 2);
+  assert.equal(result.items[0].primaryLocationCode, f.location.code);
+  assert.equal(result.items[0].primaryLocationName, f.warehouse.name + " · " + f.location.code);
+  assert.equal(result.items[0].additionalLocationCount, 1);
+  assert.equal((await listProducts(f.context)).items.find(row => row.id === f.product.id)?.primaryLocationCode, f.location.code);
   assert.equal(result.items[0].totalQuantity, (BigInt(Number.MAX_SAFE_INTEGER) * BigInt(2)).toString());
   assert.equal((await listProducts(f.context, { stock: "empty" })).total, 2);
   assert.equal((await listProducts(f.context, { stock: "unplaced" })).total, 1);
@@ -680,4 +685,18 @@ test("history includes finished unchanged counts and combines inventory correcti
   assert.equal(product.total, 1);
   assert.equal(product.items[0].difference, -3);
   assert.equal((await listMovements(f.context, {})).total, 2);
+});
+
+
+test("location valuation retains exact four-decimal arithmetic and never invents missing or foreign prices", async () => {
+  const f = await fixture();
+  await placeProduct(f.context, { productId: f.product.id, locationId: f.location.id });
+  const stock = () => listStock(f.context, { locationId: f.location.id });
+  assert.deepEqual(await getLocationValuation(f.context, (await stock()).items), { totalValueUnits: "0", missingValues: 0 });
+  await registerStockMovement(f.context, { type: "RECEIPT", ...f.change(4751, 1) });
+  const data = await stock();
+  assert.deepEqual(await getLocationValuation(f.context, data.items), { totalValueUnits: null, missingValues: 1 });
+  await updateProduct(f.context, f.product.id, { ...productInput, active: true, unitValue: "0.8451" });
+  assert.deepEqual(await getLocationValuation(f.context, data.items), { totalValueUnits: "40150701", missingValues: 0 });
+  assert.deepEqual(await getLocationValuation(tenant(), data.items), { totalValueUnits: null, missingValues: 1 });
 });

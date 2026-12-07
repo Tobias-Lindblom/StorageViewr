@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
+import { AppIcon } from "@/components/app-icon";
 import { BottomSheet } from "@/components/bottom-sheet";
 import type { StockData } from "./service";
 import { PlacementEditor } from "./placement-editor";
@@ -29,6 +30,8 @@ export function StockSection({
   admin: boolean;
   inventoryAction?: ReactNode;
 }) {
+  const managementId = useId();
+  const [managing, setManaging] = useState(false);
   const [selection, setSelection] = useState<string | null>(null);
   const [placing, setPlacing] = useState(false);
   const [transferring, setTransferring] = useState(false);
@@ -105,8 +108,8 @@ export function StockSection({
         <div>
           <h2 id={"stock-" + scope.kind}>
             {scope.kind === "product"
-              ? "Lagerplatser (" + data.items.length + ")"
-              : "Produkter på platsen (" + data.items.length + ")"}
+              ? <><AppIcon name="location" width={20} height={20} />Lagerplatser</>
+              : <><AppIcon name="product" width={20} height={20} />Produkter på lagerplatsen</>}
           </h2>
 
         </div>
@@ -114,9 +117,13 @@ export function StockSection({
           <div className="shrink-0">
             <button
               className={compact ? "product-place-button" : "location-place-button"}
-              onClick={openPlacement}
+              type="button"
+              onClick={() => setManaging(value => !value)}
+              aria-label={compact ? "Hantera lagerplatser" : "Hantera produkter på lagerplatsen"}
+              aria-expanded={managing}
+              aria-controls={managementId}
             >
-              + Placera
+              Hantera<AppIcon name="chevron" width={11} height={12} />
             </button>
 
           </div>
@@ -135,8 +142,8 @@ export function StockSection({
             : "Inga lagerpositioner ännu. Placera produkter här för att börja arbeta med lagerplatsen."}
         </EmptyState>
       )}
-      {operable && <div className={compact ? "product-quick-actions" : "location-quick-actions"}>
-        <h3>Snabbåtgärder</h3>
+      {operable && <div id={managementId} className={compact ? "product-management-panel" : "location-management-panel"} hidden={!managing}>
+        <button type="button" onClick={openPlacement} aria-haspopup="dialog"><AppIcon name="plus" width={17} height={17} />Placera produkt</button>
         {inventoryAction}
         <QuickActions admin={compact && admin} onAction={handleQuickAction} />
       </div>}

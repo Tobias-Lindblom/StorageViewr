@@ -1,8 +1,8 @@
 import Link from "next/link";
+import { PageHeading } from "@/components/page-heading";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { AppIcon } from "@/components/app-icon";
-import { MaterialArrow } from "@/components/material-arrow";
 import { EmptyState } from "@/components/empty-state";
 import { pageTenant } from "@/lib/server/page-auth";
 import { pageResource } from "@/lib/server/page-resource";
@@ -32,10 +32,9 @@ export default async function StockHistoryPage({
   return (
     <AppShell context={context}>
       <section className="product-overview history-overview" aria-labelledby="history-heading">
-        {back && <Link href={back} className="history-scope-back">
-          <MaterialArrow name="back" size={17} />{query.productId ? "Till produkten" : "Till lagerplatsen"}
-        </Link>}
-        <h1 id="history-heading">Historik</h1>
+        <PageHeading id="history-heading" title="Historik"
+          description="Följ inleveranser, flyttar och inventeringar i lagret." backHref={back ?? undefined}
+          backLabel={query.productId ? "Tillbaka till produkten" : "Tillbaka till lagerplatsen"} />
         <form action="/inventory/history" role="search" aria-label="Sök historik" className="product-search">
           <input type="hidden" name="kind" value={query.kind} />
           {query.productId && <input type="hidden" name="productId" value={query.productId} />}

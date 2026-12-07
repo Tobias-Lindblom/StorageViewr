@@ -24,13 +24,13 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
-      { url: "/icons/icon-32.png?v=2", sizes: "32x32", type: "image/png" },
-      { url: "/icons/icon-192.png?v=2", sizes: "192x192", type: "image/png" },
-      { url: "/icons/icon-512.png?v=2", sizes: "512x512", type: "image/png" },
+      { url: "/icons/icon-32.png?v=3", sizes: "32x32", type: "image/png" },
+      { url: "/icons/icon-192.png?v=3", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png?v=3", sizes: "512x512", type: "image/png" },
     ],
     apple: [
       {
-        url: "/icons/apple-touch-icon.png?v=2",
+        url: "/icons/apple-touch-icon.png?v=3",
         sizes: "180x180",
         type: "image/png",
       },
@@ -41,7 +41,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#08070d",
+  themeColor: "#07121a",
 };
 
 export default function RootLayout({
@@ -53,6 +53,7 @@ export default function RootLayout({
         <AppViewport />
         <ScrollbarActivity />
         <PwaRegistration />
+        <div className="workspace-backdrop" aria-hidden="true" />
         {children}
       </body>
     </html>

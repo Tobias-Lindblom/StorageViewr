@@ -1,8 +1,8 @@
 "use client";
 import { useRef, useState } from "react";
+import { PageHeading } from "@/components/page-heading";
 import { AppIcon } from "@/components/app-icon";
 import { BottomSheet } from "@/components/bottom-sheet";
-import Link from "next/link";
 import { clientApi } from "@/lib/client-api";
 import type { InventoryDetail } from "./session-queries";
 import { DownloadInventoryReport } from "./download-report";
@@ -120,12 +120,9 @@ export function InventoryWorkspace({
   }
   return (
     <article className="inventory-detail" aria-labelledby="inventory-detail-heading">
-      <div className="product-detail-toolbar">
-        <Link href={completed ? "/inventories/completed" : "/inventories"} className="product-back">
-          <AppIcon name="chevron" width={16} height={16} />Tillbaka
-        </Link>
-        <span className="inventory-detail-type">Inventering</span>
-      </div>
+      <PageHeading title="Inventering" titleAs="p" description="Status, räkning och resultat för inventeringen."
+        backHref={completed ? "/inventories/completed" : "/inventories"}
+        backLabel={completed ? "Tillbaka till genomförda inventeringar" : "Tillbaka till inventeringar"} />
       <header className="inventory-detail-header">
         <span className={"inventory-detail-marker" + (completed ? " is-completed" : "")}>
           <AppIcon name={completed ? "verified" : "inventory"} width={27} height={27} />

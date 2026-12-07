@@ -15,16 +15,16 @@ function cubeMarkup(size, cubeScale, transparent = false) {
     <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
       <defs>
         <radialGradient id="background" cx="72%" cy="18%" r="88%">
-          <stop offset="0" stop-color="#211532"/>
-          <stop offset="0.62" stop-color="#0d0a14"/>
-          <stop offset="1" stop-color="#08070d"/>
+          <stop offset="0" stop-color="#1b3440"/>
+          <stop offset="0.62" stop-color="#10232e"/>
+          <stop offset="1" stop-color="#07121a"/>
         </radialGradient>
       </defs>
       ${transparent ? "" : `<rect width="${size}" height="${size}" fill="url(#background)"/>`}
       <g transform="translate(${x} ${y}) scale(${scale})">
-        <path d="M12 1 23 7 12 13 1 7 12 1Z" fill="#aa88ff"/>
-        <path d="M1 8 11.5 13.7V25L1 19V8Z" fill="#9254db"/>
-        <path d="m12.5 13.7 10.5-5.7v11l-10.5 6V13.7Z" fill="#c6a4f5"/>
+        <path d="M12 1 23 7 12 13 1 7 12 1Z" fill="#00d8c7"/>
+        <path d="M1 8 11.5 13.7V25L1 19V8Z" fill="#008b86"/>
+        <path d="m12.5 13.7 10.5-5.7v11l-10.5 6V13.7Z" fill="#7be8df"/>
       </g>
     </svg>`;
 }

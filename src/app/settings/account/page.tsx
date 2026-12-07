@@ -1,5 +1,3 @@
-import { MaterialArrow } from "@/components/material-arrow";
-import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
 import { PageHeading } from "@/components/page-heading";
 import { AccountForm } from "@/features/account/account-form";
@@ -27,14 +25,9 @@ export default async function AccountSettingsPage() {
 
   const content = (
     <>
-      <Link
-        className="page-back"
-        href={context ? "/dashboard" : "/organizations"}
-      >
-        <MaterialArrow name="back" />{" "}
-        {context ? "Till översikten" : "Till företagsvalet"}
-      </Link>
       <PageHeading
+        backHref={context ? "/dashboard" : "/organizations"}
+        backLabel={context ? "Tillbaka till översikten" : "Tillbaka till företagsvalet"}
         title="Kontoinställningar"
         description="Dina personliga uppgifter gäller i alla dina företag."
       />

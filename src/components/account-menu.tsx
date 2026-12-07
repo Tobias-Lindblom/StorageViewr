@@ -49,6 +49,7 @@ export function AccountMenu({ account, organization }: {
       <button ref={trigger} type="button" aria-label={`Företag och konto, ${initials}`} aria-expanded={open} aria-controls={menuId}
         className="profile-menu-trigger" onClick={() => setOpen(value => !value)}>
         <span className="header-avatar" aria-hidden="true">{initials}</span>
+        <AppIcon name="chevron" width={14} height={14} className="header-avatar-chevron" />
       </button>
       <div id={menuId} hidden={!open} className="profile-menu">
         <section aria-label="Ditt konto">

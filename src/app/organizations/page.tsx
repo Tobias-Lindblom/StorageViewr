@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PageHeading } from "@/components/page-heading";
 import { AppIcon } from "@/components/app-icon";
 import { pageSession } from "@/lib/server/page-auth";
 import { listOrganizations } from "@/features/organizations/service";
@@ -18,11 +19,9 @@ export default async function OrganizationsPage({
 
   return <OrganizationShell session={session} organizations={organizations}>
     <section className="organization-chooser" aria-labelledby="organization-page-heading">
-      <div className="organization-page-heading">
-        <h1 id="organization-page-heading">{hasOrganizations ? "Välj företag" : "Välkommen"}</h1>
-        <p>{returnTo ? "Välj företaget som den skannade lagerplatsen tillhör." :
-          hasOrganizations ? "Öppna företagets lager och inventeringar." : "Kom igång med ditt lager i StorageViewr."}</p>
-      </div>
+      <PageHeading id="organization-page-heading" title={hasOrganizations ? "Välj företag" : "Välkommen"}
+        description={returnTo ? "Välj företaget som den skannade lagerplatsen tillhör." :
+          hasOrganizations ? "Öppna företagets lager och inventeringar." : "Kom igång med ditt lager i StorageViewr."} />
       {returnTo && <div className="organization-scan-notice">
         <AppIcon name="qr" width={21} height={21} />
         <p>Din skannade lagerplats öppnas när du har valt rätt företag.</p>

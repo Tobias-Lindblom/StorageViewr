@@ -41,8 +41,7 @@
 .button:active:not(:disabled),
 .button-secondary:active:not(:disabled),
 .product-create:active,
-.location-create:active,
-.dashboard-action:active { transform: scale(0.98); }
+.location-create:active { transform: scale(0.98); }
 
 .panel,
 .stock-card,

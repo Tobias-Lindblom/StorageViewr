@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PageHeading } from "@/components/page-heading";
 import { AppIcon } from "@/components/app-icon";
 import { EmptyState } from "@/components/empty-state";
 import { WarehouseEditorSheet } from "./warehouse-editor-sheet";
@@ -10,7 +11,7 @@ export function WarehouseOverview({ warehouses, admin }: {
   admin: boolean;
 }) {
   return <section className="product-overview warehouse-overview" aria-labelledby="warehouse-heading">
-    <h1 id="warehouse-heading">Lager</h1>
+    <PageHeading id="warehouse-heading" title="Lager" description="Översikt över dina lager och deras lagerplatser." />
     <div className="warehouse-list-toolbar">
       <p role="status">{warehouses.length.toLocaleString("sv-SE")} lager</p>
       {admin && <WarehouseEditorSheet className="product-create warehouse-create"
