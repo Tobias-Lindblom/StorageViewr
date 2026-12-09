@@ -29,43 +29,32 @@ export function ProductPhotoPicker({ existing, value, onChange, onBusy, disabled
     </header>
     <input ref={camera} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" aria-label="Ta produktfoto" className="hidden" onChange={select} disabled={disabled || busy} />
     <input ref={gallery} type="file" accept="image/jpeg,image/png,image/webp" aria-label="Välj produktbild" className="hidden" onChange={select} disabled={disabled || busy} />
-    <div className="form-card overflow-hidden p-0!">
-      <div className={source ? "grid sm:grid-cols-[180px_minmax(0,1fr)]" : ""}>
-        {source ? (
-          <div className="product-photo-preview flex min-h-44 items-center justify-center border-b border-line/60 bg-canvas p-3 sm:border-r sm:border-b-0">
-            <ProductPhoto src={source} alt="Förhandsvisning av produktbild" eager className="max-h-44 w-full object-contain" />
+    <div className="product-photo-content">
+      {source ? (
+        <div className="product-photo-preview">
+          <ProductPhoto src={source} alt="Förhandsvisning av produktbild" eager />
+        </div>
+      ) : (
+        <div className="product-photo-empty">
+          <AppIcon name="camera" width={28} height={28} />
+          <div>
+            <h3>Ingen bild vald</h3>
+            <p>Ett foto gör produkten enklare att känna igen.</p>
           </div>
-        ) : (
-          <div className="product-photo-empty flex items-center gap-4 form-card-body">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-line/60 bg-surface-raised text-muted">
-              <AppIcon name="camera" />
-            </span>
-            <div className="min-w-0">
-              <h3 className="mb-1! text-sm! font-semibold">Ingen bild vald</h3>
-              <p className="text-xs leading-5 text-muted">Ett foto gör produkten enklare att känna igen.</p>
-            </div>
+        </div>
+      )}
+      <div className="product-photo-tools">
+        <div className="product-photo-actions">
+          <button type="button" className="button-secondary" onClick={() => camera.current?.click()} disabled={disabled || busy}><AppIcon name="camera" width={18} height={18} />Ta foto</button>
+          <button type="button" className="button-secondary" onClick={() => gallery.current?.click()} disabled={disabled || busy}><AppIcon name="upload" width={18} height={18} />{source ? "Byt bild" : "Välj bild"}</button>
+        </div>
+        {(source || (value !== undefined && existing)) && (
+          <div className="product-photo-changes">
+            {source && <button type="button" className="product-photo-remove" onClick={() => { onChange(null); setError(""); }} disabled={disabled || busy}>Ta bort bild</button>}
+            {value !== undefined && existing && <button type="button" onClick={() => { onChange(undefined); setError(""); }} disabled={disabled || busy}>Ångra ändring</button>}
           </div>
         )}
-
-        <div className={source ? "flex flex-col justify-center form-card-body" : "border-t border-line/60 form-card-body"}>
-          {source && (
-            <div className="mb-4">
-              <h3 className="mb-1! text-sm! font-semibold">Produktbild vald</h3>
-              <p className="text-xs leading-5 text-muted">Bilden sparas tillsammans med produkten.</p>
-            </div>
-          )}
-          <div className="product-photo-actions grid grid-cols-2 gap-2">
-            <button type="button" className="button-secondary gap-2! px-3!" onClick={() => camera.current?.click()} disabled={disabled || busy}><AppIcon name="camera" />Ta foto</button>
-            <button type="button" className="button-secondary px-3!" onClick={() => gallery.current?.click()} disabled={disabled || busy}><AppIcon name="upload" width={18} height={18} />Välj bild</button>
-          </div>
-          {(source || (value !== undefined && existing)) && (
-            <div className="mt-2 flex flex-wrap gap-x-5">
-              {source && <button type="button" className="min-h-11 text-sm text-accent" onClick={() => { onChange(null); setError(""); }} disabled={disabled || busy}>Ta bort bild</button>}
-              {value !== undefined && existing && <button type="button" className="min-h-11 text-sm text-muted" onClick={() => { onChange(undefined); setError(""); }} disabled={disabled || busy}>Ångra ändring</button>}
-            </div>
-          )}
-          <p className="mt-3 text-xs leading-5 text-muted" role="status">{busy ? "Förbereder bilden…" : "JPG, PNG eller WebP."}</p>
-        </div>
+        <p className="product-photo-format" role="status">{busy ? "Förbereder bilden…" : "JPG, PNG eller WebP."}</p>
       </div>
     </div>
     {error && <p className="error mt-3" role="alert">{error}</p>}

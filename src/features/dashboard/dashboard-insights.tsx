@@ -23,6 +23,7 @@ export function DashboardInsights({ dashboard }: { dashboard: Awaited<ReturnType
   const trigger = useRef<HTMLButtonElement>(null);
   const progress = Math.min(100, Math.max(0, health.score ?? 0));
   const attention = Math.max(0, health.totalPositions - health.trustedPositions);
+  const fullyVerified = health.score === 100 && health.totalPositions > 0 && attention === 0 && health.openDiscrepancies === 0;
   const healthTone = health.score === null ? "empty" :
     health.openDiscrepancies > 0 || progress < 60 ? "critical" :
       progress < 90 ? "attention" : "healthy";
@@ -31,7 +32,7 @@ export function DashboardInsights({ dashboard }: { dashboard: Awaited<ReturnType
     { count: health.stale, text: "Gamla kontroller", icon: "history" as const, tone: "warning" },
   ].filter(metric => metric.count > 0);
   return <>
-    <section className={"dashboard-health dashboard-card health-tone-" + healthTone} aria-labelledby="warehouse-health-heading">
+    <section className={"dashboard-health dashboard-card health-tone-" + healthTone + (fullyVerified ? " is-verified" : "")} aria-labelledby="warehouse-health-heading">
       <button type="button" className="dashboard-card-heading dashboard-health-heading" ref={trigger}
         aria-labelledby="warehouse-health-heading" onClick={() => setOpen(true)}>
         <span className="health-heading-identity">
@@ -45,7 +46,7 @@ export function DashboardInsights({ dashboard }: { dashboard: Awaited<ReturnType
       <div className="health-summary">
         <button type="button" className="health-primary" onClick={() => setOpen(true)}
           aria-label={health.score === null ? "Lagerhälsa kan ännu inte beräknas. Visa detaljer" : "Lagerhälsa " + progress + " procent. Visa detaljer"}>
-          <div className="health-ring" role="progressbar" aria-label="Betrodda fysiska lagerpositioner"
+          <div className="health-ring" role="progressbar" aria-label="Verifierade produktplaceringar"
             aria-valuemin={0} aria-valuemax={100} aria-valuenow={health.score === null ? undefined : progress}
             aria-valuetext={health.score === null ? "Ingen fysisk lagerdata att bedöma" : progress + " procent"}>
             <svg viewBox="0 0 120 120" fill="none" aria-hidden="true">
@@ -64,7 +65,7 @@ export function DashboardInsights({ dashboard }: { dashboard: Awaited<ReturnType
             ? <p className="health-empty-copy">Inventera era första lagerplatser för att skapa en verifierad baslinje.</p>
             : <p className="health-trusted">
                 {attention === 0 ? (health.totalPositions === 1 ? "Er enda" : "Alla " + health.totalPositions.toLocaleString("sv-SE")) :
-                  health.trustedPositions.toLocaleString("sv-SE") + " av " + health.totalPositions.toLocaleString("sv-SE")} {health.totalPositions === 1 ? "lagerposition är verifierad." : "lagerpositioner är verifierade."}
+                  health.trustedPositions.toLocaleString("sv-SE") + " av " + health.totalPositions.toLocaleString("sv-SE")} {health.totalPositions === 1 ? "produktplacering är verifierad." : "produktplaceringar är verifierade."}
               </p>}
           {attention > 0 && <p className="health-attention">{attention.toLocaleString("sv-SE")} behöver uppmärksamhet</p>}
           {metrics.length > 0 && <ul className="health-metrics">
@@ -80,9 +81,13 @@ export function DashboardInsights({ dashboard }: { dashboard: Awaited<ReturnType
     {open && <BottomSheet title="Lagerhälsa" onClose={() => { setOpen(false); trigger.current?.focus(); }}>
       <div className={"health-details-summary health-tone-" + healthTone}>
         <strong>{health.score === null ? "—" : health.score + "%"}</strong>
-        <div><p>{health.trustedPositions.toLocaleString("sv-SE")} av {health.totalPositions.toLocaleString("sv-SE")} positioner är betrodda</p>
+        <div><p>{health.trustedPositions.toLocaleString("sv-SE")} av {health.totalPositions.toLocaleString("sv-SE")} produktplaceringar är verifierade</p>
           <span>Fysisk kontroll och obruten lagerhistorik avgör resultatet.</span></div>
       </div>
+      <section className="health-details-explanation" aria-labelledby="health-explanation-heading">
+        <h3 id="health-explanation-heading">Så räknas lagerhälsan</h3>
+        <p>En lagerplats kan innehålla flera produkter. Varje kombination av produkt och lagerplats räknas som en produktplacering. Lagerhälsan visar hur många av dessa som är verifierade.</p>
+      </section>
       {health.openDiscrepancies > 0 && <Link href="/discrepancies" className="button-secondary mb-4 w-full" onClick={() => setOpen(false)}>
         Visa {health.openDiscrepancies.toLocaleString("sv-SE")} öppna avvikelser
       </Link>}

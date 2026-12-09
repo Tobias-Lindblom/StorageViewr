@@ -42,10 +42,20 @@ test("arbetsvyer delar glastema och behåller lagerflöden och utskrifter", asyn
   });
   expect(complete.ok(), await complete.text()).toBeTruthy();
   await page.goto("/dashboard");
-  await expect(page.locator(".health-trusted")).toHaveText("Er enda lagerposition är verifierad.");
+  await expect(page.locator(".health-trusted")).toHaveText("Er enda produktplacering är verifierad.");
+  await expect(page.locator(".dashboard-health")).toHaveClass(/is-verified/);
+  const healthyCard = await page.locator(".dashboard-health").boundingBox();
+  expect(healthyCard).not.toBeNull();
+  await expect(page.locator(".page-heading-description")).toHaveText("Huvudlager · Samlad lageröversikt");
+  await expect(page.getByText("Totalt antal i lager", { exact: true })).toBeVisible();
   await expect(page.locator(".health-metrics")).toHaveCount(0);
   await expect(page.locator(".health-attention")).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath("dashboard-healthy.png"), fullPage: true, scale: "css", style: "nextjs-portal { visibility: hidden; }" });
+  await page.goto("/products/" + product.id);
+  await expect(page.locator(".product-verification-copy strong")).toHaveText("Verifierad");
+  await expect(page.locator(".product-verification-meta")).toContainText("533 223 st verifierade");
+  await expect(page.locator(".product-verification-score")).toContainText("100%");
+  await page.screenshot({ path: testInfo.outputPath("product-detail-verified.png"), fullPage: true, scale: "css", style: "nextjs-portal { visibility: hidden; }" });
   const current = (await detail(baseline.id)).places.find(place => place.id === location.id)!;
   const receipt = await post<{ version: number }>("/api/inventory/movements", {
     type: "RECEIPT", productId: product.id, locationId: location.id,
@@ -134,8 +144,11 @@ test("arbetsvyer delar glastema och behåller lagerflöden och utskrifter", asyn
       await expect(events.getByText("Första lagerkontrollen – Huvudlager", { exact: true })).toBeVisible();
       await expect(events.locator("time").first()).toContainText("Idag");
       await events.screenshot({ path: testInfo.outputPath("activity-card.png"), scale: "css" });
-      await expect(page.locator(".health-trusted")).toHaveText("1 av 2 lagerpositioner är verifierade.");
+      await expect(page.locator(".health-trusted")).toHaveText("1 av 2 produktplaceringar är verifierade.");
       await expect(page.locator(".health-attention")).toHaveText("1 behöver uppmärksamhet");
+      await expect(page.locator(".dashboard-health")).not.toHaveClass(/is-verified/);
+      expect((await page.locator(".dashboard-health").boundingBox())!.height).toBeGreaterThan(healthyCard!.height);
+      expect((await events.locator(".activity-row").first().boundingBox())!.height).toBeLessThanOrEqual(70);
       if (!isMobile) {
         await page.setViewportSize({ width: 320, height: 854 });
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
@@ -147,14 +160,80 @@ test("arbetsvyer delar glastema och behåller lagerflöden och utskrifter", asyn
       await expect(page.getByRole("heading", { name: "Ny produkt", exact: true })).toBeVisible();
       await expect(page.locator(".product-editor-card")).toHaveCount(3);
       await expect(page.getByRole("link", { name: "Tillbaka till produkter", exact: true })).toHaveAttribute("href", "/products");
-      await expect(page.getByRole("textbox", { name: "Produktnamn", exact: true })).toHaveAttribute("required", "");
-      await expect(page.getByRole("textbox", { name: "Artikelnummer (SKU)", exact: true })).toHaveAttribute("required", "");
+      const required = page.getByRole("region", { name: "Produktuppgifter", exact: true });
+      await expect(required.getByRole("textbox")).toHaveCount(2);
+      await expect(required.getByRole("textbox", { name: "Produktnamn", exact: true })).toHaveAttribute("required", "");
+      await expect(required.getByRole("textbox", { name: "Artikelnummer (SKU)", exact: true })).toHaveAttribute("required", "");
+      const optional = page.getByRole("region", { name: "Valfria uppgifter", exact: true });
+      await expect(optional.getByRole("textbox", { name: /^Streckkod/ })).not.toHaveAttribute("required");
+      await expect(optional.getByRole("textbox", { name: /^Styckvärde/ })).not.toHaveAttribute("required");
+      await expect(optional.getByRole("textbox", { name: /^Beskrivning/ })).not.toHaveAttribute("required");
+      await expect(page.getByRole("button", { name: "Skapa produkt", exact: true })).toHaveAccessibleDescription(/Lagerplats och saldo/);
+      await expect(page.locator(".product-editor-actions")).toHaveCSS("position", "static");
+      await page.locator(".product-create-note").scrollIntoViewIfNeeded();
+      await capture("product-new-actions");
       if (!isMobile) {
-        await page.setViewportSize({ width: 320, height: 854 });
-        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
-        await capture("product-new-320");
+        for (const width of [320, 360, 430]) {
+          await page.setViewportSize({ width, height: 854 });
+          await expect.poll(() => page.locator("#main-content").evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBeTruthy();
+          await page.locator(".product-create-note").scrollIntoViewIfNeeded();
+          await capture("product-new-actions-" + width);
+          await page.locator(".page-heading").scrollIntoViewIfNeeded();
+          await capture("product-new-" + width);
+        }
         await page.setViewportSize({ width: 1440, height: 1000 });
       }
+    }
+    if (name === "product-edit") {
+      const nameField = page.getByRole("textbox", { name: "Produktnamn", exact: true });
+      await expect(nameField).toHaveValue(productName);
+      await expect(page.getByRole("textbox", { name: "Artikelnummer (SKU)", exact: true })).toHaveValue("SV-10024");
+      await expect(page.getByRole("checkbox", { name: "Aktiv produkt", exact: true })).toBeChecked();
+      const preview = page.locator(".product-photo-preview img");
+      const originalSource = await preview.getAttribute("src");
+      await expect.poll(() => preview.evaluate(element => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+      const checkEditorLayout = async () => {
+        await expect(page.locator(".product-editor-actions")).toHaveCSS("position", "static");
+        const layout = (await page.locator(".product-editor-layout").boundingBox())!;
+        const actions = (await page.locator(".product-editor-actions").boundingBox())!;
+        expect(actions.y, "Save and cancel must follow the form without covering it").toBeGreaterThanOrEqual(layout.y + layout.height + 8);
+        const frame = (await page.locator(".product-photo-preview").boundingBox())!;
+        const image = (await preview.boundingBox())!;
+        expect(Math.abs(frame.width - image.width)).toBeLessThan(1);
+        expect(Math.abs(frame.height - image.height)).toBeLessThan(1);
+        await expect(preview).toHaveCSS("object-fit", "cover");
+      };
+      await checkEditorLayout();
+      await page.getByRole("button", { name: "Ta bort bild", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "Ingen bild vald", exact: true })).toBeVisible();
+      await page.getByRole("button", { name: "Ångra ändring", exact: true }).click();
+      await expect(preview).toHaveAttribute("src", originalSource!);
+      await page.getByLabel("Välj produktbild", { exact: true }).setInputFiles("public/images/Application-background.jpg");
+      await expect(preview).toHaveAttribute("src", /^data:image\/jpeg;base64,/);
+      await expect(page.getByRole("button", { name: "Byt bild", exact: true })).toBeEnabled();
+      await page.getByRole("button", { name: "Ångra ändring", exact: true }).click();
+      await expect(preview).toHaveAttribute("src", originalSource!);
+      await checkAccessibility();
+      await page.locator(".product-editor-actions").scrollIntoViewIfNeeded();
+      await capture("product-edit-photo-actions");
+      if (!isMobile) {
+        for (const width of [320, 360, 430]) {
+          await page.setViewportSize({ width, height: 854 });
+          await expect.poll(() => page.locator("#main-content").evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBeTruthy();
+          await checkEditorLayout();
+          await page.locator(".product-editor-actions").scrollIntoViewIfNeeded();
+          await capture("product-edit-photo-actions-" + width);
+          await page.locator(".page-heading").scrollIntoViewIfNeeded();
+          await capture("product-edit-" + width);
+        }
+        await page.setViewportSize({ width: 1440, height: 1000 });
+      }
+      await nameField.fill("Ändring som avbryts");
+      await page.getByRole("link", { name: "Avbryt", exact: true }).click();
+      await expect(page.getByRole("heading", { name: productName, exact: true })).toBeVisible();
+      await page.goto(path);
+      await expect(nameField).toHaveValue(productName);
+      await expect(page.locator(".product-photo-preview img")).toHaveAttribute("src", originalSource!);
     }
     if (name === "products") {
       await expect(page.getByRole("heading", { name: "Produkter", exact: true })).toBeVisible();
@@ -174,6 +253,45 @@ test("arbetsvyer delar glastema och behåller lagerflöden och utskrifter", asyn
       await expect(page.getByRole("dialog", { name: "Filtrera produkter" })).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(page.locator(".product-stock-label.is-empty")).toHaveCount(5);
+      await expect(page.locator(".product-stock-label.is-empty").first()).toHaveText("Slut");
+      await expect(productCard.locator(".product-list-stock")).toHaveCSS("align-items", "flex-end");
+      const titleBox = (await page.getByRole("heading", { name: "Produkter", exact: true }).boundingBox())!;
+      const createBox = (await page.getByRole("link", { name: "Ny produkt", exact: true }).boundingBox())!;
+      expect(Math.abs(titleBox.y + titleBox.height / 2 - createBox.y - createBox.height / 2)).toBeLessThan(2);
+
+      // The toolbar must stick inside the actual content scroller, above the rows.
+      await page.setViewportSize({ width: 394, height: 600 });
+      const content = page.locator("#main-content");
+      await content.evaluate(element => element.scrollTo(0, 200));
+      await expect.poll(() => content.evaluate(element => element.scrollTop)).toBeGreaterThan(60);
+      const toolbar = page.locator(".product-list-controls");
+      const toolbarBox = (await toolbar.boundingBox())!;
+      const contentBox = (await content.boundingBox())!;
+      expect(Math.abs(toolbarBox.y - contentBox.y)).toBeLessThan(2);
+      await expect(toolbar).toHaveCSS("backdrop-filter", /blur\(/);
+      await expect(toolbar.locator(".product-search-field")).toHaveCSS("backdrop-filter", "none");
+      const rows = await page.locator(".product-list-row").evaluateAll(elements => elements.map(element => element.getBoundingClientRect().height));
+      expect(Math.max(...rows)).toBeLessThanOrEqual(86);
+      expect(Math.max(...rows) - Math.min(...rows)).toBeLessThanOrEqual(2);
+      await page.getByRole("button", { name: "Filter", exact: true }).click();
+      await expect(page.getByRole("dialog", { name: "Filtrera produkter" })).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("button", { name: "Filter", exact: true })).toBeFocused();
+      await capture("products-scrolled");
+      await content.evaluate(element => element.scrollTo(0, 0));
+      await page.setViewportSize(isMobile ? { width: 394, height: 854 } : { width: 1440, height: 1000 });
+
+      await page.getByRole("searchbox", { name: "Sök produkt, SKU eller streckkod" }).fill("SV-10024");
+      await page.getByRole("button", { name: "Sök produkter", exact: true }).click();
+      await expect(page.locator(".product-list-row")).toHaveCount(1);
+      await page.getByRole("link", { name: "Slut", exact: true }).click();
+      await expect(page.getByRole("searchbox")).toHaveValue("SV-10024");
+      await expect(page.getByRole("heading", { name: "Inga produkter matchar", exact: true })).toBeVisible();
+      await page.getByRole("link", { name: "Rensa sökning och filter", exact: true }).click();
+      await expect(page.locator(".product-list-row")).toHaveCount(6);
+      await expect(page.getByRole("searchbox")).toHaveValue("");
+      await expect(page.getByRole("link", { name: "Alla produkter (6)", exact: true })).toHaveAttribute("aria-current", "page");
       if (!isMobile) {
         for (const width of [320, 360, 430]) {
           await page.setViewportSize({ width, height: 854 });
@@ -242,6 +360,25 @@ test("arbetsvyer delar glastema och behåller lagerflöden och utskrifter", asyn
         }
         await page.setViewportSize({ width: 1440, height: 1000 });
       }
+    }
+    if (name === "reports") {
+      await expect(page.getByRole("region", { name: "Rapportsammanfattning", exact: true })).toContainText("450 669,01 kr");
+      const [download] = await Promise.all([
+        page.waitForEvent("download"),
+        page.getByRole("button", { name: "Exportera PDF", exact: true }).click(),
+      ]);
+      expect(await download.failure()).toBeNull();
+      await page.getByLabel("Lagervärde för", { exact: true }).selectOption(warehouse.id);
+      await page.getByRole("button", { name: "Visa", exact: true }).click();
+      await expect(page).toHaveURL(new URL("/reports?warehouseId=" + warehouse.id, "http://127.0.0.1:3100").href);
+      await expect(page.getByLabel("Lagervärde för", { exact: true })).toHaveValue(warehouse.id);
+      await expect(page.getByRole("link", { name: /QR-underlag/ })).toHaveAttribute("href", "/locations/labels?warehouseId=" + warehouse.id);
+      await page.getByRole("heading", { name: "Dokument", exact: true }).scrollIntoViewIfNeeded();
+      await capture("reports-documents");
+      await page.getByRole("link", { name: "Visa inventeringsrapporter", exact: true }).click();
+      await expect(page.locator("#inventory-reports-heading")).toBeInViewport();
+      await expect(page.getByRole("link", { name: "Visa Första lagerkontrollen", exact: true })).toHaveAttribute("href", "/inventories/" + baseline.id);
+      await capture("reports-archive");
     }
     if (name === "inventory-completed-detail") {
       const incoming = page.getByRole("region", { name: "Inkommande varuvärde", exact: true });
@@ -362,6 +499,13 @@ test("arbetsvyer delar glastema och behåller lagerflöden och utskrifter", asyn
         expect(verification!.y, "Verification belongs in a separate card below values").toBeGreaterThanOrEqual(values!.y + values!.height + 10);
       };
       await checkDetailLayout();
+      await expect(page.locator(".product-detail-tags .product-detail-tag")).toHaveCount(1);
+      await expect(page.locator(".product-verification-meta time")).toHaveAttribute("datetime", /T/);
+      await expect(page.locator(".product-verification-meta time")).toHaveAttribute("title", /^Inventerad /);
+      await expect(page.locator(".product-verification-meta")).toContainText("Ej komplett verifiering");
+      const editSize = (await page.locator(".product-edit-link").boundingBox())!;
+      expect(editSize.width).toBeGreaterThanOrEqual(44);
+      expect(editSize.height).toBeGreaterThanOrEqual(44);
       await expect(page.getByRole("heading", { name: "Lagerplatser", exact: true })).toBeVisible();
       await expect(page.locator(".product-summary .product-verification-strip")).toHaveCount(0);
       await expect(page.locator(".product-summary-metric")).toHaveCount(3);
@@ -372,6 +516,7 @@ test("arbetsvyer delar glastema och behåller lagerflöden och utskrifter", asyn
       await expect(page.getByRole("dialog", { name: "Inventeringsstatus", exact: true })).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(page.getByRole("dialog")).toHaveCount(0);
+      await expect(page.getByRole("button", { name: /^Senast inventerad,/ })).toBeFocused();
       const manage = page.getByRole("button", { name: "Hantera lagerplatser", exact: true });
       await manage.click();
       await expect(manage).toHaveAttribute("aria-expanded", "true");
@@ -383,13 +528,18 @@ test("arbetsvyer delar glastema och behåller lagerflöden och utskrifter", asyn
       await expect(manage).toHaveAttribute("aria-expanded", "false");
       await page.locator(".product-recent-movements").scrollIntoViewIfNeeded();
       await capture("product-detail-events");
+      const eventHeights = await page.locator(".product-recent-movements .activity-row").evaluateAll(elements => elements.map(element => element.getBoundingClientRect().height));
+      expect(Math.max(...eventHeights)).toBeLessThanOrEqual(70);
       await page.locator(".product-back").scrollIntoViewIfNeeded();
       if (!isMobile) {
-        await page.setViewportSize({ width: 320, height: 854 });
-        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
-        await page.locator(".product-back").scrollIntoViewIfNeeded();
-        await checkDetailLayout();
-        await capture("product-detail-320");
+        for (const width of [320, 360, 430]) {
+          await page.setViewportSize({ width, height: 854 });
+          await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+          await expect.poll(() => page.locator("#main-content").evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBeTruthy();
+          await page.locator(".product-back").scrollIntoViewIfNeeded();
+          await checkDetailLayout();
+          await capture("product-detail-" + width);
+        }
         await page.setViewportSize({ width: 1440, height: 1000 });
       }
     }
@@ -422,10 +572,12 @@ test("arbetsvyer delar glastema och behåller lagerflöden och utskrifter", asyn
   const background = await page.locator(".workspace-backdrop").evaluate(element => getComputedStyle(element).backgroundImage);
   expect(background).toContain("workspace-background.webp");
   // The transfer creates a second placement without a physical product count: one of two is trusted.
-  await expect(page.getByRole("progressbar", { name: "Betrodda fysiska lagerpositioner" })).toHaveAttribute("aria-valuenow", "50");
+  await expect(page.getByRole("progressbar", { name: "Verifierade produktplaceringar" })).toHaveAttribute("aria-valuenow", "50");
   await page.getByRole("button", { name: "Lagerhälsa", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await checkAccessibility();
+  await expect(page.getByRole("heading", { name: "Så räknas lagerhälsan", exact: true })).toBeVisible();
+  await expect(page.locator(".health-details-explanation")).toContainText("Varje kombination av produkt och lagerplats räknas som en produktplacering.");
   await capture("health-sheet");
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -554,6 +706,11 @@ test("arbetsvyer delar glastema och behåller lagerflöden och utskrifter", asyn
   await page.getByRole("textbox", { name: "Artikelnummer (SKU)", exact: true }).fill(formSku);
   await page.getByRole("textbox", { name: /^Streckkod/ }).fill("7350000000006");
   await page.getByRole("textbox", { name: /^Beskrivning/ }).fill("Skapad via produktformuläret.");
+  await page.getByLabel("Välj produktbild", { exact: true }).setInputFiles("public/images/Application-background.jpg");
+  await expect(page.locator(".product-photo-preview img")).toHaveAttribute("src", /^data:image\/jpeg;base64,/);
+  await expect(page.getByRole("button", { name: "Byt bild", exact: true })).toBeEnabled();
+  await expect(page.getByRole("textbox", { name: "Artikelnummer (SKU)", exact: true })).toHaveValue(formSku);
+  await capture("product-new-with-photo");
   const price = page.getByRole("textbox", { name: /^Styckvärde/ });
   await price.fill("0,84511");
   await page.getByRole("button", { name: "Skapa produkt", exact: true }).click();
@@ -572,12 +729,28 @@ test("arbetsvyer delar glastema och behåller lagerflöden och utskrifter", asyn
   const createdResponse = await page.request.get("/api/products/" + createdId);
   expect(createdResponse.ok()).toBeTruthy();
   expect((await createdResponse.json()).data).toMatchObject({ sku: formSku.toUpperCase(), barcode: "7350000000006", unitValue: "0.8451", description: "Skapad via produktformuläret." });
+  await expect(page.locator("img.product-detail-photo")).toBeVisible();
   await page.getByRole("link", { name: "Redigera produkt", exact: true }).click();
   await expect(page.getByRole("textbox", { name: /^Styckvärde/ })).toHaveValue("0,8451");
   await expect(page.getByRole("checkbox", { name: "Aktiv produkt", exact: true })).toBeChecked();
   await page.getByRole("textbox", { name: "Produktnamn", exact: true }).fill("Uppdaterad testprodukt");
   await page.getByRole("button", { name: "Spara ändringar", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Uppdaterad testprodukt", exact: true })).toBeVisible({ timeout: 20_000 });
+
+  // Only name and SKU are needed; optional fields and stock are added later.
+  await page.goto("/products/new");
+  await page.getByRole("textbox", { name: "Produktnamn", exact: true }).fill("Enkel ny produkt");
+  await page.getByRole("textbox", { name: "Artikelnummer (SKU)", exact: true }).fill("minimal-" + suffix);
+  const [minimalResponse] = await Promise.all([
+    page.waitForResponse(response => new URL(response.url()).pathname === "/api/products" && response.request().method() === "POST"),
+    page.getByRole("button", { name: "Skapa produkt", exact: true }).click(),
+  ]);
+  expect(minimalResponse.status()).toBe(201);
+  expect((await minimalResponse.json()).data).toMatchObject({ barcode: "", description: "", unitValue: null, photoUrl: "", active: true });
+  await expect(page.getByRole("heading", { name: "Enkel ny produkt", exact: true })).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator(".product-summary-metric.is-quantity .product-metric-value")).toHaveText("0");
+  await expect(page.locator(".product-summary-metric.is-unit-value .product-metric-value")).toHaveText("Ej angivet");
+  await expect(page.getByRole("heading", { name: "Inga lagerplatser", exact: true })).toBeVisible();
 
   for (const path of ["/", "/pilot"]) {
     await page.goto(path);

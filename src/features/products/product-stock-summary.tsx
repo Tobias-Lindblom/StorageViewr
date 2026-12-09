@@ -16,6 +16,8 @@ export function ProductStockSummary({ total, verification, unitValue, admin }: {
   const trigger = useRef<HTMLButtonElement>(null);
   const date = verification.countedAt ? new Date(verification.countedAt) : null;
   const dateLabel = date?.toLocaleString("sv-SE", { timeZone: "Europe/Stockholm", dateStyle: "medium", timeStyle: "short" }) ?? "Ingen avslutad inventering";
+  const shortDate = date?.toLocaleDateString("sv-SE", { timeZone: "Europe/Stockholm", dateStyle: "medium" });
+  const verifiedQuantity = verification.verifiedQuantity === null ? "Ej komplett verifiering" : BigInt(verification.verifiedQuantity).toLocaleString("sv-SE") + " st verifierade";
   const labels = verificationLabels;
   return <>
     <section className="product-summary" aria-label="Saldo och lagervärde">
@@ -29,11 +31,11 @@ export function ProductStockSummary({ total, verification, unitValue, admin }: {
         </div>
         <div className="product-summary-metric is-unit-value">
           <dt><AppIcon name="coins" width={20} height={20} />Styckvärde</dt>
-          <dd><span className="product-metric-value">{unitValue === null ? "Ej angivet" : formatUnitValue(unitValue).replace(/\s+kr$/, "")}</span><small>{unitValue === null ? "per st" : "kr / st"}</small></dd>
+          <dd className={unitValue === null ? "is-unset" : undefined}><span className="product-metric-value">{unitValue === null ? "Ej angivet" : formatUnitValue(unitValue).replace(/\s+kr$/, "")}</span><small>{unitValue === null ? "per st" : "kr / st"}</small></dd>
         </div>
         <div className="product-summary-metric is-total-value">
           <dt><AppIcon name="chart" width={20} height={20} />Totalt värde</dt>
-          <dd><span className="product-metric-value">{totalValueUnits === null ? "Ej beräknat" : formatSek(totalValueUnits).replace(/\s+kr$/, "")}</span>{totalValueUnits !== null && <small>kr</small>}</dd>
+          <dd className={totalValueUnits === null ? "is-unset" : undefined}><span className="product-metric-value">{totalValueUnits === null ? "Ej beräknat" : formatSek(totalValueUnits).replace(/\s+kr$/, "")}</span>{totalValueUnits !== null && <small>kr</small>}</dd>
         </div>
       </dl>
     </section>
@@ -44,7 +46,10 @@ export function ProductStockSummary({ total, verification, unitValue, admin }: {
         <AppIcon name="verified" width={19} height={19} />
         <span className="product-verification-copy">
           <strong>{labels[verification.state]}</strong>
-          <small>{date ? "Inventerad " + dateLabel : "Ingen avslutad inventering"} · Verifierat {verification.verifiedQuantity === null ? "ej komplett" : BigInt(verification.verifiedQuantity).toLocaleString("sv-SE") + " st"}</small>
+          <span className="product-verification-meta">
+            {date ? <time dateTime={date.toISOString()} title={"Inventerad " + dateLabel}>{shortDate}</time> : <span>Ingen avslutad inventering</span>}
+            <span>{verifiedQuantity}</span>
+          </span>
         </span>
         <span className="product-verification-score">{verification.healthScore === null ? "–" : verification.healthScore + "%"}<small>lagerhälsa</small></span>
         <AppIcon name="chevron" width={12} height={16} />

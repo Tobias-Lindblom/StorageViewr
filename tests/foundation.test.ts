@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { dashboardGreeting } from "../src/features/dashboard/greeting";
 import { after, before, test } from "node:test";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { Types } from "mongoose";
@@ -624,4 +625,19 @@ test("account settings update only the signed-in user's name and never expose cr
     (await User.findById(first._id).select("+passwordHash"))?.passwordHash,
     "secret-test-hash",
   );
+});
+
+
+test("dashboard greetings follow Stockholm time in winter and summer", () => {
+  for (const [instant, greeting] of [
+    ["2026-12-09T03:59:00Z", "Hej"],
+    ["2026-12-09T04:00:00Z", "God morgon"],
+    ["2026-12-09T09:00:00Z", "God förmiddag"],
+    ["2026-12-09T11:00:00Z", "God eftermiddag"],
+    ["2026-12-09T17:00:00Z", "God kväll"],
+    ["2026-12-09T23:00:00Z", "Hej"],
+    ["2026-07-01T03:00:00Z", "God morgon"],
+    ["2026-07-01T10:00:00Z", "God eftermiddag"],
+    ["2026-07-01T16:00:00Z", "God kväll"],
+  ]) assert.equal(dashboardGreeting(new Date(instant)), greeting, instant);
 });

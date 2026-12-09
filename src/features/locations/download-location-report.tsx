@@ -5,9 +5,11 @@ import { AppIcon } from "@/components/app-icon";
 export function DownloadLocationReport({
   warehouseId,
   className,
+  label = "Ladda ner PDF",
 }: {
   warehouseId?: string;
   className?: string;
+  label?: string;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -64,7 +66,7 @@ export function DownloadLocationReport({
         aria-busy={busy}
       >
         <AppIcon name="download" />
-        {busy ? "Skapar PDF…" : "Ladda ner PDF"}
+        {busy ? "Skapar PDF…" : label}
       </button>
       {error && (
         <p

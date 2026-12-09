@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { AppIcon } from "@/components/app-icon";
 
-export function DownloadOperationalReport({ kind, className }: {
+export function DownloadOperationalReport({ kind, className, label = "Ladda ner PDF" }: {
   kind: "discrepancies" | "health";
   className?: string;
+  label?: string;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -29,8 +30,8 @@ export function DownloadOperationalReport({ kind, className }: {
     finally { setBusy(false); }
   }
   return <div>
-    <button type="button" className={className ?? "button-secondary w-full gap-2!"} onClick={download} disabled={busy}>
-      <AppIcon name="download" />{busy ? "Skapar PDF…" : "Ladda ner PDF"}
+    <button type="button" className={className ?? "button-secondary w-full gap-2!"} onClick={download} disabled={busy} aria-busy={busy} aria-label={"Exportera " + title.toLocaleLowerCase("sv") + " som PDF"}>
+      <AppIcon name="download" />{busy ? "Skapar PDF…" : label}
     </button>
     {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
   </div>;

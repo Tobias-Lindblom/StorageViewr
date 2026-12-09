@@ -2,12 +2,9 @@
 
 import { useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import dynamic from "next/dynamic";
-
-const ScannerSheet = dynamic(
-  () => import("./scanner-sheet").then(module => module.ScannerSheet),
-  { loading: () => <p className="p-4 text-sm text-muted" role="status">Startar skannern…</p> },
-);
+// Keep the panel ready so opening it never inserts a loader into the navigation.
+// The QR decoder is still loaded on demand inside QrScanner.
+import { ScannerSheet } from "./scanner-sheet";
 
 export function ScannerButton({ children, className, label = "Skanna lagerplats" }: {
   children: ReactNode; className?: string; label?: string;

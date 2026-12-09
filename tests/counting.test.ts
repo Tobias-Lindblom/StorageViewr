@@ -662,6 +662,8 @@ test("inventory pagination filters before counting and sorts completed sessions 
   for (const status of ["active", "completed"] as const) {
     const first = await listInventories(context, 1, status);
     const last = await listInventories(context, 100, status);
+    assert.equal(first.total, 21);
+    assert.equal(last.total, 21);
     assert.equal(first.pages, 2);
     assert.equal(first.items.length, 20);
     assert.equal(last.page, 2);

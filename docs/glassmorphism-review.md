@@ -1,6 +1,199 @@
 # Glassmorphism – implementation och granskning
 
-Designarbete 2026-11-16–2026-12-07.
+Designarbete 2026-11-16–2026-12-09.
+
+## Ny produkt med tydligare första steg, 2026-12-09
+
+Ny produkt börjar med namn och artikelnummer i ett eget kompakt kort.
+Streckkod har flyttats till Valfria uppgifter, tillsammans med styckvärde och
+beskrivning. Dessa kan lämnas tomma. Produktbilden behåller sitt separata
+kort med samma glasyta och bildval som redigeringssidan. Alla fält är synliga.
+
+Vid Skapa produkt förklaras att lagerplats och saldo läggs till på produktsidan
+efter skapande. Informationen är kopplad till knappen med aria-describedby.
+Knappen visar Skapar… under anropet. Redigeringsläget behåller sin tidigare
+gruppering. Befintliga fältdefinitioner återanvänds utan ändrade API-regler.
+
+Typkontroll och riktad ESLint passerar. Båda arbetsvytesterna passerar med
+Axe, 320–430 px, skapande med bild och valfria uppgifter samt skapande med
+bara namn och artikelnummer. Det senare får 0 i saldo, inget angivet
+styckvärde och inga lagerplatser. Även bildhantering, avbryt och sparande i
+redigeringsläget passerar. Mobil och desktop är visuellt granskade;
+förhandsbilderna visar isolerad testdata.
+
+[Ny produkt på mobil](screenshots/glassmorphism/mobile-product-new.png) ·
+[Bildval och skapa på mobil](screenshots/glassmorphism/mobile-product-new-actions.png) ·
+[Ny produkt på desktop](screenshots/glassmorphism/desktop-product-new.png).
+
+## Produktformulär i samma glasstil, 2026-12-09
+
+Redigera produkt har kompaktare sektionsrubriker, jämna fältavstånd och
+samma 16 px kort som produktdetaljen. Ny produkt delar formuläret och får
+samma utförande. Inmatningsfält behåller 16 px text, statusens klickyta är
+minst 44 px och spara/avbryt minst 48 px.
+
+Bildkortets extra inre panel och upprepade texter om vald bild har tagits bort.
+Fotot fyller förhandsvisningen med centrerad beskärning. Ta foto och Byt bild
+ligger samlat; när bild saknas heter valet Välj bild. Ta bort bild har en
+dämpad röd text och Ångra ändring återställer den befintliga bilden.
+Spara/avbryt följer efter formuläret utan sticky-position eller egen panel.
+På desktop ligger knappraden vänsterställd under fälten.
+
+Typkontroll och riktad ESLint passerar. Båda arbetsvytesterna passerar med
+Axe, bildbyte från fil, borttagning och ångra, avbryt utan att spara, sparande
+av produkt samt styckvärdets validering. Knapposition och bildens fyllnad
+kontrolleras även vid 320, 360 och 430 px. Mobil, desktop och Ny produkt är
+visuellt granskade. Förhandsbilder använder isolerad testdata.
+
+[Redigering på mobil](screenshots/glassmorphism/mobile-product-edit.png) ·
+[Bild och knapprad på mobil](screenshots/glassmorphism/mobile-product-edit-photo-actions.png) ·
+[Redigering på desktop](screenshots/glassmorphism/desktop-product-edit.png).
+
+## Kompaktare produktdetalj, 2026-12-09
+
+Produktdetaljen fortsätter produktlistans glasstil med kompaktare produktkort,
+88 × 96 px bild på mobil, 44 × 44 px redigeringsknapp och 12 px mellan korten.
+Namn och redigeringsknapp har separata ytor. Aktivstatus behålls medan
+lagerplatsantalet i produktkortet tas bort. Bilderna fyller sin yta och går
+fortfarande att öppna i helbild.
+
+Saldo, styckvärde och totalvärde ligger i eget kort med gemensam textstorlek
+och baslinje. Totalvärdet har något bredare kolumn. Saknade värden får en
+lugnare textstil. Verifieringen ligger kvar i separat kort, med kort datum,
+verifierat antal och lagerhälsa. Full tid visas i datumets title, knappens
+tillgängliga namn och den befintliga verifieringspanelen.
+
+Lagerplatsraderna är kompaktare och händelser delar nu översiktens två rader
+med datum till höger. Full händelsebeskrivning finns kvar i länkens tillgängliga
+namn. Inga beräkningar eller regler för lagerhändelser har ändrats.
+
+Typkontroll och riktad ESLint passerar. Båda arbetsvytesterna passerar med
+Axe, 44 px redigeringsknapp, separat verifieringskort, korrekt visning av helt
+och delvis verifierat saldo, bildvisning, fokusåterställning och lageråtgärder.
+Namn och belopp kontrolleras utan överlapp eller klippning vid 320, 360 och
+430 px. Händelsernas kompakta radhöjd verifieras. Mobil och desktop är visuellt
+granskade; bilderna visar isolerad testdata.
+
+[Verifierad produkt på mobil](screenshots/glassmorphism/mobile-product-detail-verified.png) ·
+[Produktdetalj vid 320 px](screenshots/glassmorphism/mobile-product-detail-320.png) ·
+[Produktdetalj på desktop](screenshots/glassmorphism/desktop-product-detail.png).
+
+## Kompaktare produktöversikt, 2026-12-09
+
+Titel och Ny produkt ligger på samma rad medan sidbeskrivningen behåller
+hela bredden. Sökning och filter delar en sticky glasyta i appens verkliga
+innehållsscroll, med en enda frostning. Aktiva sökningar eller filter kan
+återställas tillsammans. Filterpanelen behåller sina befintliga val.
+
+Produktraderna har cirka 84 px höjd, jämna avstånd och 64 px produktbilder
+med täckande beskärning. På smala mobiler är bilderna 56 px breda. Namnet får
+två rader, SKU och plats är dämpade och saldon står i en gemensam högerställd
+kolumn med enheten under. Nollsaldo visar Slut i text. Produktregistret har
+ingen miniminivå för lågt saldo, så någon sådan markering har inte lagts till.
+
+Typkontroll och riktad ESLint passerar. Båda arbetsvytesterna passerar med
+Axe-kontroll, sökning med bibehållet saldofilter, återställning, filterpanelens
+fokus och sticky-läge i innehållsscrollen. Radmått och stora saldon kontrolleras;
+mobil, desktop samt 320, 360 och 430 px är visuellt granskade.
+Förhandsbilderna visar isolerad testdata.
+
+[Produktlista på mobil](screenshots/glassmorphism/mobile-products.png) ·
+[Produktlista vid 320 px](screenshots/glassmorphism/mobile-products-320.png) ·
+[Vid scrollning](screenshots/glassmorphism/mobile-products-scrolled.png) ·
+[Produktlista på desktop](screenshots/glassmorphism/desktop-products.png).
+
+## Kompaktare översikt, 2026-12-09
+
+Översiktens statistikkort har 80 px minsta höjd på mobil och 92 px på desktop,
+med samma glasstil och stora värden. Registrerat antal heter nu Totalt antal
+i lager. Hälsokortet blir kompakt med 76 px ring när samtliga produktplaceringar
+är verifierade och inga öppna avvikelser finns. Övriga lägen behåller större
+ring, förklarande status och relevanta avvikelsemått.
+
+Lagerhälsan benämner kombinationen produkt/lagerplats som produktplacering.
+Detaljpanelen förklarar varför fler produktplaceringar än fysiska lagerplatser
+kan förekomma. Händelserna använder två rader med datum till höger och
+beskrivning som kortas visuellt. Länkens tillgängliga namn innehåller fortfarande
+hela beskrivningen och datumet.
+
+Hälsningen beräknas vid sidvisning enligt Europe/Stockholm, med separata
+hälsningar för morgon, förmiddag, eftermiddag och kväll samt Hej under natten.
+Ett lager visas med namn i sidbeskrivningen; vid flera lager framgår att
+översikten gäller alla. Det påverkar inte beräkningarnas omfattning.
+
+Typkontroll och riktad ESLint passerar. Samtliga 13 grundtester passerar,
+inklusive hälsningens tidsgränser i vinter- och sommartid.
+
+Båda arbetsvytesterna passerar efter ändringen. De kontrollerar bland annat
+kompakt 100 %-läge jämfört med uppmärksamhetsläge, händelsernas höjd,
+lageromfattning och förklaringen i detaljpanelen. Mobil, desktop och 320 px
+är visuellt granskade, med Axe och reducerad transparens i browserkontrollen.
+Förhandsbilder använder isolerad testdata.
+
+[Full verifiering på mobil](screenshots/glassmorphism/mobile-dashboard-healthy.png) ·
+[Behöver uppmärksamhet på mobil](screenshots/glassmorphism/mobile-dashboard.png) ·
+[Översikt på desktop](screenshots/glassmorphism/desktop-dashboard.png).
+
+## Rapporter och dokument, 2026-12-09
+
+Rapportsidan följer referensens upplägg med sammanfattning, kompakta
+rapportrader och en samlad dokumentdel. Samma genomskinliga glasytor,
+tunna kanter och teal-knappar som övriga arbetsappen används. Desktop visar
+rapporter och dokument i två kolumner; på mobil följer de efter varandra.
+
+Sammanfattningen visar verkligt lagervärde, totalantal genomförda inventeringar
+och öppna avvikelser. För lagerpersonal ersätts avvikelsemåttet med produkter
+i lagerurvalet. Totalantalet beräknas före paginering. Lagervärde förtydligar
+vad lagerurvalet styr, medan inventeringar och avvikelser gäller alla lager.
+
+Lagervärde, inventering, avvikelser och lagerhälsa behåller sina rapportflöden.
+Öppna avvikelser får en dämpad röd markering. Dokumentdelen länkar till
+företagsuppgifter, rapportarkiv och utskrivbara QR-etiketter. Arkivet visar
+genomförda inventeringar med detaljlänk, PDF-export och sidindelning.
+
+Typkontroll och riktad ESLint passerar. Samtliga 30 inventeringstester
+passerar, inklusive totalantal över flera arkivsidor. Båda arbetsvytesterna
+passerar med Axe, riktig PDF-nedladdning, lagerurval, QR-länk och navigering
+till arkivet. Mobil, desktop och 320 px är visuellt granskade.
+
+[Rapportsida på mobil](screenshots/glassmorphism/mobile-reports.png) ·
+[Dokument på mobil](screenshots/glassmorphism/mobile-reports-documents.png) ·
+[Rapportsida på desktop](screenshots/glassmorphism/desktop-reports.png).
+
+## Skannerns öppningsövergång, 2026-12-09
+
+Laddningstexten för skannerpanelen låg tidigare direkt i bottennavigationens
+rutnät. Vid första öppningen kunde dockan därför växa från 70 till 142 px
+och flytta sidinnehållet innan panelen öppnades. Panelens UI importeras nu
+direkt av ScannerButton. QR-avkodaren laddas fortfarande vid behov inuti
+QrScanner. Kompatibilitetsvägen /scanner har ingen synlig laddningstext i
+sidans innehåll och behåller sin klientrenderade panel.
+
+Regressionstestet scanner-transition.spec.ts återskapade höjdhoppet före
+korrigeringen. Efter korrigeringen passerar båda mobilfallen: normal och
+reducerad rörelse, med nedladdningen av kod aktivt fördröjd. Testet kontrollerar
+oförändrad navigationsgeometri, öppen panel under laddning, bibehållen URL,
+stängning och återställt fokus, återöppning, manuell platskod samt /scanner.
+Kameraåtkomst simuleras nekad. Riktad ESLint och projektets typkontroll är godkända.
+
+## Kontomenyn uppe till höger, 2026-12-09
+
+Kontomenyn använder samma mörka, genomskinliga glasyta och 16 px frostning
+som bottom sheets. Tunn ljus kant, diskret reflex och skugga avgränsar menyn
+från innehållet bakom. Menyraderna har transparent grundyta och en diskret
+ljus markering vid hovring eller tangentbordsfokus. Logga ut behåller sin
+röda färg. Avdelare, konto- och företagsuppgifter följer arbetsappens typografi.
+
+Profilknappen delar kortens glasstil, markerar öppet läge med teal-kant och
+vänder pilen uppåt. Reducerad transparens ger en opak meny utan frostning.
+
+Verifiering 2026-12-09: båda arbetsvytesterna passerar (mobil och desktop).
+Kontomenyn är visuellt granskad, Axe kontrollerar den öppna menyn och
+konto- samt företagsinställningar öppnas och stängs via menyn.
+Förhandsbilderna använder isolerad testdata.
+
+[Kontomeny på mobil](screenshots/glassmorphism/mobile-account-menu.png) ·
+[Kontomeny på desktop](screenshots/glassmorphism/desktop-account-menu.png).
 
 ## Genomförd inventering, 2026-12-07
 
@@ -440,7 +633,7 @@ Kamerabilden får inget visuellt filter. Räknefält har en stabil mörk bakgrun
 | --- | --- |
 | Ursprunglig JPG | 357 482 byte |
 | Förberedd WebP | 83 676 byte, 76,59 % mindre |
-| Centrala tema- och kontrollstilar | 97 944 byte, 15 466 byte gzip före produktionsminifiering |
+| Centrala tema- och kontrollstilar | 102 638 byte, 16 280 byte gzip före produktionsminifiering |
 | Nya beroenden | Inga |
 | Nya klientkomponenter | Inga |
 | Frostning på yttre datakort | 10 px där backdrop-filter stöds; avstängd vid reducerad transparens |

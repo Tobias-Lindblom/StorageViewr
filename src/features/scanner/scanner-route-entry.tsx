@@ -6,7 +6,7 @@ import dynamic from "next/dynamic";
 
 const ScannerSheet = dynamic(
   () => import("./scanner-sheet").then(module => module.ScannerSheet),
-  { ssr: false, loading: () => <p className="p-4 text-sm text-muted" role="status">Startar skannern…</p> },
+  { ssr: false, loading: () => null },
 );
 
 // Compatibility for bookmarked /scanner links.

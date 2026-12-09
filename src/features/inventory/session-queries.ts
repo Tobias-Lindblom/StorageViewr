@@ -47,6 +47,7 @@ export async function listInventories(
   return {
     page,
     pages,
+    total,
     items: records.map((row) => {
       const places = scopes.filter((scope) =>
         scope.inventorySessionId.equals(row._id),

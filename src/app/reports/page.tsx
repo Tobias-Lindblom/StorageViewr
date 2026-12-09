@@ -21,7 +21,7 @@ export default async function ReportsPage({ searchParams }: {
     context.role === "admin" ? pageResource(() => getHealthReport(context)) : Promise.resolve(null),
   ]);
   return <AppShell context={context}>
-    <PageHeading title="Rapporter & dokument" description="Samla lagervärde och färdiga inventeringsunderlag på ett ställe." />
+    <PageHeading title="Rapporter och dokument" description="Lagervärde, inventeringsunderlag och exporter på ett ställe." />
     <ReportsOverview warehouses={warehouses} warehouseId={query.warehouseId} valuation={valuation}
       inventories={inventories} discrepancies={discrepancies} health={health} />
   </AppShell>;

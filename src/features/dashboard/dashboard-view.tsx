@@ -7,6 +7,7 @@ import { DashboardInsights } from "./dashboard-insights";
 import { RecentActivity } from "./recent-activity";
 import { formatSek } from "@/lib/money";
 import { WarehouseSetup } from "./warehouse-setup";
+import { dashboardGreeting } from "./greeting";
 
 function compactSek(units: string) {
   return formatSek(BigInt(units)).replace(",00\u00a0kr", "\u00a0kr");
@@ -20,10 +21,13 @@ export function DashboardView({ dashboard, locations, warehouses, admin, account
   accountName: string;
 }) {
   const firstName = accountName.trim().split(/\s+/)[0] ?? "";
+  const greeting = dashboardGreeting() + (firstName ? ", " + firstName : "");
+  const scope = warehouses.length === 1 ? warehouses[0].name :
+    warehouses.length > 1 ? "Alla " + warehouses.length.toLocaleString("sv-SE") + " lager" : "Alla lager";
   if (!dashboard.setup.baselineEstablished) {
     return (
       <div className="warehouse-dashboard">
-        <PageHeading title={"God morgon" + (firstName ? ", " + firstName : "")} description="Vi hjälper er att fastställa det fysiska lagret" />
+        <PageHeading title={greeting} description="Vi hjälper er att fastställa det fysiska lagret" />
         <WarehouseSetup
           setup={dashboard.setup}
           locations={locations}
@@ -36,13 +40,13 @@ export function DashboardView({ dashboard, locations, warehouses, admin, account
   const overview = [
     { href: "/products", value: dashboard.productCount.toLocaleString("sv-SE"), label: "Produkter", icon: "product" as const, tone: "cyan" },
     { href: "/locations", value: dashboard.locationCount.toLocaleString("sv-SE"), label: "Lagerplatser", icon: "location" as const, tone: "blue" },
-    { href: "/products", value: BigInt(dashboard.stockUnitCount).toLocaleString("sv-SE"), label: "Registrerat antal", icon: "units" as const, tone: "blue" },
+    { href: "/products", value: BigInt(dashboard.stockUnitCount).toLocaleString("sv-SE"), label: "Totalt antal i lager", icon: "units" as const, tone: "blue" },
     { href: "/reports", value: compactSek(dashboard.inventoryValueUnits), label: "Lagervärde", icon: "coins" as const, tone: "neutral",
       note: dashboard.productsWithoutValue ? dashboard.productsWithoutValue + " saknar styckvärde" : undefined },
   ];
   return (
     <div className="warehouse-dashboard">
-      <PageHeading title={"God morgon" + (firstName ? ", " + firstName : "")} description="Här är läget i ditt lager" />
+      <PageHeading title={greeting} description={scope + " · Samlad lageröversikt"} />
       <div className="dashboard-layout">
         <section className="dashboard-overview" aria-labelledby="warehouse-overview-heading">
           <div className="dashboard-section-heading">

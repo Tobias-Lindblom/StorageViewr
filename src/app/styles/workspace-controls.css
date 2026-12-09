@@ -52,6 +52,11 @@
     .location-select-chip.is-selected, .inventory-discrepancy-actions button.is-selected, .choice-chip[aria-checked="true"], .choice-chip[aria-pressed="true"]
   ) { background: var(--glass-primary); border-color: var(--border-active); color: var(--on-brand); }
 
+  /* The sticky product toolbar owns its single blur pass. */
+  body:has(.workspace-theme) .workspace-theme .product-list-controls :is(.product-search-field, .product-stock-chip, .product-filter-trigger) {
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+
   /* Search and select wrappers own the glass; their inner fields stay clear. */
   body:has(.workspace-theme) :is(.workspace-theme, .bottom-sheet) :is(.product-search-field, .location-search-field, .location-select-chip) > :is(input, select) {
     background: transparent; border: 0; box-shadow: none;

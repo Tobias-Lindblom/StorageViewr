@@ -19,7 +19,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         backHref="/products" backLabel="Tillbaka till produkter" />
       <StockPanel context={context} kind="product" id={id}
         label={product.name + " · " + product.sku} active={product.active} unitValue={product.unitValue}
-        productHeader={count => <header className="product-detail-header">
+        productHeader={() => <header className="product-detail-header">
           {photo ? <ProductPhotoLightbox src={photo} alt={product.name} /> :
             <span className="product-detail-photo product-photo-placeholder"><AppIcon name="product" width={32} height={32} /></span>}
           <div className="product-detail-identity">
@@ -31,7 +31,6 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
             {product.barcode && <p>EAN {product.barcode}</p>}
             <div className="product-detail-tags">
               <span className={"product-detail-tag" + (product.active ? " is-active" : "")}>{product.active && <AppIcon name="check" width={13} height={13} />}{product.active ? "Aktiv" : "Inaktiv"}</span>
-              <span className="product-detail-tag">{count} {count === 1 ? "lagerplats" : "lagerplatser"}</span>
             </div>
           </div>
         </header>} />

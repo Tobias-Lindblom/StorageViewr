@@ -42,34 +42,36 @@ export default async function ProductsPage({
       <section className="product-overview" aria-labelledby="products-heading">
         <PageHeading id="products-heading" title="Produkter" description="Hantera och följ lagersaldo för alla produkter."
           action={admin && <Link href="/products/new" className="product-create"><span aria-hidden="true">+</span> Ny produkt</Link>} />
-        <form action="/products" role="search" aria-label="Sök produkter" className="product-search">
-          <input type="hidden" name="status" defaultValue={query.status} />
-          <input type="hidden" name="stock" defaultValue={query.stock} />
-          <div className="product-search-field">
-            <button type="submit" aria-label="Sök produkter"><AppIcon name="search" width={18} height={18} /></button>
-            <label htmlFor="product-search" className="sr-only">Sök produkt, SKU eller streckkod</label>
-            <input id="product-search" type="search" name="q" defaultValue={query.q}
-              maxLength={100} placeholder="Sök produkt (namn, SKU eller streckkod)" />
-          </div>
-        </form>
-        <nav aria-label="Filtrera produkter efter saldo" className="product-stock-chips">
-          {[
-            { stock: "all" as const, label: "Alla produkter", count: counts.all },
-            { stock: "in-stock" as const, label: "I lager", count: counts.inStock },
-            { stock: "empty" as const, label: "Slut", count: counts.empty },
-          ].map(item => (
-            <Link key={item.stock} href={stockLink(item.stock)}
-              aria-current={query.stock === item.stock ? "page" : undefined}
-              className={"product-stock-chip" + (query.stock === item.stock ? " is-active" : "")}>
-              {item.label}{item.stock === "all" && " (" + item.count.toLocaleString("sv-SE") + ")"}
-            </Link>
-          ))}
-          <ProductFilters q={query.q} status={query.status} stock={query.stock} admin={admin} />
-        </nav>
+        <div className="product-list-controls">
+          <form action="/products" role="search" aria-label="Sök produkter" className="product-search">
+            <input type="hidden" name="status" defaultValue={query.status} />
+            <input type="hidden" name="stock" defaultValue={query.stock} />
+            <div className="product-search-field">
+              <button type="submit" aria-label="Sök produkter"><AppIcon name="search" width={18} height={18} /></button>
+              <label htmlFor="product-search" className="sr-only">Sök produkt, SKU eller streckkod</label>
+              <input id="product-search" type="search" name="q" defaultValue={query.q}
+                maxLength={100} placeholder="Sök produkt (namn, SKU eller streckkod)" />
+            </div>
+          </form>
+          <nav aria-label="Filtrera produkter efter saldo" className="product-stock-chips">
+            {[
+              { stock: "all" as const, label: "Alla produkter", count: counts.all },
+              { stock: "in-stock" as const, label: "I lager", count: counts.inStock },
+              { stock: "empty" as const, label: "Slut", count: counts.empty },
+            ].map(item => (
+              <Link key={item.stock} href={stockLink(item.stock)}
+                aria-current={query.stock === item.stock ? "page" : undefined}
+                className={"product-stock-chip" + (query.stock === item.stock ? " is-active" : "")}>
+                {item.label}{item.stock === "all" && " (" + item.count.toLocaleString("sv-SE") + ")"}
+              </Link>
+            ))}
+            <ProductFilters q={query.q} status={query.status} stock={query.stock} admin={admin} />
+          </nav>
+          {filtered && <div className="product-list-toolbar">
+            <Link href="/products" className="product-clear-filter">Rensa sökning och filter</Link>
+          </div>}
+        </div>
         <p className="sr-only" role="status">{result.total} {result.total === 1 ? "produkt" : "produkter"}</p>
-        {filtered && <div className="product-list-toolbar">
-          <Link href="/products" className="product-clear-filter">Rensa filter</Link>
-        </div>}
         {result.items.length ? (
           <div className="product-list">
             {result.items.map(product => (
@@ -89,7 +91,7 @@ export default async function ProductsPage({
                   </p>
                 </div>
                 <div className="product-list-stock">
-                  <span className="product-stock-label">Saldo</span>
+                  <span className={"product-stock-label" + (product.totalQuantity === "0" ? " is-empty" : "")}>{product.totalQuantity === "0" ? "Slut" : "Saldo"}</span>
                   <strong className={product.totalQuantity === "0" ? "is-empty" : ""}>
                     {BigInt(product.totalQuantity).toLocaleString("sv-SE")}
                   </strong>

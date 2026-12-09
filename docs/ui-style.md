@@ -1,6 +1,6 @@
 # StorageViewr UI-system
 
-## Aktuellt designsystem, 2026-12-07
+## Aktuellt designsystem, 2026-12-09
 
 Arbetsappen och autentiseringsvyerna använder dämpade mörkblå glasytor med teal
 som primär accent. Samma uttryck gäller listor, detaljvyer, formulär och dialoger. Se [implementation och QA](glassmorphism-review.md) samt
@@ -20,15 +20,40 @@ transparenta. Lagerplatser samlas i ett glaskort med tunna radavdelare.
 Bottom sheets använder en sammanhängande glasyta med 16 px lokal frostning,
 ljus kant och transparent rubrik- och knapprad. Bakomliggande sida tonas ned
 försiktigt. Behåll opak fallback vid reducerad transparens.
+Kontomenyn uppe till höger delar panelernas glasyta och frostning. Menyrader
+är transparenta med diskret markering vid hovring och tangentbordsfokus.
+Profilknappen markerar öppet läge med teal-kant och uppåtriktad pil.
+Rapporter och dokument har en kompakt sammanfattning överst, separata
+rapportrader och samlade dokumentlänkar. Arkivet visar genomförda
+inventeringar med PDF-export. Använd verkliga totalsiffror och markera
+avvikelser med dämpad röd ton när det finns öppna ärenden.
 Landingpage, pilot och utskrifter behåller sitt tidigare uttryck.
+Översikten har kompaktare KPI-kort, en mindre hälsoring vid full verifiering
+och händelser på två rader med datum till höger. Produktplacering används
+för en produkt på en lagerplats och förklaras i hälsopanelen. Hälsningen
+följer svensk tid vid sidvisning och beskrivningen anger lageromfattningen.
 Översikten visar KPI-kort, lagerhälsa och Senaste händelser med dämpade
 kanter, fristående statistikikoner och större händelsetext. Lagerhälsan
 sammanfattas i en statusmening och visar avvikelser när de finns.
 Aktiv mobilnavigation använder teal utan yttre glöd. Dagens fokus
 och översiktens snabbknappar är borttagna. Produktlistan använder separata
 glaskort med produktbild, SKU, lagerplats och en avdelad saldokolumn.
+Produktöversikten visar titel och Ny produkt på samma rad med beskrivningen
+under. Sökning och filter delar en sticky glasyta inne i appens innehållsscroll.
+Toolbarens kontroller har ingen egen frostning. Rensa sökning och filter visas
+vid aktiva urval. Produktrader är cirka 84 px med 64 px bilder (56 px breda på
+smala mobiler), två rader för namn och dämpad SKU/plats. Saldon är högerställda
+med enheten under och nollsaldo markeras med texten Slut. Lågt saldo kräver en
+verklig produktgräns och visas inte utifrån en påhittad standardnivå.
 Uppladdade produktbilder fyller miniatyren med centrerad beskärning, utan
 padding eller färgad kant. Helbildsvisningen visar hela fotot.
+Produktdetaljens kort har 12 px mellanrum, en något mindre produktbild och
+44 × 44 px redigeringsknapp med reserverat utrymme. Produktkortet visar
+aktivstatus utan upprepat lagerplatsantal. Värdena har samma textstorlek och
+baslinje; totalvärdets kolumn får något mer utrymme. Verifieringskortet visar
+kort datum och verifierat antal; full tid finns i datumets title och i panelen.
+Händelser använder översiktens två rader med datum till höger och hela
+beskrivningen i länkens tillgängliga namn.
 Produktdetaljen har samlat produktkort, tre värdekolumner i eget kort, ett
 separat verifieringskort, lagerplatskort och samma händelsestil. Produktnamnet
 och redigeringsknappen har reserverade ytor och lagerplatsrubriken saknar
@@ -40,9 +65,22 @@ Lageråtgärderna finns under Hantera och borttagning i Redigera plats.
 Trepunktsmenyn och QR-dialogen är borttagna. Produktlistans rubrik saknar antal.
 Skannern har samma glasstil med separat kamerayta, felstatus, återförsök och
 knapp för manuell platskod. Videobilden återges utan visuella filter.
+Ny produkt börjar med ett kompakt kort för de två obligatoriska fälten:
+namn och artikelnummer. Streckkod, styckvärde och beskrivning samlas i Valfria
+uppgifter. Bildvalet behåller ett eget kort. Vid Skapa produkt förklaras att
+lagerplats och saldo läggs till på produktsidan efter skapande; texten är även
+knappens tillgängliga beskrivning. Redigeringssidan behåller sin befintliga
+gruppering och sina förifyllda värden.
 Ny produkt och Redigera produkt använder tre separata glaskort med tydliga fält, ett eget bildkort och
 en gemensam handlingsrad i det normala dokumentflödet, efter produktbilden.
 Avbryt och Skapa/Spara ska inte vara sticky eller täcka formulärets innehåll.
+Formulärkorten använder samma 16 px hörn och 12 px avstånd som produktdetaljen.
+Sektionsrubrikerna är kompaktare; inmatningsfält behåller 16 px text. Bildkortet
+visar en kantfyllande förhandsvisning, Ta foto och Byt/Välj bild. Borttagning
+markeras diskret i rött och går att ångra före sparande. Undvik upprepade
+bildrubriker och nästlade paneler. Spara/avbryt är 48 px höga och ligger efter
+hela formuläret; på desktop är raden vänsterställd under fälten.
+
 
 Sidhuvuden byggs med PageHeading. Komponenten äger titel, beskrivning,
 valfri primäråtgärd och tillbaka-länk. Alla arbetsvyer ska ha en kort,
