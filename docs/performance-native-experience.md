@@ -304,3 +304,32 @@ och jämförbar slutmätning. Små commits efter faktisk omfattning.
   operations, mobile-verification och README.
 
 Inga CSS-, signerings-, rapport- eller PDF-filer ändras i första omgången.
+
+## Godkänd fortsättning: etapp 2 och 3A
+
+Etapp 0–1 godkändes av användaren tillsammans med arbetsordningen. Etapp 2 och
+3A får implementeras; 3B, global fokusstrategi och större PWA-ändringar är ännu
+inte godkända. Den ursprungliga baslinje-JSON-filen är oförändrad och hela
+referenskoden finns i commit c1151af684323c7a70c65030781d3dc9e09365bc.
+
+Fysisk iPhone syns som Windows-anslutning, men inget styrbart Safari/PWA-
+gränssnitt finns i verktygsmiljön. Fysisk före/efter-verifiering är väntande.
+Referenscommitten och den nya produktionsriggen möjliggör omtest senare.
+
+Före implementation har HTTP med produktionsbuild mätts i
+[performance-http-before.json](performance-http-before.json): 100 varma prover
+per operation för 40/10, 100/40, 500/100, 2000/200 samt 500-raders och tom plats.
+HTTP omfattar verkliga sessions-, tenant- och rate-limit-kontroller.
+Syntetisk kamera mäts separat i
+[performance-scanner-before.json](performance-scanner-before.json), med riktig
+jsQR och 1280x720 canvas-videoström, 30 fps och QR efter 60 ms. Det är inte en
+fysisk kameramätning. Produktionsbuildens riktade referenstest passerar.
+
+Reproducera med Node 22: bygg appen, sätt PERFORMANCE_HTTP=1,
+PERFORMANCE_EXTRA_FIXTURES=1 och PERFORMANCE_SAMPLES=100 och kör
+npm run performance:baseline. För skannerprovet: E2E_PRODUCTION=1,
+SCANNER_BENCHMARK=1 och båda prestandaflaggorna 1; kör
+npm run test:e2e -- tests/e2e/scanner-benchmark.spec.ts --project=mobile-chromium --workers=1.
+Ordinarie E2E kan också använda E2E_PRODUCTION=1. Produktionsläget bygger och
+startar mot egen temporär MongoDB; befintlig serverstartgräns på 180 s behålls.
+Skannerexperimentets nya 180 s-budget avser 101 cykler, inte tillåten interaktionslatens.

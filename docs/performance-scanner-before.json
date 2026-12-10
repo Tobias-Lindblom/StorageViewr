@@ -1,0 +1,91 @@
+{
+  "date": "2026-12-10T15:13:04.574Z",
+  "browser": "156.0.8078.4",
+  "profile": "mobile-chromium",
+  "method": "production build, synthetic 1280x720 canvas stream at 30 fps; QR appears after 60 ms, not physical camera",
+  "cameraDuringDecoderDownload": false,
+  "cold": [
+    {
+      "type": "client-performance",
+      "operation": "scanner.decoder-load",
+      "durationMs": 585.4,
+      "outcome": "ok"
+    },
+    {
+      "type": "client-performance",
+      "operation": "scanner.camera.first",
+      "durationMs": 8.4,
+      "outcome": "ok"
+    },
+    {
+      "type": "client-performance",
+      "operation": "scanner.first-frame",
+      "durationMs": 666.2,
+      "outcome": "ok"
+    },
+    {
+      "type": "client-performance",
+      "operation": "scanner.first-frame-to-code",
+      "durationMs": 115.7,
+      "outcome": "ok"
+    },
+    {
+      "type": "client-performance",
+      "operation": "scanner.decode-total",
+      "durationMs": 105.5,
+      "samples": 1
+    },
+    {
+      "type": "client-performance",
+      "operation": "scanner.code-to-request",
+      "durationMs": 2
+    },
+    {
+      "type": "client-performance",
+      "operation": "inventory.scan-request",
+      "durationMs": 125.8,
+      "outcome": "ok",
+      "responseBytes": 879
+    },
+    {
+      "type": "client-performance",
+      "operation": "inventory.scan-to-count",
+      "durationMs": 29.5,
+      "outcome": "ok"
+    },
+    {
+      "type": "client-performance",
+      "operation": "scanner.resolve",
+      "durationMs": 156.5,
+      "outcome": "ok"
+    }
+  ],
+  "warm": {
+    "firstFrame": {
+      "samples": 100,
+      "p50Ms": 75.3,
+      "p95Ms": 88,
+      "minMs": 70.1,
+      "maxMs": 117.1
+    },
+    "decodeDetection": {
+      "samples": 100,
+      "p50Ms": 47.2,
+      "p95Ms": 69.2,
+      "minMs": 38.6,
+      "maxMs": 108.3
+    },
+    "decodeCpuTotal": {
+      "samples": 100,
+      "p50Ms": 38.9,
+      "p95Ms": 59.7,
+      "minMs": 30,
+      "maxMs": 95.7
+    }
+  },
+  "harness": {
+    "starts": 101,
+    "stops": 101,
+    "resizes": 202
+  }
+}
