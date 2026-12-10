@@ -342,3 +342,37 @@ men endast det kontinuerliga 120 ms-provet jämförs för avläsningsslingan.
 Före ändring: 100 varma prover, identifiering P50/P95 289,8/339,6 ms;
 avkodning CPU 83,1/118,1 ms, normalt två försök. Väntan på 180 ms efter
 bearbetning motiverar ett begränsat 100 ms startintervall med minst 50 ms vila.
+
+## Etapp 2 – genomförd implementation
+
+Kamera och cachad decoderimport startas parallellt. Även en sent beviljad
+kameraström stängs efter stängning, bakgrundsläge eller decoderfel. Canvas
+återanvänds inom skannerinstansen och omdimensioneras bara vid ändrade mått.
+Full bild, högst 960 px och jsQR dontInvert behålls. Slingan har 100 ms
+startintervall med minst 50 ms vila efter bearbetning. Ingen Worker,
+BarcodeDetector, ROI eller ändrad upplösning införs. QR identifierad visas
+medan servern verifierar; först ett godkänt svar öppnar räkningen.
+
+Jämförbara 100 varma prover i performance-scanner-loop-before.json och
+performance-scanner-loop-after.json, Chromium 156, Pixel 7-profil, syntetisk
+30 fps-video, QR efter 120 ms, produktionsbuild och samma HTTP-fixture:
+
+| Mått | Före P50/P95 ms | Efter P50/P95 ms |
+| --- | --- | --- |
+| Första bildruta | 47,7 / 62,6 | 46,4 / 56,2 |
+| Första bildruta till QR | 289,8 / 339,6 | 162,8 / 256,6 |
+| Samlad decoder-CPU per skanning | 83,1 / 118,1 | 79,3 / 118,5 |
+
+Canvas-resizes: 404 till 202, 101 starter/stopp i båda fallen. Varje lyckad
+verifiering avmonterar skannern; återanvändning delas inte mellan instanser.
+Kamera startar under spärrad decoderhämtning: nej till ja. Kall första
+bildruta 482,7 till 401,6 ms (ett prov, ingen percentilslutsats).
+CPU P95 minskar inte; huvudsaklig vinst är kortare väntan mellan försöken.
+Fysisk iPhone/Android, termisk påverkan och batterikostnad är kvar att mäta.
+
+Validering: lint, typecheck och 122/122 integrations-/PDF-tester godkända.
+Produktionsbenchmark och sen kamerastart/stängning/bakgrund/omstart passerar.
+Decoderfel stoppar kameran; nätverksstubben har korrigerats för laddarens
+återförsök och alert-lokatorn avgränsats från Nexts route-announcer. Dessa
+nya feltester ingår även i den slutliga sammanhängande E2E-körningen.
+Befintliga UI-assertions och timeoutgränser ändras inte.

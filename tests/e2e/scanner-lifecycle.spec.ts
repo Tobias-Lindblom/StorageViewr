@@ -1,0 +1,93 @@
+import { expect, test, type Page } from "@playwright/test";
+
+async function setup(page: Page) {
+  const post = async (path: string, data: unknown) => {
+    const response = await page.request.post(path, { headers: { Origin: "http://127.0.0.1:3100" }, data });
+    expect(response.ok(), "Fixture status "+response.status()).toBeTruthy();
+    return (await response.json()).data;
+  };
+  const suffix = "lifecycle-"+Date.now()+"-"+Math.random().toString(36).slice(2);
+  await post("/api/auth/register", { name: "Scanner fixture", email: suffix+"@example.test", password: "e2e-sakert-losenord-2026" });
+  await post("/api/organizations", { name: "Scanner fixture", slug: suffix });
+  const warehouse = await post("/api/warehouses", { name: "Scanner fixture", code: "SCAN" });
+  const place = await post("/api/locations", { warehouseId: warehouse.id, zone: "A", shelf: "01", position: "01" });
+  const product = await post("/api/products", { name: "Scanner fixture", sku: "SCAN" });
+  await post("/api/inventory/placements", { productId: product.id, locationId: place.id });
+  const inventory = await post("/api/inventory/sessions", { name: "Scanner fixture", warehouseId: warehouse.id, locationIds: [place.id] });
+  await page.addInitScript(() => {
+    const harness = { starts: 0, stops: 0, pending: [] as Array<(stream: MediaStream) => void>, grant() {
+      const canvas = document.createElement("canvas"); canvas.width = 640; canvas.height = 480;
+      const context = canvas.getContext("2d")!;
+      const stream = canvas.captureStream(30);
+      const frames = setInterval(() => { context.fillStyle = "white"; context.fillRect(0,0,640,480); }, 33);
+      for (const track of stream.getTracks()) {
+        const stop = track.stop.bind(track); let stopped = false;
+        track.stop = () => { if (!stopped) { stopped = true; harness.stops++; clearInterval(frames); } stop(); };
+      }
+      harness.pending.shift()!(stream);
+    } };
+    Object.assign(window, { scannerHarness: harness });
+    Object.defineProperty(navigator.mediaDevices,"getUserMedia",{ configurable: true, value: () => {
+      harness.starts++; return new Promise<MediaStream>(resolve => harness.pending.push(resolve));
+    } });
+  });
+  await page.goto("/inventories/"+inventory.id);
+  return place;
+}
+type Harness = { starts: number; stops: number; grant: () => void };
+const count = (page: Page, field: "starts" | "stops") => page.evaluate(field =>
+  (window as unknown as { scannerHarness: Harness }).scannerHarness[field], field);
+const grant = (page: Page) => page.evaluate(() => (window as unknown as { scannerHarness: Harness }).scannerHarness.grant());
+
+test("parallel decoder download, late camera cleanup, hide and restart", async ({ page }) => {
+  await setup(page);
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; }); let held = 0;
+  await page.route("**/_next/static/chunks/**", async route => { if (route.request().resourceType() === "script") { held++; await gate; } await route.continue(); });
+  try {
+    await page.locator(".inventory-place-row").first().click();
+    await expect.poll(() => held).toBeGreaterThan(0);
+    await expect.poll(() => count(page,"starts")).toBe(1);
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await grant(page);
+    await expect.poll(() => count(page,"stops")).toBe(1);
+  } finally { release(); }
+  await page.unrouteAll({ behavior: "wait" });
+  await page.locator(".inventory-place-row").first().click();
+  await expect.poll(() => count(page,"starts")).toBe(2);
+  await grant(page);
+  await expect(page.getByText("Söker efter QR-kod…", { exact: true })).toBeVisible();
+  await page.evaluate(() => {
+    Object.defineProperty(document,"hidden",{ configurable: true, get: () => true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await expect.poll(() => count(page,"stops")).toBe(2);
+  await page.evaluate(() => { Object.defineProperty(document,"hidden",{ configurable: true, get: () => false }); document.dispatchEvent(new Event("visibilitychange")); });
+  await page.getByRole("button", { name: "Försök med kameran igen", exact: true }).click();
+  await expect.poll(() => count(page,"starts")).toBe(3);
+  await grant(page);
+  await expect(page.getByText("Söker efter QR-kod…", { exact: true })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect.poll(() => count(page,"stops")).toBe(3);
+});
+
+test("decoder failure stops an acquired camera and keeps manual verification usable", async ({ page }) => {
+  const place = await setup(page);
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; }); let held = 0;
+  await page.route("**/_next/static/chunks/**", async route => { if (route.request().resourceType() === "script") { held++; await gate; await route.abort("failed"); } else await route.continue(); });
+  try {
+    await page.locator(".inventory-place-row").first().click();
+    await expect.poll(() => held).toBeGreaterThan(0);
+    await expect.poll(() => count(page,"starts")).toBe(1);
+    await grant(page);
+  } finally { release(); }
+  try {
+    await expect.poll(() => count(page,"stops")).toBe(1);
+    await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible();
+  } finally { await page.unrouteAll({ behavior: "wait" }); }
+  await page.getByRole("textbox",{ name: "Platskod", exact: true }).fill(place.code);
+  await page.getByRole("button",{ name: "Verifiera plats", exact: true }).click();
+  await expect(page.getByRole("spinbutton")).toBeVisible();
+});

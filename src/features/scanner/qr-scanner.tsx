@@ -5,12 +5,20 @@ import { afterClientPaint, clientPerformanceNow, recordClientDuration, startClie
 import { AppIcon } from "@/components/app-icon";
 
 let cameraStarts = 0;
+let decoderPromise: Promise<typeof import("jsqr")> | undefined;
+function loadDecoder() {
+  return decoderPromise ??= import("jsqr").catch(error => {
+    decoderPromise = undefined;
+    throw error;
+  });
+}
 
 export function QrScanner({ locationCode, description, resolveCode, actionLabel = "Verifiera plats", compact = false, active = true }: {
   locationCode: string; description: string; actionLabel?: string; compact?: boolean; active?: boolean;
   resolveCode: (input: { qr: string } | { code: string }, signal: AbortSignal) => Promise<void>;
 }) {
   const video = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const manualInput = useRef<HTMLInputElement>(null);
   const manualId = useId();
   const [manualOpen, setManualOpen] = useState(false);
@@ -26,10 +34,12 @@ export function QrScanner({ locationCode, description, resolveCode, actionLabel 
   const [error, setError] = useState("");
   const [cameraIssue, setCameraIssue] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [identified, setIdentified] = useState(false);
   const [code, setCode] = useState("");
 
   async function resolve(input: { qr: string } | { code: string }) {
-    if (resolving.current) return;
+    if (!active || resolving.current) return;
+    setIdentified("qr" in input);
     resolving.current = true;
     stopCamera.current();
     setState("paused");
@@ -107,35 +117,29 @@ export function QrScanner({ locationCode, description, resolveCode, actionLabel 
           );
         }
         decoder = startClientTiming("scanner.decoder-load");
-        const { default: jsQR } = await import("jsqr");
-        decoder?.();
-        if (disposed || stopped) return;
+        const decoderReady = loadDecoder().then(module => { decoder?.(); return module; });
         camera = startClientTiming(cameraStarts === 0 ? "scanner.camera.first" : "scanner.camera.repeat");
         if (camera) cameraStarts++;
-        const acquired = await navigator.mediaDevices.getUserMedia({
+        const cameraReady = navigator.mediaDevices.getUserMedia({
           video: {
             facingMode: { ideal: "environment" },
             width: { ideal: 1280 },
             height: { ideal: 720 },
           },
           audio: false,
+        }).then(async acquired => {
+          camera?.();
+          stream = acquired;
+          // A permission request may settle after close, hide or a decoder failure.
+          if (disposed || stopped || document.hidden || !element) { stop(); return; }
+          element.srcObject = acquired;
+          await element.play();
         });
-        camera?.();
-        stream = acquired;
-        if (disposed || stopped || document.hidden) {
-          stop();
-          return;
-        }
-        if (!element) {
-          stop();
-          return;
-        }
-        element.srcObject = stream;
-        await element.play();
-        if (disposed || stopped) return;
+        const [{ default: jsQR }] = await Promise.all([decoderReady, cameraReady]);
+        if (disposed || stopped || !element) return;
         setCameraIssue(false);
         setState("scanning");
-        const canvas = document.createElement("canvas");
+        const canvas = canvasRef.current ??= document.createElement("canvas");
         const context = canvas.getContext("2d", { willReadFrequently: true });
         if (!context)
           throw new Error(
@@ -143,6 +147,7 @@ export function QrScanner({ locationCode, description, resolveCode, actionLabel 
           );
         function frame() {
           if (disposed || stopped || !element || !context) return;
+          const frameStarted = performance.now();
           try {
             if (element.readyState >= 2 && element.videoWidth > 0) {
               if (!sawFrame) { sawFrame = true; toFrame?.(); toCode = startClientTiming("scanner.first-frame-to-code"); }
@@ -150,8 +155,10 @@ export function QrScanner({ locationCode, description, resolveCode, actionLabel 
                 1,
                 960 / Math.max(element.videoWidth, element.videoHeight),
               );
-              canvas.width = Math.round(element.videoWidth * scale);
-              canvas.height = Math.round(element.videoHeight * scale);
+              const width = Math.round(element.videoWidth * scale);
+              const height = Math.round(element.videoHeight * scale);
+              if (canvas.width !== width) canvas.width = width;
+              if (canvas.height !== height) canvas.height = height;
               context.drawImage(element, 0, 0, canvas.width, canvas.height);
               const pixels = context.getImageData(
                 0,
@@ -173,7 +180,8 @@ export function QrScanner({ locationCode, description, resolveCode, actionLabel 
                 return;
               }
             }
-            timer = setTimeout(frame, 180);
+            // Bound decode frequency while preserving idle time on slower devices.
+            timer = setTimeout(frame, Math.max(50, 100 - (performance.now() - frameStarted)));
           } catch {
             stop();
             setState("paused");
@@ -222,7 +230,7 @@ export function QrScanner({ locationCode, description, resolveCode, actionLabel 
     void resolve({ code });
   }
   function retry() {
-    setError(""); setCameraIssue(false); setManualOpen(false);
+    setError(""); setCameraIssue(false); setManualOpen(false); setIdentified(false);
     setState("starting"); setAttempt(value => value + 1);
   }
   if (compact) return <div className="scanner-content">
@@ -234,7 +242,7 @@ export function QrScanner({ locationCode, description, resolveCode, actionLabel 
       </>}
       {state !== "scanning" && <div className="scanner-camera-status" role="status">
         <AppIcon name={busy ? "location" : "camera"} width={30} height={30} />
-        <strong>{busy ? "Öppnar lagerplats…" : state === "starting" ? "Startar kameran…" :
+        <strong>{busy ? identified ? "QR-kod identifierad – öppnar platsen…" : "Öppnar lagerplats…" : state === "starting" ? "Startar kameran…" :
           cameraIssue ? "Kameran är inte tillgänglig" : manualOpen ? "Ange platskoden nedan" : "Kameran är pausad"}</strong>
         {!busy && state === "paused" && <button type="button" className="scanner-retry" onClick={retry}>Starta kameran igen</button>}
       </div>}
@@ -294,7 +302,7 @@ export function QrScanner({ locationCode, description, resolveCode, actionLabel 
           <div>
             <p className="text-sm font-medium">
               {busy
-                ? "Verifierar platskoden…"
+                ? identified ? "QR-kod identifierad – verifierar platsen…" : "Verifierar platskoden…"
                 : error
                   ? cameraIssue
                     ? "Kameran är inte tillgänglig"
