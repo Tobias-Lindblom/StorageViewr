@@ -1,4 +1,5 @@
 import "server-only";
+import { measureRequestPhase } from "@/lib/server/request-performance";
 import { z } from "zod";
 import { connectDb } from "@/lib/server/db";
 import { AppError } from "@/lib/server/errors";
@@ -267,7 +268,7 @@ async function loadInventory(context: TenantContext, id: string) {
 export async function getInventory(context: TenantContext, id: string) {
   return measureServerOperation(
     "inventory.detail",
-    () => loadInventory(context, id),
+    () => measureRequestPhase("inventory_read", () => loadInventory(context, id)),
   );
 }
 export type InventoryDetail = Awaited<ReturnType<typeof getInventory>>;

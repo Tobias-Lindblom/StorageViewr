@@ -152,3 +152,20 @@ npm run pilot:requests -- backfill --apply
 Förhandsvisningen visar särskilt vilka äldre poster som redan passerat sin
 beräknade lagringstid. Statusändringar i databasen räknas inte som kontakt och
 förlänger därför inte lagringstiden.
+
+## Riktad prestandamätning, 2026-12-10
+
+Se [Performance & Native App Experience](performance-native-experience.md).
+PERFORMANCE_LOGGING=1 aktiverar fas-/MongoDB-mätning för allmän scan,
+inventeringsscan, platsräkning och inventerings-GET. Starta om före ny
+databasanslutning. NEXT_PUBLIC_PERFORMANCE_LOGGING=1 kräver ny build/omstart
+och skriver tekniska klientmått till console. Båda är normalt 0.
+Server-Timing och x-performance-response-bytes finns bara i mätta svar;
+byte avser lyckad JSON före komprimering. Nya mått får inte innehålla
+request-ID, tokens, URL:er, bodies eller affärsdata. Använd befintligt
+x-request-id separat i Network/driftlogg. Sentry tracing/replay är avstängt.
+
+npm run performance:baseline skapar egen tillfällig MongoDB med syntetiska
+tenants, 40–2000 produkter och högst 200 platser. Ingen .env laddas, ingen
+angiven produktions-URI används. PERFORMANCE_SAMPLES kan vara 5–200 (standard 20).
+Se sprintfilen för metodens begränsningar och återstående fysisk verifiering.

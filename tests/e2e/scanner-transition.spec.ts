@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 for (const reducedMotion of [false, true]) {
   test("Skanna öppnas utan layoutskifte med långsam laddning" + (reducedMotion ? " och reducerad rörelse" : ""), async ({ page, isMobile }) => {
     test.skip(!isMobile, "Regression för bottennavigationen på mobil.");
-    test.setTimeout(90_000);
+    test.setTimeout(120_000);
     await page.emulateMedia({ reducedMotion: reducedMotion ? "reduce" : "no-preference" });
     const suffix = "scanner-" + Date.now() + "-" + Number(reducedMotion);
     const headers = { Origin: "http://127.0.0.1:3100" };
@@ -60,7 +60,9 @@ for (const reducedMotion of [false, true]) {
     await scanner.getByRole("button", { name: "Ange platskod manuellt", exact: true }).click();
     await scanner.getByRole("textbox", { name: "Platskod", exact: true }).fill("A-01-03");
     await scanner.getByRole("button", { name: "Öppna lagerplats", exact: true }).click();
-    await expect(page).toHaveURL(/\/location\/[^/?]+$/, { timeout: 20_000 });
+    // This checks the destination, not production latency: next dev may compile the cold route.
+    // The immediate scanner presentation assertions above retain their existing timeouts.
+    await expect(page).toHaveURL(/\/location\/[^/?]+$/, { timeout: 60_000 });
     await expect(page.getByRole("heading", { name: "A-01-03", exact: true })).toBeVisible();
     await expect(scanner).toHaveCount(0);
     await page.goto("/scanner");

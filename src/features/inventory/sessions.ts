@@ -1,4 +1,5 @@
 import "server-only";
+import { measureRequestPhase, recordTransactionAttempt } from "@/lib/server/request-performance";
 import { Types, type ClientSession } from "mongoose";
 import { connectDb } from "@/lib/server/db";
 import { AppError } from "@/lib/server/errors";
@@ -204,7 +205,8 @@ export async function saveLocationCount(
   const data = saveCountSchema.parse(input);
   objectIdSchema.parse(locationId);
   const db = await connectDb();
-  return db.connection.transaction(async (session) => {
+  return measureRequestPhase("transaction", () => db.connection.transaction(async (session) => {
+    recordTransactionAttempt();
     const inventory = await lockInventory(context, id, session);
     if (inventory.status !== "active")
       conflict("Inventeringen är genomförd och kan inte ändras.");
@@ -343,7 +345,7 @@ export async function saveLocationCount(
       { session },
     );
     return { saved: true };
-  });
+  }));
 }
 
 export async function finishInventory(

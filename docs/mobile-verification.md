@@ -62,3 +62,14 @@ knappar, fält och listposter reagerar exakt där de visas.
 
 En kontroll är klar först när avvikelser har fått en reproducerbar beskrivning och antingen
 åtgärdats eller accepterats med ansvarig person och datum.
+
+## Performance-sprint 2026-12-10
+
+Viewportåterställning, kameracleanup och signaturrotation har granskats i aktuell
+kod. Detta är inte ett nytt fysiskt godkännande. Protokollet ovan gäller
+fortfarande; ingen fysisk iPhone/Android har verifierats i denna omgång.
+Global fokusstrategi ändras först efter reproduktion och godkännande.
+
+Nästa protokoll ska även notera första/upprepad kamera, behörighetsdialog,
+cold/warm server och bundle, nätprofil, enhets-/OS-version och minst 100 varma
+prov per mätkohort när P50/P95 rapporteras. Se [mätstrategi och acceptans](performance-native-experience.md).

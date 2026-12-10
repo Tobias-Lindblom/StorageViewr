@@ -56,6 +56,8 @@ adressen även i webbläsaren eftersom API:t verifierar Origin.
 Platsbaserad inventering och kameraskanning finns i samma räkningsflöde. Den fysiska
 kontrollen dokumenteras i [mobil verifiering](docs/mobile-verification.md).
 
+Aktuell prestanda- och PWA-sprint: [audit, mätning och arbetsordning](docs/performance-native-experience.md).
+
 ## Verifiera
 - `npm run lint`
 - `npm run typecheck`

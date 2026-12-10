@@ -1,5 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
+import { afterClientPaint, startClientTiming } from "@/lib/client-performance";
 import { PageHeading } from "@/components/page-heading";
 import { AppIcon } from "@/components/app-icon";
 import { BottomSheet } from "@/components/bottom-sheet";
@@ -78,9 +79,13 @@ export function InventoryWorkspace({
     const next = await clientApi<InventoryDetail>(
       "/api/inventory/sessions/" + data.id,
       "GET",
+      undefined,
+      "inventory.reload-request",
     );
+    const paint = startClientTiming("inventory.state-to-paint");
     setData(next);
     setRefresh((value) => value + 1);
+    afterClientPaint(paint);
     return next;
   }
   async function finish() {

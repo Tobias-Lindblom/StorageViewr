@@ -1,0 +1,306 @@
+# Performance & Native App Experience
+
+Uppdaterad 2026-12-10. Första arbetsomgången: **etapp 0–1**.
+Utgångspunkt: main, 0f57609364c05fa6684cdb993f9466fca1daf490. Arbetskatalogen var ren.
+Större produktfunktioner och redesign är frysta under sprinten.
+
+## Status och avgränsning
+
+Produktkärnan är transaktionsskyddad och väl testad. Denna omgång etablerar
+granskning, kvalitetssäkring och mätning. Skannerns schemaläggning, kamerans
+livscykel, inventerings-API:ts svarskontrakt och globala fokusregler har inte
+ersatts. Nästa större ändringar kräver godkännande enligt avsnitt 37 i
+sprintunderlaget. PDF-utseende, innehåll, beräkningar och historiska underlag
+är skyddade. Ingen produktionsdatabas används av tester eller mätkommandot.
+
+Granskningen omfattar README, package, architecture, requirements,
+performance-audit, mobile-workspace, mobile-verification, glassmorphism-review,
+ui-style, operations, CI samt scanner-, inventerings-, API-, databas-, fokus-,
+viewport-, signerings- och service worker-koden.
+
+## Teknisk baslinje och Quality #25
+
+App Router, React, TypeScript, Mongoose/MongoDB-transaktioner, Zod, Playwright,
+Sentry och en begränsad PWA-service worker används. Node-kravet är >=22.13 <23;
+CI använder 22.20.0. Datorns ordinarie Node var 24.22.3, vilket gav EBADENGINE
+vid installation. Slutverifieringen körs med Node 22.20.0 i processens PATH,
+utan ändrad systeminstallation eller engines-regel.
+
+Quality #25, run 48314833092, avser fortfarande HEAD. GitHub rapporterar failure
+för verify (jobb 148341346589). Ingen senare commit finns som rättar det.
+Jobbloggen ger 404 BlobNotFound och steglistan är tom. Den historiska felraden
+kan därför inte bevisas. Den lokalt reproducerade aktuella CI-blockeringen är
+npm audit; CI kör audit före lint/test/build. Detta bevisar inte exakt vilket
+steg som stoppade den historiska körningen. Ny fjärrkörning krävs efter push;
+ingen sådan körning har beställts här.
+
+| Kontroll | Före ändringar | Efter etapp 0–1 |
+| --- | --- | --- |
+| Lint | Godkänd | Godkänd |
+| Typecheck | Godkänd | Godkänd, inklusive slutlig build |
+| Integration | 116/116, 0 fel | 122/122, 0 fel, inklusive sex nya mättester |
+| Build | Godkänd efter omkörning | Godkänd, Next 16.4.5, mätning avstängd |
+| E2E och Axe | 26 godkända, 4 avsiktligt hoppade, 0 fel; 6,3 min | 27 godkända + 1 URL-timeout i full körning; sista fallet godkänt vid riktad omkörning. 4 avsiktligt hoppade; se körhistorik |
+| Dependency audit | Underkänd | 0 sårbarheter |
+| Fysisk iOS/Android | Ofullständig tidigare verifiering | Väntar på fysiska enheter |
+
+Next 16.4.3 avbröt först build och E2E-start med en säkerhetsvarning; samma
+kommandon gick vidare vid omkörning. Detta inträffade före kodändringar.
+Baslinjens fyra E2E-hopp gäller mobiltester som avsiktligt inte körs i
+desktopprofilen. Pixel 7-profilen är Chromium-emulering, inte fysisk Android.
+Befintliga utvecklingsvarningar: NO_COLOR/FORCE_COLOR, LCP-rekommendation för
+Report-image.png och långt workspace-design-test. Dessa är inga nya testfel.
+
+### Webbläsarkörning med mätningen på
+
+Den första utökade körningen gav 26 godkända, 4 avsiktligt hoppade och två
+navigationstimeouter. Båda nya performance-flow-fallen passerade, inklusive
+aktiva klientmått, Server-Timing och kontroll av att UI inväntar serversvar.
+Desktopens produktnavigation hade HTTP 200 efter 15 648 ms mot testets 15 s.
+Skannerns verifiering svarade 200 (3 244 ms över HTTP; 237 ms inne i wrappern)
+och destinationen svarade också 200 efter 13 657 ms, men den sammanlagda kedjan
+överskred URL-väntans 20 s. Spåren pekar på kalla navigationer i next dev;
+kompilering/transport/rendering är inte separat profilerade här.
+
+Funktionstesterna får nu 60 s för dessa kalla navigationer och skannertestet
+120 s totalt. Befintliga kontroller av omedelbar panelvisning och UI-status
+behåller sina tidsgränser. Detta är ingen ändring av prestandamålen och inget
+bevis på godkänd produktionslatens. Hela sviten körs även med mätningen av.
+
+### Webbläsarkörning med mätningen av
+
+Full körning: 27 godkända, 4 avsiktligt hoppade och en timeout i mobilens
+arbetsvytest (7,2 min). De två tidigare felen passerade. Det återstående felet
+var en URL-kontroll av Tillbaka till lager med Playwrights standardgräns 5 s.
+Servern hade svarat 200; den exakta orsaken till klientens fördröjda navigation
+är inte isolerad. Alla URL-navigationer i arbetsvytestet använder nu samma
+separata 60 s som övriga navigationer, utan ändrade UI-statuskrav.
+Det kvarvarande mobilfallet passerade därefter vid riktad omkörning med en
+worker (3,5 min totalt, 3,3 min test). Det innebär att samtliga 28 körbara fall
+har passerat över full körning och omkörning; det är inte en enda helt grön
+fullkörning efter den sista justeringen. Båda nya performance-flow-fallen
+har passerat både med och utan mätningen. Ny Quality-körning i CI återstår.
+
+### Rättade beroendeblockeringar
+
+En upprepad audit före rättningen rapporterade 18 berörda beroendeposter
+(5 critical, 7 high, 6 moderate); första rapportomgången rapporterade 12.
+Antalen inkluderar transitiva kedjor och är inte antal oberoende fel.
+
+- Next och eslint-config-next: 16.4.3 → 16.4.5.
+- Mongoose: 9.11.4 → 9.12.2, med MongoDB-driver 7.8.0.
+- Befintliga overrides: glob 14.0.2 → 14.0.9, minimatch 11.0.1 → 11.0.12.
+- Kompatibla transitiva uppdateringar av bland annat cross-spawn och terser.
+- mongodb-memory-server: 10.4.3 → 12.0.0. Testverktygets driver 6 saknar rättning
+  för SRV-valideringsfelet. Testernas MongoDB-server är explicit låst till
+  7.0.24 för reproducerbarhet. Första körningen behövde ladda ner cirka 600 MB;
+  dess totala 402,6 s är därför inte ett mått på appens prestanda.
+
+Ingen force-fix eller uppgradering till nästa huvudversion av appens ramverk.
+Kontrollera audit igen vid release. Underlag:
+[Next-rättning](https://github.com/advisories/GHSA-mfr8-8qww-v76h),
+[MongoDB SRV](https://github.com/advisories/GHSA-qmhq-mh7j-xr7c),
+[testverktyg 12](https://github.com/typegoose/mongodb-memory-server/releases/tag/v12.0.0).
+
+## Bekräftade grundorsaker i aktuell kod
+
+| Fynd | Kod och konsekvens |
+| --- | --- |
+| Seriell kamerastart | qr-scanner.tsx väntar på import(jsqr) före getUserMedia. Hur mycket detta kostar beror på cache, nät och enhet. |
+| Avkodningsslinga | Huvudtråd, hela bilden, högst 960 px, canvasmått tilldelas varje varv och 180 ms paus efter bearbetningen. Loopperiod = bearbetning + 180 ms. |
+| Full inventering vid QR | scanner/service.ts → getInventory läser alla scope-, count-, level- och produktdokument i en konsekvent snapshot. Svaret innehåller hela inventeringen. |
+| Sparande blockerar på full GET | CountPlace väntar på onSaved → InventoryWorkspace.reload innan sheet stängs och sparmeddelandet visas. |
+| Sparfel och synkfel blandas | PUT och efterföljande GET ligger i samma try/catch. Ett GET-fel efter lyckad commit kan presenteras som misslyckat sparande. |
+| Upprepade datasökningar | loadInventory använder filter över alla counts/levels per plats och find per rad. CPU-andelen behöver profileras separat. |
+
+Kodstrukturerna är bekräftade; alla är inte kvantifierade på fysisk mobil.
+Ingen uppskattad tidsvinst redovisas som uppmätt förbättring.
+
+Cyan outline finns i globals.css/workspace-theme.css och programmatisk
+återfokusering i scanner-button, inventory-workspace, menyer och bottom-sheet.
+Detta kan förklara ramen, men iOS-PWA:ns inmatningsmodalitet och det exakta
+utlösande förloppet är ännu inte reproducerade här. Kontrollerna har delvis
+hover-gating; vissa kortrader har fortfarande generell :hover.
+Ingen global blur, outline:none eller fokusändring har införts.
+
+## Etapp 1: införd mätning
+
+Befintliga server-performance-operationer och API-loggar återanvänds.
+Sentry förblir felrapportering med tracing/replay avstängt. Ingen ny
+telemetritjänst eller nytt runtimeberoende har tillkommit.
+
+### Aktivering
+
+Sätt PERFORMANCE_LOGGING=1 och NEXT_PUBLIC_PERFORMANCE_LOGGING=1 i en separat
+mätmiljö. Båda är normalt 0 i .env.example. Klientflaggan bakas in vid build;
+serverflaggan ska finnas före databasanslutningen för MongoDB-monitoreringen.
+Starta om/bygg om vid byte. Avstängt läge gör inga User Timing-mätningar och
+aktiverar inga MongoDB-lyssnare. Stäng av och bygg om efter mätningen.
+
+| Område | Mätpunkter och gränser |
+| --- | --- |
+| Panel | scanner.open: Skanna-tryck till nästa paint efter mount. Hela inanimationen ingår inte. |
+| Kamera | scanner.decoder-load, scanner.camera.first/repeat (getUserMedia inklusive eventuell behörighetsdialog), scanner.first-frame (start till första läsbara bild). first/repeat gäller denna sidladdning, inte enhetens behörighet. |
+| QR | scanner.first-frame-to-code; scanner.decode-total med antal avkodningar (endast jsQR, inte canvasöverföringen); scanner.code-to-request från avkodning till dispatch. Manuellt flöde har separat dispatchprov från resolve. |
+| Verifiering | scanner.request / inventory.scan-request: fetch och JSON-parsning. inventory.scan-to-count: callback/state till nästa paint. scanner.resolve: resolve-kedjan till paint. |
+| Spara | inventory.save-feedback: tryck till nästa paint med busy-state. inventory.save-request: PUT och JSON-parsning. inventory.after-save: efter PUT till onSaved/helomladdning/stängning och paint. inventory.save-workflow: hela väntkedjan. |
+| Omladdning | inventory.reload-request och inventory.state-to-paint separerar GET/JSON från state/paint. |
+| Server | request-performance för scanner.resolve, inventory.scan, inventory.count, inventory.reload. auth_tenant, rate_limit, validation, verify, inventory_read, transaction, serialize vid befintliga gränser. verify inkluderar inventory_read: faser får inte summeras rakt av. |
+| Databas | databaseCommands och databaseCommandMs avser verkliga MongoDB-kommandon i request-kontexten, inklusive getMore/commit. Tiden inkluderar driver/nätverk/server, inte bara query-exekveringsplan. Samtidiga kommandotider kan överlappa. |
+| Transaktion | transactionAttempts/retries räknar skrivtransaktionens callbackförsök i saveLocationCount. Inte antal commit-retries eller snapshotläsningens försök. |
+| Payload | x-performance-response-bytes: lyckat JSON-svars UTF-8-storlek före HTTP-komprimering; endast när servermätningen är på. Felbytes lämnas okända. |
+
+Server-Timing exponeras bara för dessa fyra avgränsade API-operationer vid
+aktiverad mätning. Befintligt x-request-id finns kvar för separat driftfelsökning.
+Nya prestandaloggar innehåller inga request-/tenant-/användar-/produkt-ID:n,
+URL:er, QR-värden, bodies, signaturer eller affärsvärden. MongoDB-lyssnarna läser
+aldrig command/reply-dokument. Klientoperationer har fast allowlist.
+Console är lokal insamling; inga mått skickas av denna kod till Sentry.
+Befintliga API-loggars tidigare interna ID:n och åtkomstpolicy kvarstår.
+
+Klienten använder Performance API. User Timing-poster rensas efter avslut för
+att undvika växande historik; JSON-rader används för insamling. Decode-tider
+summeras per kameraförsök i stället för en loggrad per bildruta. Nästa paint är
+en proxy, inte bevis på användbarhet på en fysisk telefon. Behörighetsdialog
+och bakgrundstid får inte blandas med varm normalanvändning.
+
+## Uppmätt serverbaslinje före flödesoptimeringar
+
+[Råa aggregat och första anrop](performance-native-baseline.json).
+Kör npm run performance:baseline med Node 22. Sätt PERFORMANCE_SAMPLES=100 för
+samma provantal (standard 20, tillåtet 5–200).
+
+Kommandot skapar alltid en egen MongoMemoryReplSet, ersätter MONGODB_URI före
+anslutning och laddar ingen .env. Fixtures har egna tenants, riktiga modellindex,
+en placering per produkt och jämn fördelning mellan platserna. En plats räknas
+upprepat med ordinarie revisions-/versionskontroller. Det mäter verkliga
+services + snapshot/skrivtransaktion + API-serialisering i samma Node-process.
+HTTP, autentisering, rate limiting, kamera och browser ingår inte. Databasen
+går över lokal loopback; ingen Atlas/Vercel-latens simuleras.
+100 varma prover per operation och datamängd. Första anropet sparas separat;
+det är inte en ny serverprocess eller kall databas.
+
+Miljö: Windows, Node 22.20.0, Next 16.4.5, Mongoose 9.12.2, MongoDB 7.0.24.
+Mätningens overhead ingår. Ingen annan build/E2E kördes samtidigt.
+
+| Produkter / platser | Scan P50 / P95 ms | Spara P50 / P95 ms | GET P50 / P95 ms | Scan / GET byte, sista varma provet |
+| --- | ---: | ---: | ---: | ---: |
+| 40 / 10 | 22,2 / 27,1 | 32,4 / 39,9 | 16,9 / 20,0 | 13 025 / 12 971 |
+| 100 / 40 | 29,1 / 37,8 | 36,1 / 54,3 | 22,9 / 32,8 | 33 913 / 33 859 |
+| 500 / 100 | 52,2 / 78,1 | 34,7 / 63,0 | 46,8 / 69,1 | 152 897 / 152 843 |
+| 2000 / 200 | 130,9 / 200,6 | 35,3 / 44,1 | 125,2 / 149,9 | 581 407 / 581 353 |
+
+Inga skrivtransaktionsomförsök observerades i dessa seriella prover. Det är
+inte ett samtidighetstest. Maxvärdena, inklusive lokala utstickare, finns kvar
+i JSON. P50/P95 är beskrivande för denna körning, inga produktions-SLO:er.
+
+Mönstret stöder att prioritera avgränsad platsläsning och ta bort blockerande
+GET. Skrivtransaktionen är relativt stabil i provet, medan scan/GET och payload
+växer med inventeringen. Enskilda frågors CPU-/nätverksandel är inte isolerad.
+
+| Jämförelse | Före | Efter | Uppmätt vinst |
+| --- | --- | --- | --- |
+| Flödesoptimering | Ovanstående baslinje | Inte implementerad | Saknas; inga procenttal anges |
+| Beroendeaudit | Underkänd | 0 kända sårbarheter | Kvalitetsrättning, inte latensmått |
+| Fysisk kamera/QR/tryck→fortsätt | Saknas | Saknas | Kräver enhetsprotokoll |
+
+## PWA, säkerhet och integritet
+
+- Kamera: cleanup stoppar tracks vid avmontering, stängning, dold sida och sen
+  getUserMedia-resolution. Verifiering avbryts med AbortController. Återstart
+  efter bakgrundsläge kräver användarens handling. Livscykeln bevaras.
+- AppViewport återställer visualViewport/CSS-variabler vid pageshow, focus och
+  visibilitychange. Endast redigerbara fält blur:as vid suspend. Befintligt
+  skydd för scrollgränser, safe areas och pinch zoom finns kvar.
+- Signering använder ResizeObserver, skalar vektorstrokes och undviker
+  unsupported Fullscreen-flöde i iOS-PWA. Fysisk rotationskontroll återstår.
+- SW v4 precachar offlinesida/ikoner, gör nätverksförsök för navigation och
+  cachelagrar inga API-svar/saldomutationer. Manifest: standalone, orientation
+  any. Ingen offline-skrivkö har införts.
+- Tenant/roll, QR-origin/scope, stale versions/revision, rollback, samtidighet,
+  exakta pengar, immutable snapshots, signering och PDF passerar i den
+  befintliga integrationssviten. Mättester kontrollerar kontextisolering,
+  dataskydd, UTF-8-byte och att diagnostikfel inte ersätter resultat eller fel.
+
+Fysisk status från 2026-10-30 gäller: iPhone-baseline delvis godkänd; PWA-rotation
+och träffytor efter appväxling väntar på omtest; Android inte testad. Tidigare
+fel antas inte kvarstå bara för att fysisk återtest saknas.
+Se [mobil verifiering](mobile-verification.md).
+
+## Föreslagen implementation per återstående etapp
+
+| Etapp | Konkreta ändringar efter godkännande | Filer och beroenden |
+| --- | --- | --- |
+| 2 Scanner | Parallell decoder/kamerainitiering, återanvänd import och ändra canvasmått endast vid behov. Mät CPU/loop före intervall/ROI/upplösning. Behåll stop/abort/visibility och manuell väg. Separera kod läst från serververifierad. | scanner/qr-scanner, scanner-button, scanner-sheet, inventory-scanner och scanner-transition/performance-flow-tester |
+| 3a Platsläsning | Tenant-scopad service för aktiv session + warehouse + rätt scope + platsens levels/products/counts. Samma kontroller för QR/manuell kod. Auktoritativ platssnapshot med revision/version. Full läsväg kvar för granskning/historik. | scanner/service, inventory/session-queries, scan-route, count-place-state, count-place, alla call sites och tenant/QR-tester |
+| 3b Spara/fortsätt | Bevara lås/versioner. Returnera bekräftad platssnapshot och serverberäknad progress/revision efter commit. UI visar bara bekräftade resultat. Separera PUT-fel från GET/synkfel. Ingen automatisk ommutation vid okänt nätutfall. Skydda dubblettsubmit och sena svar. Slutgranskning läser auktoritativt fullständigt underlag. | inventory/sessions, count-route, count-place, inventory-workspace, client-api, counting/performance-flow-tester |
+| 3c Full läsning | Gruppera counts/levels per location och använd Map. Behåll snapshottransaktion, historiska namn, decimaler och output. Profilera före projektion/indexändring. | session-queries, modeller och fixture-mätning |
+| 4 Fokus/pek | Reproducera iOS-modalitet; gemensam strategi för keyboard/touch/mus/hybrid. Bevara synligt keyboardfokus, semantik, Tab/Shift+Tab/Enter/Space/Escape och fokusåtergång med preventScroll där lämpligt. Granska hover och reduced motion. Ingen global outline:none eller klick→blur. | globals.css, workspace-theme/controls, bottom-sheet, scanner-button, menyer, inventory-workspace, viewport och kort |
+| 5 PWA | Fysisk reproduktion av appbyte, keyboard, safe area, scroll och rotation. Ändra bara kvarstående fel. Ingen cache av tenantdata eller offline-mutation. | app-viewport, bottom-sheet, inventory-signature, pwa-registration, sw.js, manifest, mobilprotokoll |
+| 6 Backend/infrastruktur | Mät riktig HTTP kall/varm, Atlas-frågor/explain och index; kontrollera Vercel/Atlas-region manuellt. Ingen ny cache, pool-/regionändring eller materialisering utan mätdata och korrekt invalidation. | server/db, inventoryfrågor, create-indexes.ts, driftkonfiguration |
+| 7 Regression | Wrong tenant/warehouse/scope, roller, stale version/revision, samtidiga writes, inaktivering, tomma platser, nätfel efter commit, abort, dubbeltryck och PDF/historiska rapporter/fysisk mobil. | counting, foundation, inventory, report, e2e och mobile-verification |
+| 8 Acceptans | Samma data/enhet/build/nätprofil före/efter. Absoluta ms och procent endast där jämförbart. Inga löften från emulator/loopback. | sprintfil, baslinje-JSON och fysiskt protokoll |
+
+Worker/BarcodeDetector är P2 och prövas bara vid uppmätt behov. De får inte
+bli ett nytt krav för att skanna på iOS.
+
+### Mät- och testprotokoll för nästa etapp
+
+1. Separat testorganisation på HTTPS, samma origin som APP_URL, utskrivna
+   etiketter och syntetiska 40/100/500/2000 produkter. Respektera högst 200
+   platser/session och 500 rader/plats. Lägg till snedfördelat stort platsprov,
+   tom plats och delvis/genomförd inventering.
+2. Notera commit, produktionsbuild, Node/browser/OS/modell, bildstorlek,
+   nätprofil/RTT, regioner, cold/warm, första/upprepad kamera och om
+   behörighetsdialog ingår. Separata kohorter, inga råa affärsdata.
+3. Minst 100 varma prov per operation/kohort för beskrivande P50/P95. Kall
+   process/chunk och första behörighet redovisas separat med antal. Rapportera
+   även fel/abort. Blanda inte bakgrundsläge med aktiv användning.
+4. Bra nät, dokumenterad långsam profil, paketförlust/avbrott och okänt svar
+   efter commit. Kameratest kräver riktig kamera.
+5. Lint, typecheck, alla integration/PDF, build, E2E/Axe, audit. Touch, mus,
+   keyboard, 200 % zoom, reduced motion/transparency.
+6. iPhone Safari + PWA och Android Chrome + PWA. Appbyte med/utan fältfokus,
+   rotation med strokes, upprepad öppna/stäng kamera och kontroll av stoppade
+   tracks. Markera väntande fysisk kontroll; Chromium är inte iOS/WebKit.
+
+Preliminära mål: feedback <100 ms, upprepad kamera <700 ms, tydlig QR <300 ms,
+serververifiering <500 ms, spara <800 ms och uppdatering efter svar <100 ms.
+Inte verifierade i produktion. Mätgränser, maskin och nätprofil måste definieras
+innan acceptans bedöms.
+
+## Risker, kvarvarande arbete och rekommenderad ordning
+
+**P0:** Audit rättad lokalt. Kvarvarande E2E-fall passerar vid riktad omkörning,
+men dev-navigationerna är tidskänsliga. Ny Quality-körning och fysisk releasekontroll
+återstår; historiska CI-loggen saknas. Nästa större flödesändringar kräver
+godkänd första omgång.
+
+**P1:** Platsverifiering, blockerande GET, sparad/synkfel, seriell kamerastart,
+iOS-fokusreproduktion och fysisk PWA. Största datarisken är kontrakt/state efter
+commit och revisioner: gammal GET får aldrig skriva över nyare state.
+
+**P2:** Main-thread/ROI/worker efter CPU-profiler; fullinventeringens Map-gruppering;
+explain/index/regionoptimering; cache/materialisering först med bevisat behov.
+
+Rekommenderat: godkänn baslinjen → fysisk scanner/HTTP-baslinje → isolerad
+kamerainitieringsändring → riktad platsläsning → bekräftat sparresultat/separat
+synkfel → fokus/hover → kvarstående PWA-fel → profilerad backend → full regression
+och jämförbar slutmätning. Små commits efter faktisk omfattning.
+
+## Filer i första omgången
+
+- Beroenden/testserver: package.json, package-lock.json.
+- Infrastruktur: lib/client-performance, server/request-performance,
+  server/performance, server/api, server/db, client-api och .env.example.
+- Kopplingar: scanner/qr-scanner, scanner-button, location-scanner,
+  inventory-scanner; inventory/count-place, inventory-workspace, session-queries,
+  sessions; scan-, count- och inventeringsdetail-routes.
+- Verifiering: tests/performance.test.ts, e2e/performance-flow.spec.ts,
+  scripts/performance-baseline.ts. Navigationstidsgränser i befintliga
+  e2e/workspace-design.spec.ts och scanner-transition.spec.ts har separerats från
+  UI-assertionernas väntetider.
+- Dokumentation: denna fil, performance-native-baseline.json, performance-audit,
+  operations, mobile-verification och README.
+
+Inga CSS-, signerings-, rapport- eller PDF-filer ändras i första omgången.

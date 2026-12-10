@@ -6,6 +6,8 @@ import { testInventorySignature } from "../helpers/inventory-signature";
 test("arbetsvyer delar glastema och behåller lagerflöden och utskrifter", async ({ page, isMobile }, testInfo) => {
   test.setTimeout(420_000);
   page.setDefaultTimeout(15_000);
+  // next dev compiles a cold route; keep UI assertions strict but allow that navigation to finish.
+  page.setDefaultNavigationTimeout(60_000);
   await page.setViewportSize(isMobile ? { width: 394, height: 854 } : { width: 1440, height: 1000 });
   const headers = { Origin: "http://127.0.0.1:3100" };
   const post = async <T,>(path: string, data: unknown, expectedStatus = 201): Promise<T> => {
@@ -370,7 +372,7 @@ test("arbetsvyer delar glastema och behåller lagerflöden och utskrifter", asyn
       expect(await download.failure()).toBeNull();
       await page.getByLabel("Lagervärde för", { exact: true }).selectOption(warehouse.id);
       await page.getByRole("button", { name: "Visa", exact: true }).click();
-      await expect(page).toHaveURL(new URL("/reports?warehouseId=" + warehouse.id, "http://127.0.0.1:3100").href);
+      await expect(page).toHaveURL(new URL("/reports?warehouseId=" + warehouse.id, "http://127.0.0.1:3100").href, { timeout: 60_000 });
       await expect(page.getByLabel("Lagervärde för", { exact: true })).toHaveValue(warehouse.id);
       await expect(page.getByRole("link", { name: /QR-underlag/ })).toHaveAttribute("href", "/locations/labels?warehouseId=" + warehouse.id);
       await page.getByRole("heading", { name: "Dokument", exact: true }).scrollIntoViewIfNeeded();
@@ -565,7 +567,7 @@ test("arbetsvyer delar glastema och behåller lagerflöden och utskrifter", asyn
     await page.goto(source);
     if (screenshot) await capture(screenshot);
     await page.getByRole("link", { name: label, exact: true }).click();
-    await expect(page).toHaveURL(new URL(target, "http://127.0.0.1:3100").href);
+    await expect(page).toHaveURL(new URL(target, "http://127.0.0.1:3100").href, { timeout: 60_000 });
   }
 
   await page.goto("/dashboard");
@@ -614,7 +616,7 @@ test("arbetsvyer delar glastema och behåller lagerflöden och utskrifter", asyn
     } });
   });
   await page.goto("/scanner");
-  await expect(page).toHaveURL(/\/dashboard\?scan=1$/);
+  await expect(page).toHaveURL(/\/dashboard\?scan=1$/, { timeout: 60_000 });
   const scanner = page.getByRole("dialog", { name: "Skanna lagerplats", exact: true });
   await expect(scanner).toBeVisible();
   await expect(scanner.getByText("Kameran är inte tillgänglig", { exact: true })).toBeVisible();
@@ -641,7 +643,7 @@ test("arbetsvyer delar glastema och behåller lagerflöden och utskrifter", asyn
   await capture("scanner-manual");
   await scanner.getByRole("button", { name: "Öppna lagerplats", exact: true }).click();
   // This route is compiled on its first visit by the development test server.
-  await expect(page).toHaveURL(/\/location\/[^/?]+$/, { timeout: 20_000 });
+  await expect(page).toHaveURL(/\/location\/[^/?]+$/, { timeout: 60_000 });
   await expect(page.getByRole("heading", { name: "B-02-01", exact: true })).toBeVisible();
   await expect(page.locator(".workspace-header")).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);

@@ -1,3 +1,4 @@
+import { startClientTiming, performanceResponseBytes, type ClientOperation } from "./client-performance";
 export type ApiErrorDetail = {
   message: string;
   path?: string;
@@ -47,46 +48,55 @@ export async function clientApi<T>(
   url: string,
   method: string,
   data?: unknown,
+  operation?: ClientOperation,
 ): Promise<T> {
-  let response: Response;
+  const finish = operation ? startClientTiming(operation) : undefined;
+  let measuredResponse: Response | undefined;
   try {
-    response = await fetch(url, {
-      method,
-      headers: data === undefined ? {} : { "Content-Type": "application/json" },
-      body: data === undefined ? undefined : JSON.stringify(data),
-    });
-  } catch {
-    throw new ApiError(
-      "Det gick inte att nå tjänsten. Kontrollera anslutningen och försök igen.",
-      0,
-      "NETWORK_ERROR",
-    );
-  }
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        method,
+        headers: data === undefined ? {} : { "Content-Type": "application/json" },
+        body: data === undefined ? undefined : JSON.stringify(data),
+      });
+    } catch {
+      throw new ApiError(
+        "Det gick inte att nå tjänsten. Kontrollera anslutningen och försök igen.",
+        0,
+        "NETWORK_ERROR",
+      );
+    }
 
-  const result = await readEnvelope<T>(response);
-  const apiError = result && "error" in result ? result.error : undefined;
-  if (!response.ok || apiError) {
-    const details = apiError?.details ?? [];
-    throw new ApiError(
-      details[0]?.message ??
-        apiError?.message ??
-        (response.status >= 500
-          ? "Tjänsten kunde inte slutföra förfrågan. Försök igen."
-          : "Förfrågan misslyckades."),
-      response.status,
-      apiError?.code ?? `HTTP_${response.status}`,
-      details,
-      response.headers.get("x-request-id") ?? apiError?.requestId,
-    );
-  }
-  if (!result || !("data" in result)) {
-    throw new ApiError(
-      "Tjänsten returnerade ett oväntat svar.",
-      response.status,
-      "INVALID_RESPONSE",
-      [],
-      response.headers.get("x-request-id") ?? undefined,
-    );
-  }
-  return result.data as T;
+    measuredResponse = response;
+    const result = await readEnvelope<T>(response);
+    const apiError = result && "error" in result ? result.error : undefined;
+    if (!response.ok || apiError) {
+      const details = apiError?.details ?? [];
+      throw new ApiError(
+        details[0]?.message ??
+          apiError?.message ??
+          (response.status >= 500
+            ? "Tjänsten kunde inte slutföra förfrågan. Försök igen."
+            : "Förfrågan misslyckades."),
+        response.status,
+        apiError?.code ?? `HTTP_${response.status}`,
+        details,
+        response.headers.get("x-request-id") ?? apiError?.requestId,
+      );
+    }
+    if (!result || !("data" in result)) {
+      throw new ApiError(
+        "Tjänsten returnerade ett oväntat svar.",
+        response.status,
+        "INVALID_RESPONSE",
+        [],
+        response.headers.get("x-request-id") ?? undefined,
+      );
+    }
+    return result.data as T;
+  } catch (error) {
+    finish?.("error", measuredResponse ? performanceResponseBytes(measuredResponse) : undefined);
+    throw error;
+  } finally { finish?.("ok", measuredResponse ? performanceResponseBytes(measuredResponse) : undefined); }
 }

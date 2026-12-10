@@ -16,11 +16,11 @@ export async function measureServerOperation<T>(
   try {
     return await work();
   } finally {
-    console.info(JSON.stringify({
+    try { console.info(JSON.stringify({
       type: "server-performance",
       operation,
       durationMs: Math.round((performance.now() - startedAt) * 10) / 10,
       ...metadata,
-    }));
+    })); } catch { /* Diagnostics must not change the result of business operations. */ }
   }
 }

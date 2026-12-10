@@ -1,6 +1,10 @@
 "use client";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { afterClientPaint, clientPerformanceNow, recordClientDuration, startClientTiming, type ClientTiming } from "@/lib/client-performance";
+
 import { AppIcon } from "@/components/app-icon";
+
+let cameraStarts = 0;
 
 export function QrScanner({ locationCode, description, resolveCode, actionLabel = "Verifiera plats", compact = false, active = true }: {
   locationCode: string; description: string; actionLabel?: string; compact?: boolean; active?: boolean;
@@ -14,6 +18,7 @@ export function QrScanner({ locationCode, description, resolveCode, actionLabel 
   const stopCamera = useRef<() => void>(() => {});
   const request = useRef<AbortController | null>(null);
   const resolving = useRef(false);
+  const codeReadAt = useRef<number | undefined>(undefined);
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<"starting" | "scanning" | "paused">(
     "starting",
@@ -31,11 +36,19 @@ export function QrScanner({ locationCode, description, resolveCode, actionLabel 
     setBusy(true);
     setError("");
     setCameraIssue(false);
+    const finish = startClientTiming("scanner.resolve");
+    const dispatch = codeReadAt.current === undefined ? startClientTiming("scanner.code-to-request") : undefined;
     const controller = new AbortController();
     request.current = controller;
     try {
+      if (codeReadAt.current !== undefined) {
+        recordClientDuration("scanner.code-to-request", performance.now() - codeReadAt.current);
+        codeReadAt.current = undefined;
+      } else dispatch?.();
       await resolveCode(input, controller.signal);
+      afterClientPaint(() => finish?.());
     } catch (error) {
+      finish?.(controller.signal.aborted ? "cancelled" : "error");
       if (!controller.signal.aborted)
         setError(
           error instanceof Error
@@ -43,6 +56,7 @@ export function QrScanner({ locationCode, description, resolveCode, actionLabel 
             : "Platsen kunde inte öppnas. Försök igen.",
         );
     } finally {
+      if (controller.signal.aborted) finish?.("cancelled");
       if (!controller.signal.aborted) {
         resolving.current = false;
         setBusy(false);
@@ -60,8 +74,18 @@ export function QrScanner({ locationCode, description, resolveCode, actionLabel 
     let stream: MediaStream | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let stopped = false;
+    let decodeMs = 0, decodedFrames = 0;
+    let sawFrame = false;
+    let toCode: ClientTiming | undefined;
+    const toFrame = startClientTiming("scanner.first-frame");
+    let decoder: ClientTiming | undefined, camera: ClientTiming | undefined;
     const element = video.current;
     function stop() {
+      if (!stopped) {
+        toFrame?.("cancelled"); toCode?.("cancelled");
+        decoder?.("cancelled"); camera?.("cancelled");
+        if (decodedFrames) recordClientDuration("scanner.decode-total", decodeMs, decodedFrames);
+      }
       stopped = true;
       if (timer) clearTimeout(timer);
       stream?.getTracks().forEach((track) => track.stop());
@@ -82,8 +106,12 @@ export function QrScanner({ locationCode, description, resolveCode, actionLabel 
             "Kameran kräver en säker anslutning (HTTPS).",
           );
         }
+        decoder = startClientTiming("scanner.decoder-load");
         const { default: jsQR } = await import("jsqr");
+        decoder?.();
         if (disposed || stopped) return;
+        camera = startClientTiming(cameraStarts === 0 ? "scanner.camera.first" : "scanner.camera.repeat");
+        if (camera) cameraStarts++;
         const acquired = await navigator.mediaDevices.getUserMedia({
           video: {
             facingMode: { ideal: "environment" },
@@ -92,6 +120,7 @@ export function QrScanner({ locationCode, description, resolveCode, actionLabel 
           },
           audio: false,
         });
+        camera?.();
         stream = acquired;
         if (disposed || stopped || document.hidden) {
           stop();
@@ -116,6 +145,7 @@ export function QrScanner({ locationCode, description, resolveCode, actionLabel 
           if (disposed || stopped || !element || !context) return;
           try {
             if (element.readyState >= 2 && element.videoWidth > 0) {
+              if (!sawFrame) { sawFrame = true; toFrame?.(); toCode = startClientTiming("scanner.first-frame-to-code"); }
               const scale = Math.min(
                 1,
                 960 / Math.max(element.videoWidth, element.videoHeight),
@@ -129,10 +159,14 @@ export function QrScanner({ locationCode, description, resolveCode, actionLabel 
                 canvas.width,
                 canvas.height,
               );
+              const decodeStart = clientPerformanceNow();
               const result = jsQR(pixels.data, pixels.width, pixels.height, {
                 inversionAttempts: "dontInvert",
               });
+              if (decodeStart !== undefined) { decodeMs += performance.now() - decodeStart; decodedFrames++; }
               if (result?.data) {
+                codeReadAt.current = clientPerformanceNow();
+                toCode?.();
                 stop();
                 setState("paused");
                 void onRead.current({ qr: result.data });
@@ -151,6 +185,7 @@ export function QrScanner({ locationCode, description, resolveCode, actionLabel 
         }
         frame();
       } catch (error) {
+        decoder?.("error"); camera?.("error"); toFrame?.("error");
         if (disposed || stopped) return;
         stop();
         setState("paused");

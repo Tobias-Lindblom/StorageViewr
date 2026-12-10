@@ -1,5 +1,6 @@
 "use client";
 import { useState, type FormEvent } from "react";
+import { afterClientPaint, startClientTiming } from "@/lib/client-performance";
 import { AppIcon } from "@/components/app-icon";
 import { MaterialArrow } from "@/components/material-arrow";
 import { InventoryScanner } from "@/features/scanner/inventory-scanner";
@@ -101,7 +102,11 @@ export function CountPlace({
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!verified || scanning) return;
+    const workflow = startClientTiming("inventory.save-workflow");
+    const feedback = startClientTiming("inventory.save-feedback");
+    let outcome: "ok" | "error" = "ok";
     setBusy(true);
+    afterClientPaint(feedback);
     setError("");
     try {
       await clientApi(
@@ -117,15 +122,20 @@ export function CountPlace({
             countedQuantity: Number(row.value),
           })),
         },
+        "inventory.save-request",
       );
-      await onSaved();
+      const afterSave = startClientTiming("inventory.after-save");
+      try { await onSaved(); } catch (error) { afterSave?.("error"); throw error; }
+      afterClientPaint(afterSave);
     } catch (error) {
+      outcome = "error";
       if (isApiError(error) && error.status === 409) setConflict(true);
       setError(
         error instanceof Error ? error.message : "Räkningen kunde inte sparas.",
       );
     } finally {
       setBusy(false);
+      afterClientPaint(() => workflow?.(outcome));
     }
   }
   return (

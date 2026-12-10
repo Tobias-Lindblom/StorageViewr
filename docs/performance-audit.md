@@ -126,3 +126,15 @@ historiktillväxt dominerar trots de nya begränsningarna. En framtida modell b�
   produktionslik datamängd efter att de nya indexen skapats.
 - Fysisk PWA-kontroll på iPhone/Android återstår för långsam anslutning,
   återgång från bakgrund och första öppningen av de nu lazy-loadade panelerna.
+
+## Uppföljning 2026-12-10
+
+Granskningen ovan avser 2026-11-04 och dess mätvärden är inte aktuell baslinje.
+ScannerSheet importeras numera statiskt för stabil panelöppning; jsQR laddas
+fortfarande på begäran. Påståendet ovan om helt lazy skannerpanel gäller
+därför inte dagens kod.
+
+[Performance & Native App Experience](performance-native-experience.md) innehåller
+aktuell audit, säkerhetsrättningar, mätflaggor, syntetiska aggregat och planen
+för scanner/inventering/fokus/PWA. Inga nya flödesoptimeringar är införda före
+nästa godkännande.

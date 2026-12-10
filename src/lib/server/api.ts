@@ -9,6 +9,7 @@ import {
   runWithRequestLogContext,
 } from "./logger";
 import { captureApiException } from "./monitoring";
+import { withPerformanceRequest, measureRequestPhase, requestPerformanceEnabled, recordResponseBytes, type RequestOperation } from "./request-performance";
 
 export function assertOrigin(request: Request) {
   const configured = process.env.APP_URL;
@@ -172,10 +173,17 @@ export async function api(
   request: Request,
   action: () => Promise<unknown>,
   status = 200,
+  operation?: RequestOperation,
 ) {
-  return executeApiRequest(request, async () =>
-    Response.json({ data: await action() }, { status }),
-  );
+  return withPerformanceRequest(operation, () => executeApiRequest(request, async () => {
+    const data = await action();
+    if (!requestPerformanceEnabled()) return Response.json({ data }, { status });
+    return measureRequestPhase("serialize", async () => {
+      const body = JSON.stringify({ data });
+      recordResponseBytes(Buffer.byteLength(body));
+      return new Response(body, { status, headers: { "Content-Type": "application/json" } });
+    });
+  }));
 }
 
 export async function apiResponse(
