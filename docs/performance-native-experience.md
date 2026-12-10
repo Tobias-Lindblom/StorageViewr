@@ -333,3 +333,12 @@ npm run test:e2e -- tests/e2e/scanner-benchmark.spec.ts --project=mobile-chromiu
 Ordinarie E2E kan också använda E2E_PRODUCTION=1. Produktionsläget bygger och
 startar mot egen temporär MongoDB; befintlig serverstartgräns på 180 s behålls.
 Skannerexperimentets nya 180 s-budget avser 101 cykler, inte tillåten interaktionslatens.
+
+Kompletterande skannerreferens: performance-scanner-loop-before.json använder
+kontinuerliga tomma bildrutor vid 30 fps och QR efter 120 ms (SCANNER_REVEAL_MS=120).
+Den tidigare 60 ms-strömmen skickade inga nya tomma bildrutor efter captureStream,
+så den mätte i praktiken bara en avkodning. Den bevaras som ursprunglig referens,
+men endast det kontinuerliga 120 ms-provet jämförs för avläsningsslingan.
+Före ändring: 100 varma prover, identifiering P50/P95 289,8/339,6 ms;
+avkodning CPU 83,1/118,1 ms, normalt två försök. Väntan på 180 ms efter
+bearbetning motiverar ett begränsat 100 ms startintervall med minst 50 ms vila.

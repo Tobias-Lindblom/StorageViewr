@@ -5,6 +5,7 @@ import { expect, test } from "@playwright/test";
 test("synthetic camera reference with cold decoder and 100 warm scans", async ({ page, browser }, info) => {
   test.skip(process.env.SCANNER_BENCHMARK !== "1", "Explicit production performance experiment; not a physical camera test.");
   test.setTimeout(180_000); // 101 camera/HTTP cycles, not a per-interaction latency allowance.
+  const revealMs = Number(process.env.SCANNER_REVEAL_MS ?? 60);
   const headers = { Origin: "http://127.0.0.1:3100" };
   const post = async (path: string, data: unknown) => {
     const response = await page.request.post(path, { headers, data });
@@ -20,7 +21,7 @@ test("synthetic camera reference with cold decoder and 100 warm scans", async ({
   await post("/api/inventory/placements", { productId: product.id, locationId: place.id });
   const inventory = await post("/api/inventory/sessions", { name: "Scanner fixture", warehouseId: warehouse.id, locationIds: [place.id] });
   const qrImage = await QRCode.toDataURL("http://127.0.0.1:3100/location/"+place.qrToken, { width: 500, margin: 4 });
-  await page.addInitScript(({ image }) => {
+  await page.addInitScript(({ image, revealMs }) => {
     const harness = { starts: 0, stops: 0, resizes: 0 };
     Object.assign(window, { scannerHarness: harness });
     for (const field of ["width", "height"] as const) {
@@ -37,14 +38,18 @@ test("synthetic camera reference with cold decoder and 100 warm scans", async ({
       const context = canvas.getContext("2d")!; context.fillStyle = "white"; context.fillRect(0,0,1280,720);
       const qr = new Image(); qr.src = image; await qr.decode();
       const stream = canvas.captureStream(30);
-      const reveal = setTimeout(()=>context.drawImage(qr,390,110,500,500),60);
+      const started = performance.now();
+      const reveal = setInterval(() => {
+        context.fillRect(0,0,1280,720);
+        if (performance.now()-started >= revealMs) context.drawImage(qr,390,110,500,500);
+      }, 1000/30);
       for (const track of stream.getTracks()) {
         const stop = track.stop.bind(track); let stopped = false;
-        track.stop = () => { if (!stopped) { harness.stops++; stopped = true; clearTimeout(reveal); } stop(); };
+        track.stop = () => { if (!stopped) { harness.stops++; stopped = true; clearInterval(reveal); } stop(); };
       }
       return stream;
     } });
-  }, { image: qrImage });
+  }, { image: qrImage, revealMs });
   const records: Array<{ operation: string; durationMs: number; samples?: number; outcome?: string }> = [];
   page.on("console", message => { try { const row = JSON.parse(message.text()); if (row.type === "client-performance") records.push(row); } catch {} });
   await page.goto("/inventories/"+inventory.id);
@@ -78,7 +83,7 @@ test("synthetic camera reference with cold decoder and 100 warm scans", async ({
   const harness = await page.evaluate(()=> (window as unknown as { scannerHarness: { starts: number; stops: number; resizes: number } }).scannerHarness);
   expect(harness.stops).toBe(harness.starts);
   const result = { date: new Date().toISOString(), browser: browser.version(), profile: info.project.name,
-    method: "production build, synthetic 1280x720 canvas stream at 30 fps; QR appears after 60 ms, not physical camera",
+    method: "production build, synthetic 1280x720 canvas stream at 30 fps; QR reveal delay recorded separately, not physical camera", revealMs,
     cameraDuringDecoderDownload, cold, warm: {
       firstFrame: stats("scanner.first-frame"), decodeDetection: stats("scanner.first-frame-to-code"), decodeCpuTotal: stats("scanner.decode-total"),
     }, harness };
