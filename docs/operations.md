@@ -177,6 +177,15 @@ inventorySessionId + locationId. Kör npm run db:indexes med Node 22 mot
 avsedd miljö före release; skriptet skapar index och släpper inga befintliga.
 Testerna använder egen tillfällig databas och kör inte detta mot driftdata.
 Scan-svaret byter från inventory till inventoryId/inventoryRevision/place.
-Leverera klient och API tillsammans och ladda om äldre öppna klienter.
-Full-GET, count-save, signering och PDF-kontrakt ändras inte. Se sprintfilen
-för före/efterdata och återstående fysisk verifiering.
+Efter 3B används förhandling via X-Inventory-Response: place-v1. Backend
+behåller legacy scan-/PUT-svar för äldre öppna klienter. Tvinga inte omladdning
+med osparade antal. Full GET, signering och PDF behåller sina serverkontrakt.
+
+3B kräver dessutom det unika indexet inventoryCountOperations(organizationId,
+inventorySessionId,operationId). Det nya spar-/återhämtningsflödet stoppar före
+mutation om indexet saknas. Kör indexsteget före samordnad klient/backend-
+release och behåll index/kvitton vid rollback. Inga TTL-raderingar av aktiva
+operationsspärrar får införas. E2E-riggen skapar samma index enbart i egen
+tillfällig databas. Se den gemensamma 3A/3B-releaseplanen i
+[Performance & Native App Experience](performance-native-experience.md).
+Ingen produktionsrelease eller databasändring utförs av sprintens mätningar.

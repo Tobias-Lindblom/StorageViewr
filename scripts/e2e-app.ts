@@ -28,6 +28,10 @@ async function main() {
     });
   }
   try {
+    // Match deployment prerequisites in the owned temporary database; never rely on autoIndex.
+    app = spawn(process.execPath,["--conditions=react-server","--import","tsx","scripts/create-indexes.ts"],{stdio:"inherit",env});
+    const indexed = await new Promise<number>(resolve=>{app!.once("exit",code=>resolve(code ?? 1));app!.once("error",()=>resolve(1));});
+    if (indexed !== 0 || stopping) { process.exitCode = indexed || 1; return; }
     if (production) {
       const built = await run(["build"]);
       if (built !== 0 || stopping) { process.exitCode = built || 1; return; }

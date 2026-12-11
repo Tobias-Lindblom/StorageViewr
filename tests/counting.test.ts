@@ -1,3 +1,4 @@
+import { parseCountResponse } from "../src/features/inventory/count-contract";
 import { randomUUID } from "node:crypto";
 import { recoverLocationCount } from "../src/features/inventory/count-operations";
 import type { CountSaved } from "../src/features/inventory/count-contract";
@@ -1177,4 +1178,13 @@ test("same-revision stock refresh is not overwritten by an older count acknowled
   assert.equal(fresh.data.places.find(row=>row.id === f.location.id)!.stale,true);
   assert.equal(applyFullRead(fresh,before,2),fresh);
   assert.deepEqual(applyCountSaved(fresh,ack,1).data,fresh.data);
+});
+
+test("malformed and foreign acknowledgments cannot prove this operation",async()=>{
+  const f=await fixture(10),operation=randomUUID();
+  const ack=await saveLocationCount(f.context,f.inventory.id,f.location.id,f.count(10),operation) as CountSaved;
+  assert.deepEqual(parseCountResponse(ack,f.inventory.id,f.location.id,operation),ack);
+  assert.deepEqual(parseCountResponse({saved:true},f.inventory.id,f.location.id,operation),{saved:true});
+  for(const value of [null,{}, {saved:false}, {...ack,operationId:randomUUID()}, {...ack,place:{...ack.place,rows:null}}, {...ack,progress:{counted:2,total:2}}])
+    assert.throws(()=>parseCountResponse(value,f.inventory.id,f.location.id,operation));
 });

@@ -1,0 +1,165 @@
+import { test, expect, type Page, type TestInfo } from "@playwright/test";
+const headers = { Origin: "http://127.0.0.1:3100" };
+async function fixture(page: Page, info: TestInfo) {
+  const post = async (path: string,data: unknown) => {
+    const response = await page.request.post(path,{headers,data});
+    expect(response.ok(),await response.text()).toBeTruthy();
+    return (await response.json()).data;
+  };
+  const suffix = "save-"+info.project.name+"-"+Date.now();
+  await post("/api/auth/register",{name:"Count test",email:suffix+"@example.test",password:"e2e-sakert-losenord-2026"});
+  await post("/api/organizations",{name:"Save fixture",slug:suffix});
+  const warehouse = await post("/api/warehouses",{name:"Fixture",code:"SAVE"});
+  const a = await post("/api/locations",{warehouseId:warehouse.id,zone:"A",shelf:"01",position:"01"});
+  const b = await post("/api/locations",{warehouseId:warehouse.id,zone:"A",shelf:"01",position:"02"});
+  const product = await post("/api/products",{name:"Count fixture",sku:"COUNT-FIXTURE"});
+  await post("/api/inventory/placements",{productId:product.id,locationId:a.id});
+  const inventory = await post("/api/inventory/sessions",{name:"Save inventory",warehouseId:warehouse.id,locationIds:[a.id,b.id]});
+  await page.addInitScript(()=>Object.defineProperty(navigator.mediaDevices,"getUserMedia",{ configurable:true,value:async()=>{throw new DOMException("Synthetic denied","NotAllowedError");} }));
+  await page.goto("/inventories/"+inventory.id);
+  const path = "/api/inventory/sessions/"+inventory.id;
+  const verify = async (code: string) => {
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("textbox",{name:"Platskod",exact:true}).fill(code);
+    await dialog.getByRole("button",{name:"Verifiera plats",exact:true}).click();
+    await expect(dialog.getByText("Lagerplats verifierad",{exact:true})).toBeVisible();
+  };
+  const open = async (code: string) => {
+    await page.locator(".inventory-place-row").filter({hasText:code}).click(); await verify(code);
+  };
+  const prepare = async (value="0") => {
+    const dialog = page.getByRole("dialog");
+    const quantity = dialog.getByRole("spinbutton");
+    if (await quantity.count()) await quantity.fill(value);
+    const replace = dialog.getByRole("checkbox",{name:"Ersätt den tidigare räkningen på den här platsen."});
+    if (await replace.count()) await replace.check();
+    await dialog.getByRole("checkbox").last().check();
+  };
+  const save = () => page.getByRole("dialog").getByRole("button",{name:"Bekräfta och spara plats",exact:true}).click();
+  return {a,b,product,inventory,path,verify,open,prepare,save};
+}
+
+test("lost response after commit recovers the exact operation without another PUT",async({page},info)=>{
+  await page.addInitScript(()=>Object.defineProperty(crypto,"randomUUID",{configurable:true,value:undefined}));
+  const f = await fixture(page,info);
+  let puts=0,recoveries=0,fullReads=0;
+  await page.route("**"+f.path,route=>{if(route.request().method()==="GET")fullReads++;return route.continue();});
+  await page.route("**"+f.path+"/count/*",async route=>{
+    if(route.request().method()==="PUT") {puts++;const saved=await route.fetch();expect(saved.ok()).toBeTruthy();await route.abort("failed");}
+    else {recoveries++;await route.continue();}
+  });
+  await f.open(f.a.code);await f.prepare();await f.save();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText(f.a.code+" har räknats och sparats.",{exact:true})).toBeVisible();
+  expect(puts).toBe(1);expect(recoveries).toBe(1);expect(fullReads).toBe(0);
+  await expect(page.getByRole("progressbar",{name:"Räknade platser"})).toHaveAttribute("aria-valuenow","1");
+});
+
+test("conflict retains zero through verification and double click sends one mutation",async({page},info)=>{
+  const f = await fixture(page,info);let puts=0;
+  await page.route("**"+f.path+"/count/*",async route=>{
+    if(route.request().method()!=="PUT")return route.continue();
+    puts++;
+    if(puts===1)await route.fulfill({status:409,json:{error:{code:"INVENTORY_CONFLICT",message:"Concurrent fixture conflict"}}});
+    else await route.continue();
+  });
+  await f.open(f.a.code);await f.prepare();await f.save();
+  const dialog=page.getByRole("dialog");
+  await expect(dialog.getByRole("alert")).toContainText("Concurrent fixture conflict");
+  await dialog.getByRole("button",{name:"Läs in platsen igen",exact:true}).click();
+  await f.verify(f.a.code);
+  await expect(dialog.getByRole("spinbutton")).toHaveValue("0");
+  await expect(dialog.getByRole("checkbox").last()).not.toBeChecked();
+  await f.prepare();
+  await dialog.getByRole("button",{name:"Bekräfta och spara plats",exact:true}).evaluate(button=>{(button as HTMLButtonElement).click();(button as HTMLButtonElement).click();});
+  await expect(dialog).toHaveCount(0);expect(puts).toBe(2);
+});
+
+test("confirmed legacy save continues even if subsequent synchronization fails",async({page},info)=>{
+  const f=await fixture(page,info);
+  const legacyScan = await page.request.post(f.path+"/scan",{headers,data:{code:f.a.code,locationId:f.a.id}});
+  expect(legacyScan.ok()).toBeTruthy();
+  const legacyData = (await legacyScan.json()).data;
+  expect(legacyData.inventory.places).toHaveLength(2);
+  expect(legacyData.place).toEqual(legacyData.inventory.places.find((place:{id:string})=>place.id === f.a.id));
+  await page.route("**"+f.path+"/scan",route=>route.fulfill({status:200,json:{data:{locationId:f.a.id,inventory:legacyData.inventory}}}));
+  await page.route("**"+f.path+"/count/*",async route=>{const response=await route.fetch();expect(response.ok()).toBeTruthy();await route.fulfill({status:200,json:{data:{saved:true}}});});
+  const failRead=async(route:import("@playwright/test").Route)=>route.fulfill({status:503,json:{error:{code:"SYNC_FAILED",message:"Synthetic synchronization failure"}}});
+  await page.route("**"+f.path,failRead);
+  await f.open(f.a.code);await f.prepare();await f.save();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByText(f.a.code+" har räknats och sparats.",{exact:true})).toBeVisible();
+  await expect(page.locator(".inventory-detail").getByRole("alert")).toContainText("Räkningen är sparad, men vyn kunde inte uppdateras.");
+  await expect(page.getByText("Räkningen kunde inte sparas.",{exact:true})).toHaveCount(0);
+  await page.unroute("**"+f.path,failRead);
+  await page.getByRole("button",{name:"Försök uppdatera vyn igen",exact:true}).click();
+  await expect(page.locator(".inventory-detail").getByRole("alert")).toHaveCount(0);
+  await expect(page.getByRole("progressbar",{name:"Räknade platser"})).toHaveAttribute("aria-valuenow","1");
+});
+
+test("late acknowledgment for A cannot close or populate the newly opened B panel",async({page},info)=>{
+  const f=await fixture(page,info);let release!:()=>void;
+  const barrier=new Promise<void>(resolve=>{release=resolve;});
+  await page.route("**"+f.path+"/count/*",async route=>{await barrier;await route.continue();});
+  try {
+    await f.open(f.a.code);await f.prepare();await f.save();
+    await expect(page.getByRole("button",{name:"Sparar…",exact:true})).toBeDisabled();
+    await page.getByRole("dialog").getByRole("button",{name:/^Stäng /}).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await f.open(f.b.code);
+    release();
+    await expect(page.getByText(f.a.code+" har räknats och sparats.",{exact:true})).toBeAttached();
+    await expect(page.getByRole("dialog")).toHaveAccessibleName("Räkna "+f.b.code);
+    await expect(page.getByRole("dialog").getByRole("spinbutton")).toHaveCount(0);
+    await expect(page.getByRole("dialog").getByRole("checkbox")).not.toBeChecked();
+  } finally {release();}
+});
+
+test("unknown mutation retains draft across close and reopen and never automatically repeats PUT",async({page},info)=>{
+  const f=await fixture(page,info);let puts=0;let offline=true;
+  await page.route("**"+f.path+"/count/*",async route=>{
+    if(route.request().method()==="PUT") {puts++;if(puts===1)return route.abort("failed");}
+    if(route.request().method()==="POST" && offline)return route.fulfill({status:200,json:{data:{outcome:"invalid"}}});
+    return route.continue();
+  });
+  await f.open(f.a.code);await f.prepare("7");await f.save();
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText("Sparresultatet är fortfarande okänt");
+  expect(puts).toBe(1);
+  await page.getByRole("dialog").getByRole("button",{name:/^Stäng /}).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await f.open(f.a.code);
+  await expect(page.getByRole("dialog").getByRole("spinbutton")).toHaveValue("7");
+  offline=false;
+  await page.getByRole("button",{name:"Kontrollera sparresultatet",exact:true}).click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText("Räkningen sparades inte");
+  expect(puts).toBe(1);
+  await f.prepare("7");await f.save();
+  await expect(page.getByRole("dialog")).toHaveCount(0);expect(puts).toBe(2);
+});
+
+test("GET started before a newer count cannot replace saved progress or reopen review",async({page},info)=>{
+  const f=await fixture(page,info);
+  const first=await page.request.put(f.path+"/count/"+f.a.id,{headers,data:{expectedRevision:0,confirmComplete:true,rows:[{productId:f.product.id,expectedVersion:1,countedQuantity:0}]}});
+  expect(first.ok()).toBeTruthy();
+  await page.reload();
+  let release!:()=>void,reached!:()=>void;
+  const barrier=new Promise<void>(resolve=>{release=resolve;});
+  const fetched=new Promise<void>(resolve=>{reached=resolve;});
+  await page.route("**"+f.path,async route=>{
+    const response=await route.fetch();
+    expect((await response.json()).data.counted).toBe(1);
+    reached();await barrier;await route.fulfill({response});
+  });
+  try {
+    await page.getByRole("button",{name:"Granska räkningar",exact:true}).click();
+    await fetched;
+    await f.open(f.b.code);await f.prepare();await f.save();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByRole("progressbar",{name:"Räknade platser"})).toHaveAttribute("aria-valuenow","2");
+    release();
+    await page.unrouteAll({behavior:"wait"});
+    await expect(page.getByRole("progressbar",{name:"Räknade platser"})).toHaveAttribute("aria-valuenow","2");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.locator(".inventory-detail").getByRole("alert")).toHaveCount(0);
+  }finally{release();}
+});

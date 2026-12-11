@@ -4,10 +4,16 @@ import { afterClientPaint, startClientTiming } from "@/lib/client-performance";
 import { PageHeading } from "@/components/page-heading";
 import { AppIcon } from "@/components/app-icon";
 import { BottomSheet } from "@/components/bottom-sheet";
-import { clientApi } from "@/lib/client-api";
+import { clientApi, isApiError } from "@/lib/client-api";
 import type { InventoryDetail } from "./session-queries";
 import { DownloadInventoryReport } from "./download-report";
 import { CountPlace } from "./count-place";
+import type { CountRow } from "./count-place-state";
+import type { InventoryPlace } from "./session-queries";
+import { newCountOperationId, parseCountResponse, COUNT_CONTRACT, COUNT_OPERATION_HEADER, COUNT_RESPONSE_HEADER, type CountResponse, type CountSaved, type CountRecovery } from "./count-contract";
+import { initialWorkspace, applyFullRead, applyCountSaved, type WorkspaceState } from "./workspace-state";
+type SaveOperation = { id: string; state: "saving" | "checking" | "unknown" | "failed" | "conflict"; error?: string; generation: number; readSequence: number };
+
 import { InventorySignature } from "./inventory-signature";
 import { BaselineSummary } from "./baseline-summary";
 import { IncomingValueEditor, type IncomingValueDraft } from "./incoming-value-editor";
@@ -30,8 +36,24 @@ export function InventoryWorkspace({
   initialLocationId?: string;
   initialLocationVerified?: boolean;
 }) {
-  const [data, setData] = useState(initial);
-  const [refresh, setRefresh] = useState(0);
+  const [workspace, setWorkspace] = useState(() => initialWorkspace(initial));
+  const workspaceRef = useRef(workspace);
+  const data = workspace.data;
+  const readSequence = useRef(0);
+  const generation = useRef(0);
+  const [panelGeneration,setPanelGeneration] = useState(0);
+  const drafts = useRef(new Map<string, { rows: CountRow[]; snapshot: InventoryPlace }>());
+  const [activeDraft,setActiveDraft] = useState<{rows:CountRow[];snapshot:InventoryPlace}>();
+  const operationRef = useRef(new Map<string, SaveOperation>());
+  const [operations, setOperations] = useState<Record<string, SaveOperation>>({});
+  const [syncError, setSyncError] = useState("");
+  const reviewSnapshot = useRef<string | null>(null);
+  const finishing = useRef(false);
+  function publish(next: WorkspaceState) { workspaceRef.current = next; setWorkspace(next); }
+  function updateOperation(id: string, operation?: SaveOperation) {
+    if (operation) operationRef.current.set(id,operation); else operationRef.current.delete(id);
+    setOperations(Object.fromEntries(operationRef.current));
+  }
   const [placeId, setPlaceId] = useState<string | null>(
     initial.status === "active" ? (initialLocationId ?? null) : null,
   );
@@ -50,7 +72,9 @@ export function InventoryWorkspace({
   const opener = useRef<HTMLElement | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const completed = data.status === "completed";
+  const unresolved = Object.values(operations).some(operation=>operation.state === "saving" || operation.state === "checking" || operation.state === "unknown");
   const ready =
+    !unresolved &&
     data.counted === data.places.length &&
     !data.places.some((row) => row.stale);
   const remaining = Math.max(0, data.places.length - data.counted);
@@ -61,12 +85,16 @@ export function InventoryWorkspace({
     Boolean(resolutions[discrepancyKey(row.productId, row.locationId)]));
   const place = data.places.find((row) => row.id === placeId);
   function openPlace(id: string) {
+    generation.current++;
+    setPanelGeneration(generation.current);
+    setActiveDraft(drafts.current.get(id));
     setVerifiedPlaceId(null);
     opener.current = document.activeElement as HTMLElement;
     setPlaceId(id);
     setNotice("");
   }
   function close() {
+    generation.current++;
     setPlaceId(null);
     setVerifiedPlaceId(null);
     setReview(false);
@@ -76,6 +104,7 @@ export function InventoryWorkspace({
     });
   }
   async function reload() {
+    const sequence = ++readSequence.current;
     const next = await clientApi<InventoryDetail>(
       "/api/inventory/sessions/" + data.id,
       "GET",
@@ -83,15 +112,95 @@ export function InventoryWorkspace({
       "inventory.reload-request",
     );
     const paint = startClientTiming("inventory.state-to-paint");
-    setData(next);
-    setRefresh((value) => value + 1);
+    const accepted = applyFullRead(workspaceRef.current,next,sequence);
+    if (accepted === workspaceRef.current) throw new Error("Inventeringen har uppdaterats. Läs in den igen.");
+    publish(accepted);
     afterClientPaint(paint);
     return next;
   }
+  function acceptSaved(locationId: string, operation: SaveOperation, result: CountSaved | { saved: true }) {
+    if (operationRef.current.get(locationId)?.id !== operation.id) return;
+    const paint = startClientTiming("inventory.state-to-paint");
+    if ("contract" in result) publish(applyCountSaved(workspaceRef.current,result,operation.readSequence));
+    updateOperation(locationId);
+    if (generation.current === operation.generation) drafts.current.delete(locationId);
+    const code = workspaceRef.current.data.places.find(row=>row.id === locationId)?.code ?? "Platsen";
+    if (generation.current === operation.generation) close();
+    setNotice(code+" har räknats och sparats.");
+    afterClientPaint(paint);
+    if (!("contract" in result)) {
+      // A legacy server confirmed the mutation. Synchronization is a separate, non-blocking task.
+      void reload().then(()=>setSyncError("")).catch(()=>setSyncError("Räkningen är sparad, men vyn kunde inte uppdateras."));
+    }
+  }
+  async function recover(locationId: string) {
+    const operation = operationRef.current.get(locationId);
+    if (!operation || operation.state !== "unknown") return;
+    updateOperation(locationId,{ ...operation,state: "checking" });
+    try {
+      const recovery = await clientApi<CountRecovery>("/api/inventory/sessions/"+data.id+"/count/"+locationId,"POST",undefined,"inventory.recover-request",{
+        headers: { [COUNT_RESPONSE_HEADER]: COUNT_CONTRACT, [COUNT_OPERATION_HEADER]: operation.id },
+      });
+      if (recovery.outcome === "saved") {
+        const result = parseCountResponse(recovery.result,data.id,locationId,operation.id);
+        if (!("contract" in result)) throw new Error("Återhämtningen saknar operationskvitto.");
+        acceptSaved(locationId,operation,result);
+      } else if (recovery.outcome === "not_saved") updateOperation(locationId,{ ...operation,state: "failed",error: "Räkningen sparades inte. Dina inmatade antal finns kvar. Kontrollera dem och spara igen." });
+      else throw new Error("Återhämtningens resultat är okänt.");
+    } catch {
+      updateOperation(locationId,{ ...operation,state: "unknown",error: "Sparresultatet är fortfarande okänt. Kontrollera anslutningen och kontrollera resultatet igen. Räkningen skickas inte på nytt." });
+    }
+  }
+  async function savePlace(locationId: string, input: unknown) {
+    const existing = operationRef.current.get(locationId);
+    if (existing?.state === "saving" || existing?.state === "checking" || existing?.state === "unknown") return;
+    const operation: SaveOperation = { id: newCountOperationId(),state: "saving",generation: generation.current,readSequence: ++readSequence.current };
+    updateOperation(locationId,operation);
+    const workflow = startClientTiming("inventory.save-workflow");
+    try {
+      const result = await clientApi<CountResponse>("/api/inventory/sessions/"+data.id+"/count/"+locationId,"PUT",input,"inventory.save-request",{
+        headers: { [COUNT_RESPONSE_HEADER]: COUNT_CONTRACT, [COUNT_OPERATION_HEADER]: operation.id },
+      });
+      const afterSave = startClientTiming("inventory.after-save");
+      acceptSaved(locationId,operation,parseCountResponse(result,data.id,locationId,operation.id));
+      afterClientPaint(afterSave);
+      afterClientPaint(workflow);
+    } catch (error) {
+      workflow?.("error");
+      if (isApiError(error) && ((error.status >= 400 && error.status < 500) || error.code === "COUNT_INDEX_REQUIRED")) {
+        updateOperation(locationId,{ ...operation,state: error.status === 409 ? "conflict" : "failed",error: error.message });
+      } else {
+        updateOperation(locationId,{ ...operation,state: "unknown",error: "Sparresultatet är okänt. Kontrollerar operationen utan att skicka räkningen igen." });
+        await recover(locationId);
+      }
+    }
+  }
+  async function openReview() {
+    if (busy) return;
+    opener.current = document.activeElement as HTMLElement;
+    const opened = ++generation.current;
+    setBusy(true); setError(""); setConfirmed(false); setSignatureDataUrl(null); setResolutions({});
+    try {
+      const next = await reload();
+      if (generation.current !== opened) return;
+      reviewSnapshot.current = JSON.stringify(next);
+      setReview(true);
+    } catch (error) { if (generation.current === opened) setError(error instanceof Error ? error.message : "Kunde inte läsa inventeringen."); }
+    finally { setBusy(false); }
+  }
   async function finish() {
+    if (finishing.current) return;
+    finishing.current = true;
     setBusy(true);
     setError("");
     try {
+      const latest = await reload();
+      if (JSON.stringify(latest) !== reviewSnapshot.current) {
+        reviewSnapshot.current = JSON.stringify(latest);
+        setConfirmed(false); setSignatureDataUrl(null); setResolutions({});
+        setError("Inventeringen har ändrats. Granska uppgifterna och signera igen.");
+        return;
+      }
       await clientApi(
         "/api/inventory/sessions/" + data.id + "/complete",
         "POST",
@@ -120,6 +229,7 @@ export function InventoryWorkspace({
       );
       setConfirmed(false);
     } finally {
+      finishing.current = false;
       setBusy(false);
     }
   }
@@ -179,6 +289,8 @@ export function InventoryWorkspace({
         Saldot har ändrats på en räknad plats. Räkna om markerade platser före slutförande.
       </p>}
       {notice && <p role="status" className="inventory-detail-notice">{notice}</p>}
+      {syncError && <p role="alert" className="error">{syncError} <button type="button" className="min-h-11 text-accent" onClick={() => { void reload().then(()=>setSyncError("")).catch(()=>setSyncError("Räkningen är sparad, men vyn kunde inte uppdateras.")); }}>Försök uppdatera vyn igen</button></p>}
+      {error && !review && <p role="alert" className="error">{error}</p>}
       <section className="inventory-detail-places" aria-labelledby="inventory-places-heading">
         <div className="product-section-heading">
           <h2 id="inventory-places-heading">Lagerplatser ({data.places.length})</h2>
@@ -191,7 +303,7 @@ export function InventoryWorkspace({
                 fill="currentColor" strokeWidth={0} fillRule="evenodd" /></span>
               <span className="inventory-place-identity">
                 <span>{row.code}</span>
-                <span>{row.stale ? "Saldot har ändrats" : row.status === "counted"
+                <span>{workspace.uncertainPlaces.includes(row.id) ? "Räkningen har uppdaterats. Verifiera platsen igen." : row.stale ? "Saldot har ändrats" : row.status === "counted"
                   ? row.completedByName || "Platsen är räknad"
                   : row.rows.length ? row.rows.length + (row.rows.length === 1 ? " produkt att räkna" : " produkter att räkna")
                   : "Bekräfta tom plats eller lägg till produkt"}</span>
@@ -207,10 +319,7 @@ export function InventoryWorkspace({
       {(completed || data.counted > 0) && <div className="inventory-detail-actions">
         {completed ? <DownloadInventoryReport inventoryId={data.id} className="location-inventory-action inventory-report-action" /> :
           <button type="button" className={(admin && ready ? "location-inventory-action" : "inventory-review-action-secondary") + " inventory-review-action"}
-            onClick={() => {
-              opener.current = document.activeElement as HTMLElement;
-              setConfirmed(false); setError(""); setReview(true);
-            }}>
+            disabled={busy} onClick={openReview}>
             <AppIcon name="inventory" width={17} height={17} />
             {admin && ready ? "Granska och genomför" : data.discrepancies.length ? "Granska avvikelser" : "Granska räkningar"}
           </button>}
@@ -218,17 +327,20 @@ export function InventoryWorkspace({
       {place && !completed && (
         <BottomSheet title={(verifiedPlaceId === place.id ? "Räkna " : "Skanna ") + place.code} onClose={close}>
           <CountPlace
-            key={place.id + ":" + place.revision + ":" + refresh}
+            key={place.id + ":" + panelGeneration}
             inventoryId={data.id}
             place={place}
             verified={verifiedPlaceId === place.id}
             onVerified={() => setVerifiedPlaceId(place.id)}
             onCancel={close}
-            reload={reload}
-            onSaved={async () => {
-              await reload();
-              close();
-              setNotice(place.code + " har räknats och sparats.");
+            draft={activeDraft}
+            onDraft={draft => { drafts.current.set(place.id,draft); }}
+            saveState={operations[place.id]}
+            onSave={input => savePlace(place.id,input)}
+            onRecover={() => recover(place.id)}
+            onVerifiedSnapshot={() => {
+              const operation = operationRef.current.get(place.id);
+              if (operation?.state === "conflict" || operation?.state === "failed") updateOperation(place.id);
             }}
           />
         </BottomSheet>
@@ -238,7 +350,7 @@ export function InventoryWorkspace({
           {error && <div role="alert" className="error mb-3">
             <p>{error}</p>
             <button type="button" className="mt-2 min-h-11 text-cyan" onClick={async () => {
-              try { await reload(); setError(""); }
+              try { const next = await reload(); reviewSnapshot.current = JSON.stringify(next); setConfirmed(false); setSignatureDataUrl(null); setResolutions({}); setError(""); }
               catch { setError("Kunde inte läsa in inventeringen. Försök igen."); }
             }}>Läs in inventeringen igen</button>
           </div>}
@@ -254,7 +366,7 @@ export function InventoryWorkspace({
             <div><dt>Avvikelser</dt><dd>{data.discrepancies.length}</dd></div>
           </dl>
           {!ready && <p>{remaining ? remaining + (remaining === 1 ? " plats återstår att räkna." : " platser återstår att räkna.")
-            : "Saldot har ändrats. Räkna om markerade platser."}</p>}
+            : unresolved ? "Kontrollera pågående eller okända sparningar före avslut." : "Saldot har ändrats. Räkna om markerade platser."}</p>}
         </div>
         {data.discrepancies.length ? <section className="inventory-review-discrepancies" aria-labelledby="review-discrepancies-heading">
           <h3 id="review-discrepancies-heading">Avvikelser</h3>

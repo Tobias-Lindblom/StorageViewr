@@ -418,3 +418,24 @@ bekräftelser. getInventory, count-save, signering, finansiella snapshots och
 PDF/historik behåller sina kontrakt. Full omläsning efter sparning kvarstår
 tills etapp 3B godkänns. Se performance-native-experience.md för mätningar,
 kontraktsändringens driftsättning och kvarvarande fysisk kontroll.
+
+
+## Transaktionsbundet sparsvar (3B, 2026-12-11)
+
+Den gemensamma platsprojektionen i place-projection.ts används av både
+verifiering och CountSaved. Legacy PUT-svar och request-kropp behålls;
+place-v1/operations-ID förhandlas med huvuden. Kvitto, scope/progress och
+platsens counts skrivs/läses i samma befintliga transaktion med oförändrade
+lås, versions-, behörighets- och snapshotkontroller. Fryst kvitto kan
+återhämtas utan ny mutation. POST-återhämtning kan atomiskt skapa en
+not_saved-spärr mot en sen skrivning, skyddad av ett nytt unikt index.
+
+Klienten ersätter blockerande full GET med platsuppdatering och håller
+fullRevision separat från observerad global revision. Sekvens och
+platsrevision spärrar gamla svar. Osäkra andra platsers rader blir inte
+aktuella genom en ny global revision. Full läsning kvarstår före både
+granskning och slutförande. Skyddade finansiella/rapportläsare är oförändrade.
+Äldre scan-klienter utan v1-huvud får också det tidigare inventory-fältet;
+nya klienter accepterar även gammalt serverformat under rollback. Se
+performance-native-experience.md för API-tabell, mätningar, integritets-
+kontroller och gemensam release-/rollbackplan för 3A och 3B.

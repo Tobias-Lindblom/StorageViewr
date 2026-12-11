@@ -5,7 +5,7 @@ const operations = new Set([
   "scanner.code-to-request", "scanner.resolve", "scanner.request",
   "inventory.scan-request", "inventory.scan-to-count", "inventory.save-feedback",
   "inventory.save-request", "inventory.save-workflow", "inventory.after-save",
-  "inventory.reload-request", "inventory.state-to-paint",
+  "inventory.recover-request", "inventory.reload-request", "inventory.state-to-paint",
 ]);
 export type ClientOperation =
   | "scanner.open" | "scanner.decoder-load" | "scanner.camera.first" | "scanner.camera.repeat"
@@ -13,7 +13,7 @@ export type ClientOperation =
   | "scanner.code-to-request" | "scanner.resolve" | "scanner.request"
   | "inventory.scan-request" | "inventory.scan-to-count" | "inventory.save-feedback"
   | "inventory.save-request" | "inventory.save-workflow" | "inventory.after-save"
-  | "inventory.reload-request" | "inventory.state-to-paint";
+  | "inventory.recover-request" | "inventory.reload-request" | "inventory.state-to-paint";
 export type TimingOutcome = "ok" | "error" | "cancelled";
 export type ClientTiming = (outcome?: TimingOutcome, responseBytes?: number) => void;
 export function clientPerformanceNow() {

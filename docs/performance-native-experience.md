@@ -668,3 +668,147 @@ inte skapade några explicita index. Det nya skyddet stoppade sparning med
 COUNT_INDEX_REQUIRED utan mutation. Riggen kompletteras med samma
 indexkommando som krävs vid release, endast mot dess egen tillfälliga
 MongoDB. Full slutkörning, slutmätningar, klientdel och releaseplan återstår.
+
+
+## Etapp 3B – del 2: klientflöde och gemensam releaseplan
+
+Den blockerande fulla GET-operationen efter en normal platsräkning är
+borttagen. Ett bekräftat v1-kvitto uppdaterar aktuell plats, scope-metadata
+och progress och stänger ursprunglig räkningsvy. Ingen full GET startas
+som normal bakgrundssynk. Andra platsers produktrader behandlas uttryckligen
+som osäkra om deras scope-revision har ändrats; en ny global revision gör
+inte hela den lokala inventeringen aktuell.
+
+Klienten håller separat senaste observerade revision, senaste fulla revision,
+lässekvens och osäkra platser. Gamla GET-svar och gamla kvitton får inte
+återställa nyare data, även vid lika inventeringsrevision men ändrat saldo.
+En generationsmarkör knyter dialogåtgärder till ursprunglig öppning: ett sent
+svar för A kan uppdatera progress men inte stänga eller fylla den nya vyn B.
+Räkningsformuläret remonteras inte av vanlig synk eller scope-revision.
+Utkast bevaras i arbetsytans minne vid stängning/återöppning och konflikter;
+ny verifiering behåller 0, tomma värden och övriga inmatade antal och kräver
+nya bekräftelser. Inmatning renderar inte om hela inventeringslistan.
+
+Fyra utfall skiljs åt:
+
+| Utfall | Beteende |
+| --- | --- |
+| Mutation misslyckad, t.ex. verifierad 409 | Utkast kvar, ingen sparnotis; verifiera platsen igen vid konflikt |
+| Mutation bekräftad med v1-kvitto | Aktuell plats och progress appliceras, dialogen stängs utan full GET |
+| Mutation bekräftad av äldre server, synk misslyckad | Sparnotis behålls; separat meddelande och knapp som endast läser om vyn |
+| Mutation okänd, nätfel/5xx/ogiltigt svar | Ingen automatisk ny PUT; operationskontroll med POST, annars fortsatt okänt och utkast kvar |
+
+Ogiltigt eller främmande operationskvitto godtas inte. Ett ogiltigt
+återhämtningssvar får inte tolkas som not_saved. Vid verifierad not_saved
+kan användaren kontrollera utkastet och uttryckligen spara med ett nytt ID.
+Dubbeltryck spärras synkront och identiska operations-ID:n dedupliceras på
+servern. UUID skapas med getRandomValues så att manuell HTTP-fallback inte
+förutsätter randomUUID från en säker webbläsarkontext.
+
+En ny full auktoritativ GET krävs både före granskning och omedelbart före
+slutförandets POST. Signaturen är knuten till den fulla granskade snapshoten;
+ändrade data kräver ny granskning, avvikelsebeslut och signatur. Även
+saldoändringar utan ny inventeringsrevision upptäcks av jämförelsen och
+serverns tidigare versionskontroller. Okända/pågående sparningar blockerar
+slutförande. Inkommande värdeutkast bevaras. Slutförande, signering, PDF,
+finansiella snapshots, historiska underlag och Lagerhälsa behåller sina
+serverkontrakt och beräkningar.
+
+### API före och efter 3B
+
+Alla svar ligger fortsatt i det befintliga data-kuvertet och har no-store.
+
+| Resurs | Före 3B | Efter 3B |
+| --- | --- | --- |
+| POST sessions/:id/scan | Efter 3A: inventoryId, inventoryRevision, locationId, place | Samma kompakta svar när X-Inventory-Response=place-v1; annars även äldre inventory-fältet |
+| PUT sessions/:id/count/:locationId | Oförändrad strikt kropp; data={saved:true}; därefter blockerande full GET | Utan nya huvuden exakt samma legacy-svar; med v1 och UUID ett transaktionsbundet CountSaved |
+| POST sessions/:id/count/:locationId | Saknas | Operationskontroll/fence, kräver origin, tenant och samma v1-/UUID-huvuden; ingen ny räkning skickas |
+| GET sessions/:id | Full InventoryDetail | Oförändrad; obligatorisk före granskning och avslut, samt uttrycklig synk/legacy-fallback |
+| POST sessions/:id/complete och rapporter | Befintlig revision/signatur/snapshots | Oförändrade serverkontrakt |
+
+Oförändrad räkningskropp:
+
+    {expectedRevision, confirmReplace, confirmComplete:true,
+     rows:[{productId, expectedVersion, countedQuantity}]}
+
+Förhandlat lyckat svar:
+
+    {saved:true, contract:"place-v1", operationId, inventoryId,
+     inventoryRevision, place:InventoryPlace,
+     progress:{counted,total}, scopes:[[locationId,revision,counted],...]}
+
+Återhämtning:
+
+    {outcome:"saved", result:CountSaved}
+    eller {outcome:"not_saved"}
+
+Platsrader, scope-stämplar och progress läses/byggs inuti samma
+skrivtransaktion som räkningarna. Det är ingen efterföljande separat läsning
+som kan råka kombinera en senare revision med äldre rader. Kvittot skrivs
+atomiskt med räkning och scope. Svar lämnas först efter commit. Återspelning
+returnerar det frysta kvittot, inte ett påstående om att det fortfarande är
+senaste räkningen; klientens revisions-/sekvensskydd gäller även då.
+
+Ny PUT lägger till ett kvittouppslag, en begränsad scope-headerläsning
+(högst 200 platser) och en kvittoskrivning. Antal och produktuppslag är
+fortsatt platsbaserade. Vid många scope-rader kan MongoDB även göra getMore.
+Svaret skalar med aktuell plats plus högst 200 kompakta revisionstupler;
+andra platsers produkter, counts och totalsummor laddas inte i PUT.
+
+### Gemensam release av 3A och 3B – endast plan, inte utförd
+
+1. Använd Node 22 enligt engines/CI och behåll Mongoose 9.13.4/MongoDB-driver
+   7.9.1 även vid eventuell kodrollback. Testa först i separat staging.
+2. Skapa de additiva indexen med det befintliga db:indexes-kommandot i
+   uttryckligen vald miljö: inventoryCounts(organizationId,inventorySessionId,
+   locationId) och inventoryCountOperations(organizationId,inventorySessionId,
+   operationId) unique. Kontrollera att indexen finns innan utökade klienter
+   släpps fram. Inga gamla index eller snapshots tas bort. Indexkontrollen
+   sker före utökad mutation och cachelagras per serverprocess; släpp inte
+   indexet bakom en körande instans.
+3. Leverera först backend med kompatibilitetsvägarna. Äldre öppna klienter
+   får fortfarande full inventory vid scan och {saved:true} vid PUT. Ny
+   klient tolererar både gamla och nya scan-svar. Behåll tidigare hashade
+   JavaScript-filer på hosting/CDN så att öppna klienter kan ladda sina
+   befintliga lazy chunks. Samordna därefter klientversionen med backend.
+4. Pågående inventeringar behöver ingen datakonvertering. Scope, count-
+   snapshots och revisioner ligger kvar. Inga osparade räkningar migreras
+   eller skrivs automatiskt. Låt öppna flikar/PWA:n avsluta eller uttryckligen
+   lämna sina utkast innan användaren själv laddar om. Inför ingen tvingad
+   reload, controllerchange-reload eller ny service-worker-policy.
+5. Nuvarande service worker cachelagrar inte API-svar och tvingar inte
+   dokumentreload. Den är oförändrad. Verifiera ändå uppgraderingen med en
+   verkligt installerad äldre PWA och en öppen osparad räkningsvy.
+6. Rollback: backa i första hand klienten medan den kompatibla backend- och
+   återhämtningsvägen finns kvar. Avgör/fence:a alla pågående eller okända
+   operationer innan backend som saknar kvitton ersätter den. Behåll annars
+   återhämtningsvägen tillgänglig under avvecklingen. Ny klient mot gammal
+   server använder bekräftat legacy-svar och separat, icke blockerande GET;
+   ett förlorat svar hos en gammal server kan däremot inte bevisas med detta
+   nya kontrakt och måste förbli okänt, aldrig automatiskt skickas igen.
+7. Behåll kvittosamlingen och dess index vid rollback. Det finns avsiktligt
+   ingen TTL som kan ta bort en aktiv spärr och åter tillåta en sen PUT.
+   Framtida gallring behöver hantera bevis och utgångna operationer explicit;
+   frånvaro efter gallring får aldrig felaktigt betyda not_saved. Ingen
+   sådan gallring eller annan produktionsändring görs i denna etapp.
+
+Utkasten är minnesbaserade inom aktuell arbetsyta. Manuell full navigation,
+stängd flik eller att operativsystemet dödar PWA-processen kan fortfarande
+förlora lokala utkast/korrelations-ID:n. Ingen automatisk omladdning införs.
+Beständig offlinekö och generell PWA-lagring ingår inte i 3B; fysisk
+avbrotts-/återupptagningskontroll och denna begränsning måste ingå i
+produktionsgranskningen.
+
+
+### Kontroll inför slutmätning
+
+Efter de sista kontrakts-/klientskydden är 136/136 integrationstester,
+lint, typecheck och audit (0 sårbarheter) godkända på Node 22.20.0.
+Produktions-E2E med explicita index passerar de nya flödena för normal
+sparning utan full GET, förlorat svar, dubbeltryck, konflikt, utkast,
+okänt/ogiltigt svar och byte av plats under pågående sparning. Två nya
+assertions träffade även Next.js tomma globala route-announcer som har
+role=alert; de är nu avgränsade till inventeringsartikeln. Förväntad
+feltext och kravet att inventeringsfelet försvinner är oförändrade.
+Ingen timeout har höjts. En sammanhängande full slutkörning återstår;
+riktade framgångar räknas inte som slutgodkännande.

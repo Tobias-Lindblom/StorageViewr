@@ -63,6 +63,8 @@ test("scan and save wait for server confirmation and emit only opt-in technical 
     await expect(confirmed).not.toBeChecked();
   }
   await confirmed.check();
+  let fullReads = 0;
+  page.on("request",request => { if (request.method() === "GET" && request.url() === "http://127.0.0.1:3100/api/inventory/sessions/"+inventory.id) fullReads++; });
   let releaseSave!: () => void;
   const saveBarrier = new Promise<void>(resolve => { releaseSave = resolve; });
   await page.route("**/api/inventory/sessions/*/count/*", async route => { await saveBarrier; await route.continue(); });
@@ -79,8 +81,9 @@ test("scan and save wait for server confirmation and emit only opt-in technical 
   expect(Boolean(saved.headers()["server-timing"])).toBe(serverEnabled);
   expect(Boolean(saved.headers()["x-performance-response-bytes"])).toBe(serverEnabled);
   await expect(dialog).toHaveCount(0);
+  expect(fullReads,"normal save must not require a full inventory GET").toBe(0);
   if (enabled) {
-    for (const operation of ["inventory.scan-request", "inventory.scan-to-count", "inventory.save-feedback", "inventory.save-request", "inventory.reload-request", "inventory.state-to-paint", "inventory.after-save", "inventory.save-workflow"]) {
+    for (const operation of ["inventory.scan-request", "inventory.scan-to-count", "inventory.save-feedback", "inventory.save-request", "inventory.state-to-paint", "inventory.after-save", "inventory.save-workflow"]) {
       await expect.poll(() => timings.some(row => row.operation === operation && row.outcome === "ok"), { message: operation }).toBeTruthy();
     }
   } else expect(timings).toEqual([]);

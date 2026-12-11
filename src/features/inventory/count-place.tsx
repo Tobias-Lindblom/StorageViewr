@@ -1,10 +1,10 @@
 "use client";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { afterClientPaint, startClientTiming } from "@/lib/client-performance";
 import { AppIcon } from "@/components/app-icon";
 import { MaterialArrow } from "@/components/material-arrow";
 import { InventoryScanner } from "@/features/scanner/inventory-scanner";
-import { clientApi, isApiError } from "@/lib/client-api";
+import { clientApi } from "@/lib/client-api";
 import type { InventoryPlace } from "./session-queries";
 import {
   createCountRows,
@@ -19,25 +19,36 @@ export function CountPlace({
   verified,
   onVerified,
   onCancel,
-  reload,
-  onSaved,
+  draft,
+  onDraft,
+  saveState,
+  onSave,
+  onRecover,
+  onVerifiedSnapshot,
 }: {
   inventoryId: string;
   place: InventoryPlace;
   verified: boolean;
   onVerified: () => void;
   onCancel: () => void;
-  reload: () => Promise<unknown>;
-  onSaved: () => Promise<void>;
+  draft?: { rows: CountRow[]; snapshot: InventoryPlace };
+  onDraft: (draft: { rows: CountRow[]; snapshot: InventoryPlace }) => void;
+  saveState?: { state: "saving" | "checking" | "unknown" | "failed" | "conflict"; error?: string };
+  onSave: (input: unknown) => Promise<void>;
+  onRecover: () => Promise<void>;
+  onVerifiedSnapshot: () => void;
 }) {
-  const [rows, setRows] = useState<CountRow[]>(() => createCountRows(place));
-  const [snapshot, setSnapshot] = useState(place);
+  const [rows, setRows] = useState<CountRow[]>(() => draft?.rows ?? createCountRows(place));
+  const [snapshot, setSnapshot] = useState(draft?.snapshot ?? place);
   const [scanning, setScanning] = useState(() => !verified);
   const [confirmed, setConfirmed] = useState(false);
   const [replace, setReplace] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [localBusy, setBusy] = useState(false);
+  const busy = localBusy || saveState?.state === "saving" || saveState?.state === "checking";
+  const unknown = saveState?.state === "unknown";
   const [error, setError] = useState("");
-  const [conflict, setConflict] = useState(false);
+  const conflict = saveState?.state === "conflict";
+  useEffect(() => { onDraft({ rows, snapshot }); }, [rows, snapshot, onDraft]);
   const [search, setSearch] = useState("");
   const [choices, setChoices] = useState<ProductChoice[]>([]);
   const [searched, setSearched] = useState(false);
@@ -101,42 +112,16 @@ export function CountPlace({
   }
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!verified || scanning) return;
-    const workflow = startClientTiming("inventory.save-workflow");
+    if (!verified || scanning || busy || unknown) return;
     const feedback = startClientTiming("inventory.save-feedback");
-    let outcome: "ok" | "error" = "ok";
-    setBusy(true);
     afterClientPaint(feedback);
     setError("");
-    try {
-      await clientApi(
-        "/api/inventory/sessions/" + inventoryId + "/count/" + place.id,
-        "PUT",
-        {
-          expectedRevision: snapshot.revision,
-          confirmReplace: replace,
-          confirmComplete: confirmed,
-          rows: rows.map((row) => ({
-            productId: row.productId,
-            expectedVersion: row.currentVersion,
-            countedQuantity: Number(row.value),
-          })),
-        },
-        "inventory.save-request",
-      );
-      const afterSave = startClientTiming("inventory.after-save");
-      try { await onSaved(); } catch (error) { afterSave?.("error"); throw error; }
-      afterClientPaint(afterSave);
-    } catch (error) {
-      outcome = "error";
-      if (isApiError(error) && error.status === 409) setConflict(true);
-      setError(
-        error instanceof Error ? error.message : "Räkningen kunde inte sparas.",
-      );
-    } finally {
-      setBusy(false);
-      afterClientPaint(() => workflow?.(outcome));
-    }
+    await onSave({
+      expectedRevision: snapshot.revision,
+      confirmReplace: replace,
+      confirmComplete: confirmed,
+      rows: rows.map(row => ({ productId: row.productId, expectedVersion: row.currentVersion, countedQuantity: Number(row.value) })),
+    });
   }
   return (
     <>
@@ -161,7 +146,7 @@ export function CountPlace({
               setRows((current) => mergeRefreshedCountRows(current, latest));
               setConfirmed(false);
               setReplace(false);
-              setConflict(false);
+              onVerifiedSnapshot();
               setError("");
               setScanning(false);
             }}
@@ -181,7 +166,7 @@ export function CountPlace({
             <button
               type="button"
               className="inline-flex min-h-11 shrink-0 items-center gap-2 text-sm text-accent"
-              disabled={busy}
+              disabled={busy || unknown}
               onClick={() => setScanning(true)}
             >
               <AppIcon name="qr" />
@@ -197,7 +182,7 @@ export function CountPlace({
               aktuellt saldo nedan.
             </p>
           )}
-          <fieldset disabled={busy || conflict} className="mt-6">
+          <fieldset disabled={busy || conflict || unknown} className="mt-6">
             <legend className="sr-only">Produkter att räkna</legend>
             <div className="mb-3 flex items-center justify-between gap-3">
               <h3 className="text-base font-semibold">Produkter</h3>
@@ -342,35 +327,20 @@ export function CountPlace({
               </span>
             </label>
           </fieldset>
-          {error && (
+          {(error || saveState?.error) && (
             <p role="alert" className="error mt-4">
-              {error}
+              {error || saveState?.error}
             </p>
           )}
-          {conflict && (
-            <button
-              type="button"
-              className="button-secondary mt-4 w-full"
-              disabled={busy}
-              onClick={async () => {
-                setBusy(true);
-                try {
-                  await reload();
-                } catch {
-                  setError("Kunde inte läsa in platsen. Försök igen.");
-                  setBusy(false);
-                }
-              }}
-            >
-              Läs in platsen igen
-            </button>
-          )}
+          {conflict && <button type="button" className="button-secondary mt-4 w-full" disabled={busy}
+            onClick={() => setScanning(true)}>Läs in platsen igen</button>}
+          {unknown && <button type="button" className="button-secondary mt-4 w-full" onClick={onRecover}>Kontrollera sparresultatet</button>}
           <div className="mt-6 border-t border-line/60 pt-5">
             <button
               className="button w-full"
-              disabled={busy || conflict || !confirmed || (recount && !replace)}
+              disabled={busy || unknown || conflict || !confirmed || (recount && !replace)}
             >
-              {busy ? "Sparar…" : "Bekräfta och spara plats"}
+              {saveState?.state === "checking" ? "Kontrollerar sparresultatet…" : busy ? "Sparar…" : "Bekräfta och spara plats"}
             </button>
           </div>
         </form>

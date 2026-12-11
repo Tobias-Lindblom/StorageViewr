@@ -49,6 +49,7 @@ export async function clientApi<T>(
   method: string,
   data?: unknown,
   operation?: ClientOperation,
+  options?: { headers?: Record<string, string>; signal?: AbortSignal },
 ): Promise<T> {
   const finish = operation ? startClientTiming(operation) : undefined;
   let measuredResponse: Response | undefined;
@@ -57,7 +58,8 @@ export async function clientApi<T>(
     try {
       response = await fetch(url, {
         method,
-        headers: data === undefined ? {} : { "Content-Type": "application/json" },
+        headers: { ...(data === undefined ? {} : { "Content-Type": "application/json" }), ...options?.headers },
+        signal: options?.signal,
         body: data === undefined ? undefined : JSON.stringify(data),
       });
     } catch {
