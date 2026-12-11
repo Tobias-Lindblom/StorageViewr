@@ -138,3 +138,34 @@ därför inte dagens kod.
 aktuell audit, säkerhetsrättningar, mätflaggor, syntetiska aggregat och planen
 för scanner/inventering/fokus/PWA. Inga nya flödesoptimeringar är införda före
 nästa godkännande.
+
+## Säkerhetsuppföljning 2026-12-11
+
+Dagens audit rapporterade två moderate-träffar i mongodb 7.8.0 och
+Mongoose 9.12.2, via GHSA-c5cf-gf4q-92vj. Baslinjens tidigare auditresultat
+bevaras som historiskt mätresultat, inte som en aktuell säkerhetsbedömning.
+Ingen OIDC-konfiguration eller hemlighet har lästs för att bedöma påverkan.
+
+Mongoose uppdateras exakt till 9.13.4, vars publicerade beroende ~7.9 ger
+mongodb 7.9.1. Den nya minorserien stöder driveruppdateringen officiellt;
+ingen tvingad transitive override eller npm audit fix --force används.
+Version 9.12.4 kunde inte hittas i npm-registret vid kontroll. Package-lock
+ändrar endast Mongoose och applikationsdrivern; memory-serverns driver
+7.10.0 behålls. Audit efter installation: 0 sårbarheter. Full regression
+och produktionsmätning görs efter uppdateringen.
+
+Källor: [OIDC-advisory](https://github.com/advisories/GHSA-c5cf-gf4q-92vj),
+[Mongoose 9.13.0 stöder driver 7.9](https://github.com/Automattic/mongoose/releases/tag/9.13.0),
+[Mongoose 9.13.4](https://github.com/Automattic/mongoose/releases/tag/9.13.4),
+[MongoDB 7.9.1 säkerhetsrättningar](https://github.com/mongodb/node-mongodb-native/releases/tag/v7.9.1).
+
+Baslinjens Node 22.20.0, Next 16.4.5 och MongoDB-server 7.0.24 behålls.
+Före/efter innehåller denna dokumenterade Mongoose/driverändring. Jämför
+även oförändrad save och full-GET som kontroller; tillskriv inte alla
+latensskillnader enbart den nya projektionen. Gamla lockfilen och koden
+finns i referenscommits för reproduktion.
+
+Windows npm.cmd startar systemets Node 24 trots en inledd Node 22-PATH.
+Test-/buildskripten och mätservern har körts med Node 22 via PATH (JSON
+redovisar v22.20.0). Slutlig installation och validering kör npm-cli.js
+explicit med Node 22 för att även npm-processen ska följa engines.
