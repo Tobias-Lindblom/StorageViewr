@@ -84,11 +84,16 @@ test("confirmed legacy save continues even if subsequent synchronization fails",
   expect(legacyData.place).toEqual(legacyData.inventory.places.find((place:{id:string})=>place.id === f.a.id));
   await page.route("**"+f.path+"/scan",route=>route.fulfill({status:200,json:{data:{locationId:f.a.id,inventory:legacyData.inventory}}}));
   await page.route("**"+f.path+"/count/*",async route=>{const response=await route.fetch();expect(response.ok()).toBeTruthy();await route.fulfill({status:200,json:{data:{saved:true}}});});
-  const failRead=async(route:import("@playwright/test").Route)=>route.fulfill({status:503,json:{error:{code:"SYNC_FAILED",message:"Synthetic synchronization failure"}}});
+  let releaseSync!:()=>void;
+  const syncBarrier = new Promise<void>(resolve=>{releaseSync=resolve;});
+  const failRead=async(route:import("@playwright/test").Route)=>{await syncBarrier;await route.fulfill({status:503,json:{error:{code:"SYNC_FAILED",message:"Synthetic synchronization failure"}}});};
   await page.route("**"+f.path,failRead);
-  await f.open(f.a.code);await f.prepare();await f.save();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByText(f.a.code+" har räknats och sparats.",{exact:true})).toBeVisible();
+  try {
+    await f.open(f.a.code);await f.prepare();await f.save();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByText(f.a.code+" har räknats och sparats.",{exact:true})).toBeVisible();
+    await expect(page.getByText("Räkningen är sparad. Synkroniserar vyn…",{exact:true})).toBeVisible();
+  } finally {releaseSync();}
   await expect(page.locator(".inventory-detail").getByRole("alert")).toContainText("Räkningen är sparad, men vyn kunde inte uppdateras.");
   await expect(page.getByText("Räkningen kunde inte sparas.",{exact:true})).toHaveCount(0);
   await page.unroute("**"+f.path,failRead);

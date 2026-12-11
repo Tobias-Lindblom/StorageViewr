@@ -12,6 +12,7 @@ import type { CountRow } from "./count-place-state";
 import type { InventoryPlace } from "./session-queries";
 import { newCountOperationId, parseCountResponse, COUNT_CONTRACT, COUNT_OPERATION_HEADER, COUNT_RESPONSE_HEADER, type CountResponse, type CountSaved, type CountRecovery } from "./count-contract";
 import { initialWorkspace, applyFullRead, applyCountSaved, type WorkspaceState } from "./workspace-state";
+class SupersededInventoryRead extends Error {}
 type SaveOperation = { id: string; state: "saving" | "checking" | "unknown" | "failed" | "conflict"; error?: string; generation: number; readSequence: number };
 
 import { InventorySignature } from "./inventory-signature";
@@ -47,6 +48,8 @@ export function InventoryWorkspace({
   const operationRef = useRef(new Map<string, SaveOperation>());
   const [operations, setOperations] = useState<Record<string, SaveOperation>>({});
   const [syncError, setSyncError] = useState("");
+  const [syncing,setSyncing] = useState(false);
+  const syncGeneration = useRef(0);
   const reviewSnapshot = useRef<string | null>(null);
   const finishing = useRef(false);
   function publish(next: WorkspaceState) { workspaceRef.current = next; setWorkspace(next); }
@@ -113,15 +116,25 @@ export function InventoryWorkspace({
     );
     const paint = startClientTiming("inventory.state-to-paint");
     const accepted = applyFullRead(workspaceRef.current,next,sequence);
-    if (accepted === workspaceRef.current) throw new Error("Inventeringen har uppdaterats. Läs in den igen.");
+    if (accepted === workspaceRef.current) throw new SupersededInventoryRead("Inventeringen har uppdaterats. Läs in den igen.");
     publish(accepted);
     afterClientPaint(paint);
     return next;
   }
+  async function synchronize() {
+    const current = ++syncGeneration.current;
+    setSyncing(true); setSyncError("");
+    try { await reload(); }
+    catch (error) { if (syncGeneration.current === current && !(error instanceof SupersededInventoryRead)) setSyncError("Räkningen är sparad, men vyn kunde inte uppdateras."); }
+    finally { if (syncGeneration.current === current) setSyncing(false); }
+  }
   function acceptSaved(locationId: string, operation: SaveOperation, result: CountSaved | { saved: true }) {
     if (operationRef.current.get(locationId)?.id !== operation.id) return;
     const paint = startClientTiming("inventory.state-to-paint");
-    if ("contract" in result) publish(applyCountSaved(workspaceRef.current,result,operation.readSequence));
+    if ("contract" in result) {
+      publish(applyCountSaved(workspaceRef.current,result,operation.readSequence));
+      syncGeneration.current++; setSyncing(false); setSyncError("");
+    }
     updateOperation(locationId);
     if (generation.current === operation.generation) drafts.current.delete(locationId);
     const code = workspaceRef.current.data.places.find(row=>row.id === locationId)?.code ?? "Platsen";
@@ -130,7 +143,7 @@ export function InventoryWorkspace({
     afterClientPaint(paint);
     if (!("contract" in result)) {
       // A legacy server confirmed the mutation. Synchronization is a separate, non-blocking task.
-      void reload().then(()=>setSyncError("")).catch(()=>setSyncError("Räkningen är sparad, men vyn kunde inte uppdateras."));
+      void synchronize();
     }
   }
   async function recover(locationId: string) {
@@ -289,6 +302,7 @@ export function InventoryWorkspace({
         Saldot har ändrats på en räknad plats. Räkna om markerade platser före slutförande.
       </p>}
       {notice && <p role="status" className="inventory-detail-notice">{notice}</p>}
+      {syncing && <p role="status" className="inventory-detail-notice">Räkningen är sparad. Synkroniserar vyn…</p>}
       {syncError && <p role="alert" className="error">{syncError} <button type="button" className="min-h-11 text-accent" onClick={() => { void reload().then(()=>setSyncError("")).catch(()=>setSyncError("Räkningen är sparad, men vyn kunde inte uppdateras.")); }}>Försök uppdatera vyn igen</button></p>}
       {error && !review && <p role="alert" className="error">{error}</p>}
       <section className="inventory-detail-places" aria-labelledby="inventory-places-heading">

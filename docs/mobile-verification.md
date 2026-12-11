@@ -86,3 +86,38 @@ behörighetssvar, manuell kod, ändrat saldo och bibehållna inmatade antal.
 Mät CPU/termik/batteri eftersom tätare avläsning behöver fysisk validering.
 Signering/rotation, appbyte och rapportkontroller från tidigare protokoll
 kvarstår. Se performance-native-experience.md för exakt metod och JSON-data.
+
+
+## Väntande fysiska kontroller efter 3B (2026-12-11)
+
+Automatiska Chromium-prov ersätter inte dessa kontroller. Använd en separat
+stagingmiljö med syntetiska data, inte produktionsinventeringar. En fysisk
+styrbar Safari/iPhone- eller Android-session har inte funnits tillgänglig
+för denna leverans; de bevarade git-referenserna och föredata ska användas
+vid senare jämförelse.
+
+- iPhone Safari och installerad PWA: tid från tryck till Sparar och fortsatt
+  arbete på nästa plats efter bekräftat svar; kontrollera 40/10 och 2000/200.
+- Stor plats med 500 rader och tom plats: rendering, tangentbord och att
+  tidigare antal inklusive 0/tomt värde finns kvar vid förnyad verifiering.
+- Förlorat PUT-svar efter servercommit: bara en mutation, operationskontroll
+  ger sparnotis. Vid fortsatt offline ska resultatet förbli okänt och ingen
+  ny PUT skickas automatiskt. Upprepa vid nätbyte, flygplansläge och appbyte.
+- Två enheter på samma inventering: progress, omräkning och konflikt;
+  äldre svar får inte återställa nyare data eller stänga en annan platsvy.
+- Installerad äldre PWA/öppen äldre flik vid samordnad 3A/3B-release:
+  legacy-kontraktet fungerar, osparad räkningsvy lämnas öppen, inga tvingade
+  reloads. Behåll gamla JavaScript-chunks under uppgraderingen.
+- HTTP på fysisk enhet: kamerans säkerhetsbegränsning ska ge begriplig
+  manuell fallback. Räkningens operations-ID ska fungera även utan
+  crypto.randomUUID; automatiskt test inaktiverar den funktionen, men
+  verklig HTTP-/mobilverifiering återstår.
+- Granskning/signering: ny full läsning före granskning och före avslut;
+  ändrad räkning/saldoversion kräver ny granskning, beslut och signatur.
+- Manuell full navigation, stängd flik eller OS-avslutad PWA kan tappa
+  minnesbaserade utkast och korrelations-ID:n. Ingen beständig offlinekö
+  införs i 3B. Kontrollera återupptagning och dokumentera denna gräns.
+
+Dokumentera enhet/OS, Safari/Chrome/PWA, nät, antal prov, P50/P95 och
+observerat utfall. Behåll före- och efterversioner åtskilda och blanda inte
+fysiska tider med lokala HTTP-/tjänstemått eller syntetisk kamera.

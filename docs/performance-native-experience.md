@@ -812,3 +812,5 @@ role=alert; de är nu avgränsade till inventeringsartikeln. Förväntad
 feltext och kravet att inventeringsfelet försvinner är oförändrade.
 Ingen timeout har höjts. En sammanhängande full slutkörning återstår;
 riktade framgångar räknas inte som slutgodkännande.
+
+Kompatibilitetsvägens separata GET visar nu uttryckligen Synkroniserar, utan att hålla räkningspanelen öppen. En ersatt äldre läsning ger inte ett falskt synkfel. Det nya nätbarriärtestet verifierar statusen innan ett avsiktligt synkfel släpps fram.
