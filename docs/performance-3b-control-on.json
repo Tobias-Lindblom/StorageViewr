@@ -1,0 +1,646 @@
+{
+  "date": "2026-12-11T11:31:45.205Z",
+  "node": "v22.20.0",
+  "mongoose": "9.13.4",
+  "countIndex": "on",
+  "mongodb": "7.0.24",
+  "method": "in-process services + JSON serialization, indexed temporary replica set, local loopback; excludes HTTP/auth/rate-limit/browser/camera",
+  "datasets": [
+    {
+      "products": 40,
+      "locations": 10,
+      "rowsOnCountedPlace": 4,
+      "distribution": "uniform",
+      "verificationReads": {
+        "counts": {
+          "returned": 4,
+          "examinedDocuments": 4,
+          "examinedKeys": 4
+        },
+        "levels": {
+          "returned": 4,
+          "examinedDocuments": 4,
+          "examinedKeys": 4
+        }
+      },
+      "firstInvocation": {
+        "scan": {
+          "type": "request-performance",
+          "operation": "inventory.scan",
+          "status": 200,
+          "durationMs": 68.5,
+          "phases": {
+            "verify": 59.7,
+            "serialize": 3.1
+          },
+          "databaseCommands": 8,
+          "databaseCommandMs": 21.3,
+          "transactionAttempts": 0,
+          "transactionRetries": 0,
+          "responseBytes": 1365
+        },
+        "save": {
+          "type": "request-performance",
+          "operation": "inventory.count",
+          "status": 200,
+          "durationMs": 71,
+          "phases": {
+            "transaction": 67.5,
+            "serialize": 0.3
+          },
+          "databaseCommands": 15,
+          "databaseCommandMs": 34,
+          "transactionAttempts": 1,
+          "transactionRetries": 0,
+          "responseBytes": 23
+        },
+        "reload": {
+          "type": "request-performance",
+          "operation": "inventory.reload",
+          "status": 200,
+          "durationMs": 45.1,
+          "phases": {
+            "inventory_read": 44.1,
+            "serialize": 0.3
+          },
+          "databaseCommands": 7,
+          "databaseCommandMs": 21.6,
+          "transactionAttempts": 0,
+          "transactionRetries": 0,
+          "responseBytes": 12967
+        }
+      },
+      "warm": {
+        "scan": {
+          "samples": 100,
+          "p50Ms": 21.2,
+          "p95Ms": 26.5,
+          "minMs": 16.4,
+          "maxMs": 39.5,
+          "responseBytes": 1487,
+          "databaseCommands": 8,
+          "databaseCommandP50Ms": 14.9,
+          "transactionP50Ms": 0,
+          "transactionP95Ms": 0,
+          "transactionRetries": 0
+        },
+        "save": {
+          "samples": 100,
+          "p50Ms": 41.1,
+          "p95Ms": 53,
+          "minMs": 32.9,
+          "maxMs": 198,
+          "responseBytes": 23,
+          "databaseCommands": 15,
+          "databaseCommandP50Ms": 26.3,
+          "transactionP50Ms": 40.8,
+          "transactionP95Ms": 52,
+          "transactionRetries": 0
+        },
+        "reload": {
+          "samples": 100,
+          "p50Ms": 21,
+          "p95Ms": 27.7,
+          "minMs": 15.7,
+          "maxMs": 50.4,
+          "responseBytes": 12971,
+          "databaseCommands": 7,
+          "databaseCommandP50Ms": 13.8,
+          "transactionP50Ms": 0,
+          "transactionP95Ms": 0,
+          "transactionRetries": 0
+        }
+      }
+    },
+    {
+      "products": 100,
+      "locations": 40,
+      "rowsOnCountedPlace": 3,
+      "distribution": "uniform",
+      "verificationReads": {
+        "counts": {
+          "returned": 3,
+          "examinedDocuments": 3,
+          "examinedKeys": 3
+        },
+        "levels": {
+          "returned": 3,
+          "examinedDocuments": 3,
+          "examinedKeys": 3
+        }
+      },
+      "firstInvocation": {
+        "scan": {
+          "type": "request-performance",
+          "operation": "inventory.scan",
+          "status": 200,
+          "durationMs": 24,
+          "phases": {
+            "verify": 23.5,
+            "serialize": 0.3
+          },
+          "databaseCommands": 8,
+          "databaseCommandMs": 15.6,
+          "transactionAttempts": 0,
+          "transactionRetries": 0,
+          "responseBytes": 1091
+        },
+        "save": {
+          "type": "request-performance",
+          "operation": "inventory.count",
+          "status": 200,
+          "durationMs": 38.5,
+          "phases": {
+            "transaction": 37.8,
+            "serialize": 0.1
+          },
+          "databaseCommands": 15,
+          "databaseCommandMs": 26,
+          "transactionAttempts": 1,
+          "transactionRetries": 0,
+          "responseBytes": 23
+        },
+        "reload": {
+          "type": "request-performance",
+          "operation": "inventory.reload",
+          "status": 200,
+          "durationMs": 29.9,
+          "phases": {
+            "inventory_read": 29.2,
+            "serialize": 0.5
+          },
+          "databaseCommands": 7,
+          "databaseCommandMs": 20.2,
+          "transactionAttempts": 0,
+          "transactionRetries": 0,
+          "responseBytes": 33855
+        }
+      },
+      "warm": {
+        "scan": {
+          "samples": 100,
+          "p50Ms": 20.4,
+          "p95Ms": 33.1,
+          "minMs": 15.1,
+          "maxMs": 107.4,
+          "responseBytes": 1191,
+          "databaseCommands": 8,
+          "databaseCommandP50Ms": 14.9,
+          "transactionP50Ms": 0,
+          "transactionP95Ms": 0,
+          "transactionRetries": 0
+        },
+        "save": {
+          "samples": 100,
+          "p50Ms": 39.1,
+          "p95Ms": 66.6,
+          "minMs": 30.9,
+          "maxMs": 95.5,
+          "responseBytes": 23,
+          "databaseCommands": 15,
+          "databaseCommandP50Ms": 26.4,
+          "transactionP50Ms": 38.6,
+          "transactionP95Ms": 65.7,
+          "transactionRetries": 0
+        },
+        "reload": {
+          "samples": 100,
+          "p50Ms": 26.2,
+          "p95Ms": 37,
+          "minMs": 20.5,
+          "maxMs": 80.6,
+          "responseBytes": 33859,
+          "databaseCommands": 7,
+          "databaseCommandP50Ms": 17.9,
+          "transactionP50Ms": 0,
+          "transactionP95Ms": 0,
+          "transactionRetries": 0
+        }
+      }
+    },
+    {
+      "products": 500,
+      "locations": 100,
+      "rowsOnCountedPlace": 5,
+      "distribution": "uniform",
+      "verificationReads": {
+        "counts": {
+          "returned": 5,
+          "examinedDocuments": 5,
+          "examinedKeys": 5
+        },
+        "levels": {
+          "returned": 5,
+          "examinedDocuments": 5,
+          "examinedKeys": 5
+        }
+      },
+      "firstInvocation": {
+        "scan": {
+          "type": "request-performance",
+          "operation": "inventory.scan",
+          "status": 200,
+          "durationMs": 20.5,
+          "phases": {
+            "verify": 20.1,
+            "serialize": 0.2
+          },
+          "databaseCommands": 8,
+          "databaseCommandMs": 14.9,
+          "transactionAttempts": 0,
+          "transactionRetries": 0,
+          "responseBytes": 1643
+        },
+        "save": {
+          "type": "request-performance",
+          "operation": "inventory.count",
+          "status": 200,
+          "durationMs": 38.1,
+          "phases": {
+            "transaction": 37.7,
+            "serialize": 0.1
+          },
+          "databaseCommands": 15,
+          "databaseCommandMs": 26.2,
+          "transactionAttempts": 1,
+          "transactionRetries": 0,
+          "responseBytes": 23
+        },
+        "reload": {
+          "type": "request-performance",
+          "operation": "inventory.reload",
+          "status": 200,
+          "durationMs": 54.8,
+          "phases": {
+            "inventory_read": 53.2,
+            "serialize": 1.4
+          },
+          "databaseCommands": 9,
+          "databaseCommandMs": 33.9,
+          "transactionAttempts": 0,
+          "transactionRetries": 0,
+          "responseBytes": 152839
+        }
+      },
+      "warm": {
+        "scan": {
+          "samples": 100,
+          "p50Ms": 19.2,
+          "p95Ms": 22.9,
+          "minMs": 14.6,
+          "maxMs": 165.8,
+          "responseBytes": 1787,
+          "databaseCommands": 8,
+          "databaseCommandP50Ms": 14,
+          "transactionP50Ms": 0,
+          "transactionP95Ms": 0,
+          "transactionRetries": 0
+        },
+        "save": {
+          "samples": 100,
+          "p50Ms": 36.9,
+          "p95Ms": 46.4,
+          "minMs": 29.9,
+          "maxMs": 100.3,
+          "responseBytes": 23,
+          "databaseCommands": 15,
+          "databaseCommandP50Ms": 25.2,
+          "transactionP50Ms": 36.3,
+          "transactionP95Ms": 45.6,
+          "transactionRetries": 0
+        },
+        "reload": {
+          "samples": 100,
+          "p50Ms": 51.1,
+          "p95Ms": 61.2,
+          "minMs": 44.4,
+          "maxMs": 73.7,
+          "responseBytes": 152843,
+          "databaseCommands": 9,
+          "databaseCommandP50Ms": 31.5,
+          "transactionP50Ms": 0,
+          "transactionP95Ms": 0,
+          "transactionRetries": 0
+        }
+      }
+    },
+    {
+      "products": 2000,
+      "locations": 200,
+      "rowsOnCountedPlace": 10,
+      "distribution": "uniform",
+      "verificationReads": {
+        "counts": {
+          "returned": 10,
+          "examinedDocuments": 10,
+          "examinedKeys": 10
+        },
+        "levels": {
+          "returned": 10,
+          "examinedDocuments": 10,
+          "examinedKeys": 10
+        }
+      },
+      "firstInvocation": {
+        "scan": {
+          "type": "request-performance",
+          "operation": "inventory.scan",
+          "status": 200,
+          "durationMs": 57.9,
+          "phases": {
+            "verify": 57.4,
+            "serialize": 0.3
+          },
+          "databaseCommands": 8,
+          "databaseCommandMs": 51.3,
+          "transactionAttempts": 0,
+          "transactionRetries": 0,
+          "responseBytes": 3023
+        },
+        "save": {
+          "type": "request-performance",
+          "operation": "inventory.count",
+          "status": 200,
+          "durationMs": 52.3,
+          "phases": {
+            "transaction": 51.8,
+            "serialize": 0.1
+          },
+          "databaseCommands": 15,
+          "databaseCommandMs": 37,
+          "transactionAttempts": 1,
+          "transactionRetries": 0,
+          "responseBytes": 23
+        },
+        "reload": {
+          "type": "request-performance",
+          "operation": "inventory.reload",
+          "status": 200,
+          "durationMs": 133.6,
+          "phases": {
+            "inventory_read": 130.4,
+            "serialize": 3
+          },
+          "databaseCommands": 10,
+          "databaseCommandMs": 71.5,
+          "transactionAttempts": 0,
+          "transactionRetries": 0,
+          "responseBytes": 581349
+        }
+      },
+      "warm": {
+        "scan": {
+          "samples": 100,
+          "p50Ms": 19.6,
+          "p95Ms": 28.3,
+          "minMs": 14.7,
+          "maxMs": 86.2,
+          "responseBytes": 3277,
+          "databaseCommands": 8,
+          "databaseCommandP50Ms": 14.3,
+          "transactionP50Ms": 0,
+          "transactionP95Ms": 0,
+          "transactionRetries": 0
+        },
+        "save": {
+          "samples": 100,
+          "p50Ms": 38,
+          "p95Ms": 53.5,
+          "minMs": 32.2,
+          "maxMs": 79.7,
+          "responseBytes": 23,
+          "databaseCommands": 15,
+          "databaseCommandP50Ms": 26.2,
+          "transactionP50Ms": 37.6,
+          "transactionP95Ms": 52.9,
+          "transactionRetries": 0
+        },
+        "reload": {
+          "samples": 100,
+          "p50Ms": 129.9,
+          "p95Ms": 190.3,
+          "minMs": 120,
+          "maxMs": 355.6,
+          "responseBytes": 581353,
+          "databaseCommands": 10,
+          "databaseCommandP50Ms": 62.9,
+          "transactionP50Ms": 0,
+          "transactionP95Ms": 0,
+          "transactionRetries": 0
+        }
+      }
+    },
+    {
+      "products": 2000,
+      "locations": 200,
+      "rowsOnCountedPlace": 500,
+      "distribution": "skewed",
+      "verificationReads": {
+        "counts": {
+          "returned": 500,
+          "examinedDocuments": 500,
+          "examinedKeys": 500
+        },
+        "levels": {
+          "returned": 500,
+          "examinedDocuments": 500,
+          "examinedKeys": 500
+        }
+      },
+      "firstInvocation": {
+        "scan": {
+          "type": "request-performance",
+          "operation": "inventory.scan",
+          "status": 200,
+          "durationMs": 46.7,
+          "phases": {
+            "verify": 45.1,
+            "serialize": 1.4
+          },
+          "databaseCommands": 10,
+          "databaseCommandMs": 34,
+          "transactionAttempts": 0,
+          "transactionRetries": 0,
+          "responseBytes": 137660
+        },
+        "save": {
+          "type": "request-performance",
+          "operation": "inventory.count",
+          "status": 200,
+          "durationMs": 211.5,
+          "phases": {
+            "transaction": 207.4,
+            "serialize": 0.1
+          },
+          "databaseCommands": 18,
+          "databaseCommandMs": 89.8,
+          "transactionAttempts": 1,
+          "transactionRetries": 0,
+          "responseBytes": 23
+        },
+        "reload": {
+          "type": "request-performance",
+          "operation": "inventory.reload",
+          "status": 200,
+          "durationMs": 317.4,
+          "phases": {
+            "inventory_read": 312.4,
+            "serialize": 4.7
+          },
+          "databaseCommands": 11,
+          "databaseCommandMs": 74.1,
+          "transactionAttempts": 0,
+          "transactionRetries": 0,
+          "responseBytes": 592130
+        }
+      },
+      "warm": {
+        "scan": {
+          "samples": 100,
+          "p50Ms": 60.5,
+          "p95Ms": 86.5,
+          "minMs": 51.7,
+          "maxMs": 96.7,
+          "responseBytes": 148694,
+          "databaseCommands": 11,
+          "databaseCommandP50Ms": 42.5,
+          "transactionP50Ms": 0,
+          "transactionP95Ms": 0,
+          "transactionRetries": 0
+        },
+        "save": {
+          "samples": 100,
+          "p50Ms": 242.4,
+          "p95Ms": 365.5,
+          "minMs": 218.6,
+          "maxMs": 468.7,
+          "responseBytes": 23,
+          "databaseCommands": 18,
+          "databaseCommandP50Ms": 131.6,
+          "transactionP50Ms": 241,
+          "transactionP95Ms": 363.4,
+          "transactionRetries": 0
+        },
+        "reload": {
+          "samples": 100,
+          "p50Ms": 268.5,
+          "p95Ms": 372.1,
+          "minMs": 245.4,
+          "maxMs": 412.6,
+          "responseBytes": 592134,
+          "databaseCommands": 11,
+          "databaseCommandP50Ms": 78.7,
+          "transactionP50Ms": 0,
+          "transactionP95Ms": 0,
+          "transactionRetries": 0
+        }
+      }
+    },
+    {
+      "products": 2000,
+      "locations": 200,
+      "rowsOnCountedPlace": 0,
+      "distribution": "skewed-empty",
+      "verificationReads": {
+        "counts": {
+          "returned": 0,
+          "examinedDocuments": 0,
+          "examinedKeys": 0
+        },
+        "levels": {
+          "returned": 0,
+          "examinedDocuments": 0,
+          "examinedKeys": 0
+        }
+      },
+      "firstInvocation": {
+        "scan": {
+          "type": "request-performance",
+          "operation": "inventory.scan",
+          "status": 200,
+          "durationMs": 17.1,
+          "phases": {
+            "verify": 16.6,
+            "serialize": 0.2
+          },
+          "databaseCommands": 7,
+          "databaseCommandMs": 12.3,
+          "transactionAttempts": 0,
+          "transactionRetries": 0,
+          "responseBytes": 271
+        },
+        "save": {
+          "type": "request-performance",
+          "operation": "inventory.count",
+          "status": 200,
+          "durationMs": 33.5,
+          "phases": {
+            "transaction": 33.1,
+            "serialize": 0.1
+          },
+          "databaseCommands": 14,
+          "databaseCommandMs": 23,
+          "transactionAttempts": 1,
+          "transactionRetries": 0,
+          "responseBytes": 23
+        },
+        "reload": {
+          "type": "request-performance",
+          "operation": "inventory.reload",
+          "status": 200,
+          "durationMs": 181.7,
+          "phases": {
+            "inventory_read": 177.2,
+            "serialize": 4.4
+          },
+          "databaseCommands": 10,
+          "databaseCommandMs": 54.4,
+          "transactionAttempts": 0,
+          "transactionRetries": 0,
+          "responseBytes": 581130
+        }
+      },
+      "warm": {
+        "scan": {
+          "samples": 100,
+          "p50Ms": 16.6,
+          "p95Ms": 20.1,
+          "minMs": 12.3,
+          "maxMs": 43.2,
+          "responseBytes": 305,
+          "databaseCommands": 7,
+          "databaseCommandP50Ms": 12.4,
+          "transactionP50Ms": 0,
+          "transactionP95Ms": 0,
+          "transactionRetries": 0
+        },
+        "save": {
+          "samples": 100,
+          "p50Ms": 29.4,
+          "p95Ms": 34.5,
+          "minMs": 24.4,
+          "maxMs": 48.8,
+          "responseBytes": 23,
+          "databaseCommands": 14,
+          "databaseCommandP50Ms": 21.1,
+          "transactionP50Ms": 29,
+          "transactionP95Ms": 34.1,
+          "transactionRetries": 0
+        },
+        "reload": {
+          "samples": 100,
+          "p50Ms": 183.3,
+          "p95Ms": 223.8,
+          "minMs": 170,
+          "maxMs": 288.9,
+          "responseBytes": 581134,
+          "databaseCommands": 10,
+          "databaseCommandP50Ms": 59.1,
+          "transactionP50Ms": 0,
+          "transactionP95Ms": 0,
+          "transactionRetries": 0
+        }
+      }
+    }
+  ]
+}

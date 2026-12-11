@@ -1,14 +1,14 @@
 # Performance & Native App Experience
 
 Uppdaterad 2026-12-11. Etapp 0–1 är godkänd, etapp 2 är genomförd och
-etapp 3A är genomförd och automatiskt slutverifierad. Etapp 3B är godkänd och under implementation. Fysiska mobilprov återstår.
+etapp 3A är genomförd och automatiskt slutverifierad. Etapp 3B är genomförd och automatiskt slutverifierad. Fysiska mobilprov återstår.
 Utgångspunkt: main, 0f57609364c05fa6684cdb993f9466fca1daf490. Arbetskatalogen var ren.
 Större produktfunktioner och redesign är frysta under sprinten.
 
 ## Status och avgränsning
 
 Produktkärnan är transaktionsskyddad och väl testad. Den ursprungliga granskningen nedan avser etapp 0–1.
-Aktuella förändringar och mätresultat för godkända etapp 2 och 3A redovisas
+Aktuella förändringar och mätresultat för godkända etapp 2, 3A och 3B redovisas
 längst ned. Etapp 3B godkändes med kompletteringar 2026-12-11. Etapp 3C, global fokushantering och större PWA-ändringar kräver
 nytt godkännande enligt sprintunderlaget. PDF-utseende, innehåll, beräkningar och historiska underlag
 är skyddade. Ingen produktionsdatabas används av tester eller mätkommandot.
@@ -963,3 +963,136 @@ Den föregående gröna 46+6-körningen och HTTP-serien av be50ad7 arkiveras som
 en mellanversion i performance-3b-http-intermediate.json. Den används inte
 som slutligt efterresultat. Efter härdningen krävs ny full körning och ny
 HTTP-/browsermätning; inga tidigare referenser ersätts.
+
+
+## Etapp 3B – slutresultat och leverans
+
+Slutlig applikationsreferens: 376573b6734021b6776987e31449c189df582fd8. Produktionsbuild: 3OlQUjYQ9D2D7duBl-g0l. Kodfilerna har inte ändrats efter den sammanhängande gröna produktions-E2E-körningen. Följande tabeller använder enbart den slutliga härdade versionen; mellanversionen används inte som efterdata.
+
+### HTTP: serverarbete och normal sparväg
+
+100 varma prover/operation och fixture. Tider är P50/P95 ms. PUT är loopback HTTP inklusive autentisering, rate limit, tjänst, JSON och svarsläsning. Transaktionsomslaget inkluderar commit och eventuella interna omförsök. Kommandon/bytes gäller sista varma provet; inga skrivomförsök förekom i enkla HTTP-serier. Föreflödets kommandon/bytes summerar PUT+GET, efterflödet enbart PUT. Latenskvantiler adderas inte.
+
+| Fixture | PUT före → efter ms | Transaktion före → efter ms | DB-kommandon normalflöde | JSON normalflöde byte | JSON enbart PUT byte |
+| --- | --- | --- | --- | --- | --- |
+| 40/10 | 51,2 / 60,9 → 58,5 / 75,3 | 32,1 / 38,5 → 39,0 / 49,4 | 31 → 23 | 12994 → 1953 | 23 → 1953 |
+| 100/40 | 46,1 / 55,4 → 53,0 / 64,5 | 28,6 / 34,4 → 34,6 / 44,1 | 31 → 23 | 33882 → 2767 | 23 → 2767 |
+| 500/100 | 48,3 / 74,1 → 49,9 / 62,1 | 30,5 / 44,7 → 33,9 / 44,5 | 33 → 23 | 152866 → 5584 | 23 → 5584 |
+| 2000/200 | 55,4 / 97,7 → 56,5 / 77,9 | 36,2 / 55,8 → 39,7 / 54,9 | 34 → 24 | 581376 → 10774 | 23 → 10774 |
+| 2000/200, 500 rader | 261,3 / 450,3 → 272,7 / 389,7 | 240,6 / 429,7 → 251,9 / 354,5 | 38 → 27 | 592157 → 156191 | 23 → 156191 |
+| 2000/200, tom | 49,3 / 72,2 → 49,4 / 57,6 | 30,0 / 42,4 → 32,5 / 37,3 | 33 → 23 | 581157 → 7802 | 23 → 7802 |
+
+Den senaste godkända HTTP-referensen efter 3A behålls även som direkt jämförelse. Den separata före-3B-upprepningen fångar variation före den nya klientmätningen:
+
+| Fixture | Godkänd 3A PUT ms | Ny före-3B PUT ms | Slutlig 3B PUT ms |
+| --- | --- | --- | --- |
+| 40/10 | 56,9 / 71,9 | 51,2 / 60,9 | 58,5 / 75,3 |
+| 100/40 | 51,0 / 58,9 | 46,1 / 55,4 | 53,0 / 64,5 |
+| 500/100 | 50,0 / 54,4 | 48,3 / 74,1 | 49,9 / 62,1 |
+| 2000/200 | 52,7 / 59,7 | 55,4 / 97,7 | 56,5 / 77,9 |
+| 2000/200, 500 rader | 273,3 / 317,3 | 261,3 / 450,3 | 272,7 / 389,7 |
+| 2000/200, tom | 44,1 / 53,4 | 49,3 / 72,2 | 49,4 / 57,6 |
+
+### Bevarad riktad verifiering och full GET som kontroll
+
+Samma 100-provsmetod, P50/P95 ms. Den slutliga klienten förhandlar kompakt scan; den äldre kompatibilitetsvägens fulla svar ingår inte. Skannerns canvas/start/slingkod är oförändrad. Ingen ny fysisk kameramätning eller decoder-loopbenchmark görs i 3B; tidigare skannerreferenser bevaras och produktions-E2E verifierar livscykeln.
+
+| Fixture | HTTP scan före → efter ms | Scan DB före → efter | Scan JSON före → efter byte | Separat GET före → efter ms |
+| --- | --- | --- | --- | --- |
+| 40/10 | 36,6 / 49,8 → 36,4 / 53,6 | 13 → 13 | 1487 → 1487 | 30,6 / 39,5 → 31,1 / 40,3 |
+| 100/40 | 32,8 / 38,8 → 33,4 / 39,5 | 13 → 13 | 1191 → 1191 | 32,3 / 40,1 → 33,4 / 41,1 |
+| 500/100 | 34,3 / 53,1 → 30,9 / 37,5 | 13 → 13 | 1787 → 1787 | 58,8 / 89,8 → 53,5 / 66,5 |
+| 2000/200 | 37,9 / 74,6 → 32,0 / 51,3 | 13 → 13 | 3277 → 3277 | 152,6 / 271,1 → 131,6 / 190,5 |
+| 2000/200, 500 rader | 72,8 / 121,8 → 73,4 / 99,3 | 16 → 16 | 148694 → 148694 | 276,5 / 504,3 → 271,0 / 393,6 |
+| 2000/200, tom | 35,5 / 51,1 → 30,4 / 40,4 | 12 → 12 | 305 → 305 | 219,6 / 329,5 → 176,1 / 207,5 |
+
+### Hela webbläsarflödet
+
+Tio varma Chromium-prov per fixture, syntetisk QR-trigger, mobil viewport och verklig produktionsapp/API/databas. P50/P95 ms. Dessa kvantiler mäts från sammanhängande flöden, inte från summerade serverpercentiler. Paint är den dokumenterade rAF/timer-proxyn.
+
+| Fixture | Tryck/submit → Sparar före → efter | HTTP+JSON i browser före → efter | Serversvar → vy före → efter | Helt submitflöde före → efter |
+| --- | --- | --- | --- | --- |
+| 40/10 | 9,5 / 12,5 → 10,5 / 14,1 | 74,7 / 87,3 → 72,3 / 79,0 | 53,3 / 61,2 → 2,5 / 16,2 | 131,0 / 144,5 → 74,7 / 95,6 |
+| 100/40 | 11,0 / 13,9 → 10,8 / 13,0 | 59,8 / 73,5 → 67,7 / 116,8 | 55,9 / 63,9 → 2,9 / 29,0 | 115,7 / 132,4 → 70,1 / 146,0 |
+| 500/100 | 10,1 / 13,1 → 11,3 / 13,8 | 65,5 / 88,5 → 67,6 / 100,7 | 102,0 / 120,6 → 3,6 / 33,6 | 167,4 / 188,3 → 71,6 / 106,8 |
+| 2000/200 | 8,4 / 16,1 → 10,7 / 16,5 | 69,8 / 76,0 → 92,2 / 147,6 | 209,7 / 259,1 → 64,3 / 163,2 | 285,0 / 327,8 → 161,7 / 311,4 |
+| 2000/200, 500 rader | 67,1 / 94,8 → 67,0 / 76,8 | 371,9 / 538,1 → 349,2 / 389,0 | 346,0 / 468,1 → 67,1 / 79,8 | 708,8 / 967,7 → 415,2 / 456,4 |
+| 2000/200, tom | 12,3 / 17,0 → 10,0 / 13,0 | 56,9 / 69,3 → 69,7 / 79,3 | 283,1 / 364,0 → 53,6 / 71,2 | 343,8 / 431,6 → 123,6 / 147,5 |
+
+Automationens klickmått redovisas också separat. De inkluderar Playwright-omkostnad och kan inte översättas till fysisk touchlatens:
+
+| Fixture | Klick → kan fortsätta före → efter ms | Klick → två frame-proxy före → efter ms | Tidigare GET i browser ms | Full GET per normal sparning |
+| --- | --- | --- | --- | --- |
+| 40/10 | 295,5 / 308,9 → 162,5 / 178,3 | 304,7 / 323,1 → 186,8 / 189,7 | 40,4 / 47,9 → ej körd | 1 → 0 |
+| 100/40 | 182,0 / 311,2 → 172,9 / 331,2 | 208,3 / 322,8 → 190,1 / 341,7 | 36,5 / 43,3 → ej körd | 1 → 0 |
+| 500/100 | 282,1 / 287,8 → 172,7 / 210,6 | 301,4 / 314,5 → 189,5 / 238,0 | 64,8 / 70,7 → ej körd | 1 → 0 |
+| 2000/200 | 345,0 / 422,2 → 230,2 / 523,2 | 373,7 / 435,2 → 254,3 / 545,6 | 144,5 / 176,1 → ej körd | 1 → 0 |
+| 2000/200, 500 rader | 1082,4 / 1156,0 → 521,1 / 550,4 | 1090,5 / 1168,1 → 546,4 / 573,0 | 289,8 / 375,7 → ej körd | 1 → 0 |
+| 2000/200, tom | 401,5 / 501,4 → 184,6 / 215,1 | 430,1 / 524,2 → 208,8 / 239,6 | 193,0 / 294,9 → ej körd | 1 → 0 |
+
+Efter 3B initieras ingen normal full bakgrundssynk. Legacy-kompatibilitet använder en separat icke blockerande GET med Synkroniserar/synkfel och läsbaserad återförsöksknapp; detta funktionstestas med en hållen nätbarriär, men blandas inte med normalflödets latens. Okänd legacy-mutation förblir okänd även efter matchande full GET.
+
+### Lokala tjänster, isolerad skrivkostnad
+
+Kontrollserien med moderna beroenden direkt före v1-tjänsteserien jämför samma sex fixtures och 100 varma omräkningar. Här ingår ingen HTTP/auth/rate limit/browser. Denna jämförelse ska hållas isär från HTTP-tabellerna.
+
+| Fixture | Spara legacy → v1 ms | Transaktion legacy → v1 ms | Spara DB-kommandon | JSON spara byte |
+| --- | --- | --- | --- | --- |
+| 40/10 | 29,5 / 39,7 → 36,2 / 47,6 | 29,0 / 38,8 → 35,8 / 47,0 | 15 → 18 | 23 → 1953 |
+| 100/40 | 26,8 / 30,6 → 33,2 / 36,3 | 26,4 / 30,3 → 32,6 / 35,6 | 15 → 18 | 23 → 2767 |
+| 500/100 | 26,6 / 29,5 → 34,2 / 40,8 | 26,3 / 29,1 → 33,6 / 40,2 | 15 → 18 | 23 → 5584 |
+| 2000/200 | 28,0 / 46,8 → 36,7 / 42,2 | 27,7 / 46,4 → 36,0 / 41,4 | 15 → 19 | 23 → 10774 |
+| 2000/200, 500 rader | 192,9 / 264,1 → 214,6 / 311,7 | 192,0 / 262,9 → 212,2 / 309,6 | 18 → 22 | 23 → 156191 |
+| 2000/200, tom | 22,8 / 32,2 → 29,9 / 40,3 | 22,6 / 31,9 → 29,5 / 39,7 | 14 → 18 | 23 → 7802 |
+
+### Regressioner, begränsningar och bedömning
+
+Ingen funktionell regression hittas i den slutliga sviten. Normalflödet kräver verifierat noll fulla GET och P50 för hela submitflödet förbättras i samtliga sex browser-fixtures. Det betyder inte att varje mått förbättras:
+
+- Själva skrivningen är dyrare i den kontrollerade tjänsteserien: exempel 2000/200 går 28,0 / 46,8 till 36,7 / 42,2 ms, med 15 till 19 kommandon. PUT-svaret växer från 23 byte till en platssnapshot. Den borttagna GET-operationen ger nettovinsten.
+- Jämfört med godkänd 3A-HTTP ökar 2000/200 PUT-P95 från 59,7 till 77,9 ms. Riktad scan-P95 ökar 42,0 till 51,3 ms, trots identiska kommandon/bytes och oförändrad platsprojektion. Tidigare kontroller visar stor systemvariation; dessa ökningar får inte beskrivas som förbättringar.
+- Browser 100/40 får högre workflow-P95: 132,4 till 146,0 ms. 2000/200 får högre automatiserad fortsättnings-P95: 422,2 till 523,2 ms, och paint-P95 435,2 till 545,6 ms. Dess workflow-P50 förbättras 285,0 till 161,7 ms, medan P95 bara går 327,8 till 311,4 ms. Tio prover räcker inte för kausal förklaring av dessa svansar. Ingen extra väntetid eller timeout införs för att dölja dem.
+- Den stora platsens feedback tar fortfarande 67,0 / 76,8 ms. Rendering/formulärarbete och delade skrivlås kvarstår; ingen global fokus-/PWA- eller större transaktionstuning läggs till här.
+- Tvåaktörsprovets fler transaktionsomförsök redovisas ovan. Korrekthet och befintliga lås prioriteras framför mindre skrivvinster.
+
+Bekräfta P95 och spikar med fler browserprov, profiler och stabil staginglast samt fysisk iPhone/Android innan produktionsgodkännande. Servicetider, loopback HTTP, syntetisk browser och verklig mobil får inte blandas. En tidig referensriggkörning avbröts med HTTP500 utan reproducerad orsak; den serien används inte. Cookie-/fixturkod- och indexuppsättning rättades i riggen. Slutliga kompletta mätserier uppfyller sina ursprungliga 200-status-, provantal-, byte- och kommandokrav.
+
+### Slutkontroller
+
+| Kontroll | Utfall |
+| --- | --- |
+| Node och skyddade beroenden | Node 22.20.0; Mongoose 9.13.4 / driver 7.9.1; engines/CI och rotens låsfil oförändrade |
+| Typecheck och full lint | Godkända efter kontraktshärdningen, inklusive mätverktyg |
+| Hela integrationerna | 136/136 godkända i en körning efter sista kodändringen; tidigare baslinje 126 |
+| Audit | 0 sårbarheter; applikationsberoenden oförändrade |
+| Produktionsbuild och full E2E | 48 godkända, 0 underkända, 6 avsiktligt hoppade; 54 fall, 2 workers, en sammanhängande körning på 5,3 min efter sista appändringen |
+| HTTP före/efter | 6 fixtures × 100 varma prov/operation; samma grunddata, separat första invocation |
+| Syntetisk browser före/efter | 6 fixtures × 10 varma sammanhängande flöden; normal full GET 1 → 0 |
+| Samtidighet | 2 stora dataset × 2 kontrakt × 100 varma par; 200 aktörsprov/variant |
+| Skyddade filer och referenser | Fullreader, signaturserver, rapportkod, qr-scanner-slinga, SW, beroenden, Playwright-konfiguration och godkända före-/3A-JSON är oförändrade mot 7802985 |
+| Fysisk mobil, installerad äldre PWA, verklig HTTP/mobilnät | Väntande enligt mobile-verification.md; ingen produktionsåtgärd utförd |
+
+De sex E2E-hoppen är samma fyra mobilfall i desktopprojektet och två opt-in-benchmarkfall som tidigare. Samtliga befintliga timeoutgränser är bevarade. Förväntad tidigare reload-timing efter normal sparning ersätts med starkare uttryckligt krav på noll fulla GET; serverbarriärer, UI-, layout-, skanner-, PDF- och signeringsassertions är kvar. Inga appkodändringar görs efter denna gröna fullkörning.
+
+### Berörda filer och commits
+
+- Backend/kontrakt: sessions.ts, count-operations.ts, count-contract.ts, place-projection.ts, workspace-state.ts under src/features/inventory; src/models/inventory-count-operation.ts; count- och scan-routes; scanner/service.ts; scripts/create-indexes.ts.
+- Klient: count-place.tsx, inventory-workspace.tsx, scanner/inventory-scanner.tsx; lib/client-api.ts och client-performance.ts. count-place-state.ts och den skyddade session-queries.ts är genomgångna men oförändrade.
+- Tester/rigg: tests/counting.test.ts, tests/e2e/inventory-save.spec.ts och performance-flow.spec.ts; scripts/e2e-app.ts.
+- Mätverktyg: scripts/performance-baseline.ts, performance-browser.ts, performance-concurrent.ts och den strikt avgränsade performance-legacy.cjs.
+- Dokumentation: denna fil, architecture.md, operations.md, mobile-verification.md; separata performance-3b-JSON för före/efter, mellanversion, tjänster, index-/beroendekontroller och samtidighet.
+- Kodcommits: 73801f1 (server/kvitto), f6c6e29 (klient/ingen blockerande GET), be50ad7 (synkstatus) och 376573b (integritetsgaranti över serverversioner). Mätresultat och slutrapport sparas i separat lokal commit. Ingen push utförs.
+
+### Reproduktion och nästa etapp
+
+Använd Node 22 först på PATH och npm-cli.js direkt enligt Windows-anvisningen ovan. Normal slutkontroll: typecheck, lint, test, audit och E2E_PRODUCTION=1 med båda prestandaflaggorna 1; test:e2e -- --workers=2. Produktionsriggen bygger .next-e2e och skapar samtliga index enbart i egen tillfällig MongoDB.
+
+HTTP/browsereftermätning: PERFORMANCE_HTTP=1, PERFORMANCE_DIST_DIR=.next-e2e, PERFORMANCE_EXTRA_FIXTURES=1, PERFORMANCE_SAMPLES=100, PERFORMANCE_BROWSER=1, PERFORMANCE_BROWSER_SAMPLES=10, PERFORMANCE_COMPACT_COUNT=1, PERFORMANCE_SOURCE_REF=aktuell kodcommit; kör node --conditions=react-server --import tsx scripts/performance-baseline.ts. Före-3B körs den bevarade 7802985-builden med COMPACT_COUNT=0 och dess sourceRef. Bevara resultat som separat UTF-8-JSON utan npm-banner.
+
+Tjänster: HTTP=0, EXTRA_FIXTURES=1, SAMPLES=100, COMPACT_COUNT=0 eller 1. Samtidighet: node --conditions=react-server --import tsx scripts/performance-concurrent.ts med SAMPLES=100. Indexdiagnostik: PERFORMANCE_COUNT_INDEX=off används bara av verktygets nya tillfälliga databas; applikationsindex ska inte tas bort.
+
+Beroendediagnostik: installera exakt mongoose@9.12.2 och mongodb@7.8.0 med npm --prefix test-results/performance-runtime --no-save --ignore-scripts --no-audit --no-fund. Kör endast den syntetiska tjänstebenchmarken med --require ./scripts/performance-legacy.cjs, HTTP=0 och COMPACT_COUNT=0. Preload vägrar annan entrypoint, HTTP och andra versioner; rotens paket ändras inte. test-results/performance-server.log är en ignorerad lokal diagnostikfil med enbart syntetisk kördata och ska inte publiceras som prestandaresultat.
+
+Kvarvarande risker är P95-spikar, manuell mobil-/PWA-/nätverifiering, minnesbaserade utkast, äldre servers okända mutationsutfall och växande kvittolagring utan automatisk gallring. Ett unikt operationsindex och bevarade huvuden genom proxy är releasekrav. Gallring kräver en separat bevis-/retentionsdesign; inga aktiva spärrar får försvinna. Ingen beständig offlinekö, generell fokushantering eller ny produktfunktion införs.
+
+Rekommendation: genomför de väntande fysiska mobil- och stagingkontrollerna först. Därefter prioriteras etapp 4 (Native Touch Experience) framför en bred 3C-refaktor, eftersom full GET nu bara återstår vid inträde, granskning/avslut och uttrycklig kompatibilitetssynk. Behåll 3C som avgränsat alternativ om staging visar att dessa fulla läsningar faktiskt stör arbetsflödet vid stor skala. Varken 3C, global fokushantering eller etapp 4 påbörjas utan nytt godkännande.

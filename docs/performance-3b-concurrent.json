@@ -1,0 +1,151 @@
+{
+  "date": "2026-12-11T13:11:15.924Z",
+  "node": "v22.20.0",
+  "mongoose": "9.13.4",
+  "mongodb": "7.0.24",
+  "method": "in-process services + JSON; two actors concurrently recount distinct places in the same warehouse, existing shared locks; legacy then v1 on the same fixtures, one first invocation excluded per mode; no HTTP/browser/camera",
+  "datasets": [
+    {
+      "products": 2000,
+      "locations": 200,
+      "distribution": "uniform",
+      "rowsOnSelectedPlaces": [
+        10,
+        10
+      ],
+      "modes": [
+        {
+          "contract": "legacy plus blocking full GET",
+          "warmBatches": 100,
+          "actorSamples": 200,
+          "batchMs": {
+            "p50": 257.3,
+            "p95": 293.3
+          },
+          "workflowMs": {
+            "p50": 215,
+            "p95": 286.1
+          },
+          "putMs": {
+            "p50": 43.7,
+            "p95": 166.1
+          },
+          "transactionMs": {
+            "p50": 42.7,
+            "p95": 165.5
+          },
+          "databaseCommandsPerBatch": {
+            "p50": 59,
+            "p95": 59
+          },
+          "responseBytesPerBatch": {
+            "p50": 1163220,
+            "p95": 1163220
+          },
+          "transactionRetries": 254
+        },
+        {
+          "contract": "place-v1",
+          "warmBatches": 100,
+          "actorSamples": 200,
+          "batchMs": {
+            "p50": 87.8,
+            "p95": 102.3
+          },
+          "workflowMs": {
+            "p50": 45.7,
+            "p95": 100.1
+          },
+          "putMs": {
+            "p50": 45.7,
+            "p95": 100.1
+          },
+          "transactionMs": {
+            "p50": 44.1,
+            "p95": 99.2
+          },
+          "databaseCommandsPerBatch": {
+            "p50": 50,
+            "p95": 50
+          },
+          "responseBytesPerBatch": {
+            "p50": 21550,
+            "p95": 21550
+          },
+          "transactionRetries": 291
+        }
+      ]
+    },
+    {
+      "products": 2000,
+      "locations": 200,
+      "distribution": "skewed",
+      "rowsOnSelectedPlaces": [
+        500,
+        8
+      ],
+      "modes": [
+        {
+          "contract": "legacy plus blocking full GET",
+          "warmBatches": 100,
+          "actorSamples": 200,
+          "batchMs": {
+            "p50": 638.7,
+            "p95": 698.9
+          },
+          "workflowMs": {
+            "p50": 493.9,
+            "p95": 688.8
+          },
+          "putMs": {
+            "p50": 238.5,
+            "p95": 455.6
+          },
+          "transactionMs": {
+            "p50": 238.1,
+            "p95": 454.1
+          },
+          "databaseCommandsPerBatch": {
+            "p50": 73,
+            "p95": 76
+          },
+          "responseBytesPerBatch": {
+            "p50": 1184694,
+            "p95": 1184694
+          },
+          "transactionRetries": 520
+        },
+        {
+          "contract": "place-v1",
+          "warmBatches": 100,
+          "actorSamples": 200,
+          "batchMs": {
+            "p50": 285.8,
+            "p95": 363.2
+          },
+          "workflowMs": {
+            "p50": 256,
+            "p95": 349.9
+          },
+          "putMs": {
+            "p50": 256,
+            "p95": 349.9
+          },
+          "transactionMs": {
+            "p50": 252.8,
+            "p95": 349
+          },
+          "databaseCommandsPerBatch": {
+            "p50": 65,
+            "p95": 69
+          },
+          "responseBytesPerBatch": {
+            "p50": 166375,
+            "p95": 166375
+          },
+          "transactionRetries": 564
+        }
+      ]
+    }
+  ]
+}

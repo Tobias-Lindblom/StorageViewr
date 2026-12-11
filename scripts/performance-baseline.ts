@@ -1,9 +1,12 @@
+import { COUNT_CONTRACT, COUNT_RESPONSE_HEADER, COUNT_OPERATION_HEADER } from "../src/features/inventory/count-contract";
+import { InventoryCountOperation } from "../src/models/inventory-count-operation";
 /** Always creates its own temporary replica set. Never reads .env or accepts a database URI. */
+import { measureSaveWorkflow } from "./performance-browser";
 import assert from "node:assert/strict";
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, mkdirSync, appendFileSync, writeFileSync } from "node:fs";
 import { once } from "node:events";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { Types } from "mongoose";
 import { Organization } from "../src/models/organization";
@@ -28,7 +31,7 @@ import { startInventory, saveLocationCount } from "../src/features/inventory/ses
 import { getInventory, type InventoryDetail, type InventoryPlace } from "../src/features/inventory/session-queries";
 import { resolveInventoryLocation } from "../src/features/scanner/service";
 
-type Sample = { serverDurationMs?: number; operation: string; durationMs: number; responseBytes: number; databaseCommands: number; databaseCommandMs: number; transactionAttempts: number; transactionRetries: number };
+type Sample = { phases?: { transaction?: number }; serverDurationMs?: number; operation: string; durationMs: number; responseBytes: number; databaseCommands: number; databaseCommandMs: number; transactionAttempts: number; transactionRetries: number };
 const http = process.env.PERFORMANCE_HTTP === "1";
 const extraFixtures = process.env.PERFORMANCE_EXTRA_FIXTURES === "1";
 const origin = "http://127.0.0.1:3110";
@@ -50,15 +53,21 @@ function summary(rows: Sample[]) {
     minMs: sorted[0], maxMs: sorted.at(-1), responseBytes: rows.at(-1)!.responseBytes,
     databaseCommands: rows.at(-1)!.databaseCommands,
     databaseCommandP50Ms: rows.map(row => row.databaseCommandMs).sort((a,b)=>a-b)[Math.ceil(rows.length*.5)-1],
+    transactionP50Ms: rows.map(row => row.phases?.transaction ?? 0).sort((a,b)=>a-b)[Math.ceil(rows.length*.5)-1],
+    transactionP95Ms: rows.map(row => row.phases?.transaction ?? 0).sort((a,b)=>a-b)[Math.ceil(rows.length*.95)-1],
     transactionRetries: rows.reduce((sum,row) => sum + row.transactionRetries, 0),
     ...(http ? { serverP50Ms: rows.map(row=>row.serverDurationMs!).sort((a,b)=>a-b)[Math.ceil(rows.length*.5)-1], serverP95Ms: rows.map(row=>row.serverDurationMs!).sort((a,b)=>a-b)[Math.ceil(rows.length*.95)-1] } : {}),
   };
 }
 
 async function startHttpServer(uri: string) {
-  assert.ok(existsSync(".next/BUILD_ID"), "Build the reference with npm run build before HTTP measurement");
+  const distDir = process.env.PERFORMANCE_DIST_DIR ?? ".next";
+  assert.ok(distDir === ".next" || distDir === ".next-e2e", "Use an owned local production build");
+  assert.ok(existsSync(distDir+"/BUILD_ID"), "Build the reference before HTTP measurement");
+  mkdirSync("test-results",{recursive:true});
+  writeFileSync("test-results/performance-server.log","");
   server = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", "3110"], {
-    stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, APP_URL: origin, NEXT_DIST_DIR: ".next",
+    stdio: ["ignore", "pipe", "pipe"], env: { ...process.env, APP_URL: origin, NEXT_DIST_DIR: distDir, VERCEL_ENV: "preview",
       MONGODB_URI: uri, MONGODB_DB: "storageviewr_performance_baseline", PERFORMANCE_LOGGING: "1",
       SENTRY_DSN: "", NEXT_PUBLIC_SENTRY_DSN: "", SENTRY_AUTH_TOKEN: "" },
   });
@@ -71,29 +80,31 @@ async function startHttpServer(uri: string) {
       buffer += String(chunk);
       while (buffer.includes("\n")) {
         const index = buffer.indexOf("\n"), line = buffer.slice(0,index); buffer = buffer.slice(index+1);
+        if (!line.includes("request-performance")) appendFileSync("test-results/performance-server.log",line+"\n");
         if (line.includes("Ready in")) { clearTimeout(timeout); resolve(); }
         try { const row = JSON.parse(line); if (row.type === "request-performance") serverSamples.push(row); } catch {}
       }
     });
     // Do not export arbitrary server logs, URLs, session identifiers or response bodies.
-    server!.stderr!.on("data", () => {});
+    server!.stderr!.on("data", chunk => appendFileSync("test-results/performance-server.log",chunk));
   });
 }
 async function operation(name: "inventory.scan" | "inventory.count" | "inventory.reload", route: string, method: string,
-  work: () => Promise<unknown>, cookie: string, body?: unknown) {
+  work: (operationId?: string) => Promise<unknown>, cookie: string, body?: unknown) {
+  const operationId = name === "inventory.count" && process.env.PERFORMANCE_COMPACT_COUNT === "1" ? randomUUID() : undefined;
   if (!http) {
-    const response = await api(new Request("http://localhost/service-baseline"), work, 200, name);
+    const response = await api(new Request("http://localhost/service-baseline"), () => work(operationId), 200, name);
     assert.equal(response.status, 200);
     return { data: (await response.json()).data, sample: last! };
   }
   const before = serverSamples.length;
   const start = performance.now();
-  const response = await fetch(origin+route, { method, headers: { Origin: origin, Cookie: cookie, "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body) });
+  const response = await fetch(origin+route, { method, headers: { Origin: origin, Cookie: cookie, "Content-Type": "application/json", [COUNT_RESPONSE_HEADER]: COUNT_CONTRACT, ...(operationId ? { [COUNT_OPERATION_HEADER]: operationId } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(operationId ? {...(body as object),operationId} : body) });
   const text = await response.text();
   const result = JSON.parse(text);
   const durationMs = Math.round((performance.now()-start)*10)/10;
-  assert.equal(response.status,200, "Benchmark HTTP request failed with status "+response.status);
+  assert.equal(response.status,200, "Benchmark HTTP request failed: "+name+" status "+response.status+" code "+result.error?.code+" (local diagnostic: test-results/performance-server.log)");
   for (let wait = 0; serverSamples.length <= before && wait < 100; wait++) await new Promise(resolve=>setTimeout(resolve,10));
   const measured = serverSamples[before];
   assert.ok(measured && measured.operation === name && measured.databaseCommands > 0, "Missing server command timing");
@@ -106,9 +117,10 @@ async function main() {
   process.env.MONGODB_URI = replica.getUri(); process.env.MONGODB_DB = "storageviewr_performance_baseline";
   const db = await connectDb();
   try {
-    for (const model of [Product, Warehouse, Location, User, InventoryLevel, InventorySession, InventorySessionLocation, InventoryCount, InventoryDiscrepancy, Organization, Membership, Session, RateLimit]) {
+    for (const model of [Product, Warehouse, Location, User, InventoryLevel, InventorySession, InventorySessionLocation, InventoryCount, InventoryCountOperation, InventoryDiscrepancy, Organization, Membership, Session, RateLimit]) {
       await model.createCollection(); await model.createIndexes();
     }
+    if (process.env.PERFORMANCE_COUNT_INDEX === "off") await InventoryCount.collection.dropIndex("organizationId_1_inventorySessionId_1_locationId_1");
     if (http) await startHttpServer(replica.getUri());
     const datasets = [];
     const fixtures = [
@@ -153,7 +165,7 @@ async function main() {
         const count = { expectedRevision: place.revision, confirmReplace: true, confirmComplete: true,
           rows: place.rows.map(row=>({ productId: row.productId, expectedVersion: row.currentVersion, countedQuantity: row.currentQuantity })) };
         const saved = await operation("inventory.count", "/api/inventory/sessions/"+inventory.id+"/count/"+place.id, "PUT",
-          () => saveLocationCount(context,inventory.id,place.id,count),cookie,count);
+          operationId => saveLocationCount(context,inventory.id,place.id,count,operationId),cookie,count);
         const save = saved.sample;
         const reloaded = await operation("inventory.reload", "/api/inventory/sessions/"+inventory.id,"GET",()=>getInventory(context,inventory.id),cookie);
         const reload = reloaded.sample;
@@ -167,11 +179,19 @@ async function main() {
       const levelPlan = await InventoryLevel.find({ organizationId: context.organizationId, warehouseId: warehouse._id, locationId: locations[target]._id }).lean<ExecutionPlan>().explain("executionStats");
       const readStats = (plan: typeof countPlan) => ({ returned: plan.executionStats.nReturned,
         examinedDocuments: plan.executionStats.totalDocsExamined, examinedKeys: plan.executionStats.totalKeysExamined });
-      datasets.push({ products: productCount, locations: locationCount, rowsOnCountedPlace: distribution === "uniform" ? Math.ceil(productCount/locationCount) : target === 0 ? 500 : 0,
+      let browserWorkflow;
+      if (http && process.env.PERFORMANCE_BROWSER === "1") {
+        // Separate actor/rate-limit bucket; all records remain synthetic.
+        const actor = await User.create({ name: "Browser fixture", email: String(new Types.ObjectId())+"@example.test", passwordHash: "synthetic-not-for-login" });
+        await Membership.create({ organizationId: context.organizationId, userId: actor._id, role: "admin" });
+        const auth = await createSession(actor._id,context.organizationId);
+        browserWorkflow = await measureSaveWorkflow(origin,auth.token,inventory.id,locations[target].code,Number(process.env.PERFORMANCE_BROWSER_SAMPLES ?? 10),"/location/"+locations[target].qrToken,String(locations[target]._id));
+      }
+      datasets.push({ ...(browserWorkflow ? { browserWorkflow } : {}), products: productCount, locations: locationCount, rowsOnCountedPlace: distribution === "uniform" ? Math.ceil(productCount/locationCount) : target === 0 ? 500 : 0,
         ...(extraFixtures ? { distribution } : {}), verificationReads: { counts: readStats(countPlan), levels: readStats(levelPlan) }, firstInvocation: first,
         warm: Object.fromEntries(Object.entries(warm).map(([key,rows])=>[key,summary(rows)])) });
     }
-    log(JSON.stringify({ date: new Date().toISOString(), node: process.version, mongodb: (await db.connection.db!.admin().serverInfo()).version,
+    log(JSON.stringify({ date: new Date().toISOString(), sourceRef: process.env.PERFORMANCE_SOURCE_REF ?? null, ...(http ? { productionBuildId: readFileSync((process.env.PERFORMANCE_DIST_DIR ?? ".next")+"/BUILD_ID","utf8").trim() } : {}), node: process.version, mongoose: db.version, countContract: process.env.PERFORMANCE_COMPACT_COUNT === "1" ? COUNT_CONTRACT : "legacy", countIndex: process.env.PERFORMANCE_COUNT_INDEX === "off" ? "off (isolated diagnostic database only)" : "on", mongodb: (await db.connection.db!.admin().serverInfo()).version,
       method: http ? "production HTTP + auth + rate-limit + services + JSON parsing, indexed temporary replica set, loopback; excludes physical camera" : "in-process services + JSON serialization, indexed temporary replica set, local loopback; excludes HTTP/auth/rate-limit/browser/camera", datasets },null,2));
   } finally { if (server && server.exitCode === null) { server.kill(); await once(server,"exit"); } await db.disconnect(); await replica.stop(); }
 }
