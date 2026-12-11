@@ -13,7 +13,7 @@ import type { InventoryPlace } from "./session-queries";
 import { newCountOperationId, parseCountResponse, COUNT_CONTRACT, COUNT_OPERATION_HEADER, COUNT_RESPONSE_HEADER, type CountResponse, type CountSaved, type CountRecovery } from "./count-contract";
 import { initialWorkspace, applyFullRead, applyCountSaved, type WorkspaceState } from "./workspace-state";
 class SupersededInventoryRead extends Error {}
-type SaveOperation = { id: string; state: "saving" | "checking" | "unknown" | "failed" | "conflict"; error?: string; generation: number; readSequence: number };
+type SaveOperation = { id: string; state: "saving" | "checking" | "unknown" | "failed" | "conflict"; error?: string; generation: number; readSequence: number; legacy?: boolean };
 
 import { InventorySignature } from "./inventory-signature";
 import { BaselineSummary } from "./baseline-summary";
@@ -150,6 +150,11 @@ export function InventoryWorkspace({
     const operation = operationRef.current.get(locationId);
     if (!operation || operation.state !== "unknown") return;
     updateOperation(locationId,{ ...operation,state: "checking" });
+    if (operation.legacy) {
+      try { await reload(); } catch { /* A read cannot prove this legacy mutation. */ }
+      updateOperation(locationId,{ ...operation,state: "unknown",error: "Den äldre serverns sparresultat är okänt. Senare antal eller revisioner bevisar inte den egna sparningen. Räkningen skickas inte på nytt." });
+      return;
+    }
     try {
       const recovery = await clientApi<CountRecovery>("/api/inventory/sessions/"+data.id+"/count/"+locationId,"POST",undefined,"inventory.recover-request",{
         headers: { [COUNT_RESPONSE_HEADER]: COUNT_CONTRACT, [COUNT_OPERATION_HEADER]: operation.id },
@@ -171,9 +176,18 @@ export function InventoryWorkspace({
     updateOperation(locationId,operation);
     const workflow = startClientTiming("inventory.save-workflow");
     try {
-      const result = await clientApi<CountResponse>("/api/inventory/sessions/"+data.id+"/count/"+locationId,"PUT",input,"inventory.save-request",{
-        headers: { [COUNT_RESPONSE_HEADER]: COUNT_CONTRACT, [COUNT_OPERATION_HEADER]: operation.id },
-      });
+      let result: CountResponse;
+      try {
+        result = await clientApi<CountResponse>("/api/inventory/sessions/"+data.id+"/count/"+locationId,"PUT",{...(input as object),operationId:operation.id},"inventory.save-request",{
+          headers: { [COUNT_RESPONSE_HEADER]: COUNT_CONTRACT, [COUNT_OPERATION_HEADER]: operation.id },
+        });
+      } catch (error) {
+        if (!(isApiError(error) && error.status === 400 && error.code === "VALIDATION_ERROR")) throw error;
+        // Known pre-mutation schema rejection, never an unknown-outcome retry.
+        operation.legacy = true;
+        updateOperation(locationId,{...operation});
+        result = await clientApi<CountResponse>("/api/inventory/sessions/"+data.id+"/count/"+locationId,"PUT",input,"inventory.save-request");
+      }
       const afterSave = startClientTiming("inventory.after-save");
       acceptSaved(locationId,operation,parseCountResponse(result,data.id,locationId,operation.id));
       afterClientPaint(afterSave);

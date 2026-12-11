@@ -1,5 +1,5 @@
 import type { InventoryPlace } from "./session-queries";
-/** Negotiated through headers, keeping the strict legacy request body unchanged. */
+/** Negotiated through headers and a strict body discriminator; the legacy body stays unchanged. */
 export const COUNT_CONTRACT = "place-v1";
 export const COUNT_RESPONSE_HEADER = "X-Inventory-Response";
 export const COUNT_OPERATION_HEADER = "X-Inventory-Operation";

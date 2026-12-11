@@ -630,7 +630,7 @@ Godkännandets komplettering 2026-12-11 styr denna etapp. Omedelbar referens
 av hela sparflödet före 3B finns separat, utan att ersätta referenserna.
 
 Servern har ett opt-in-kontrakt via X-Inventory-Response: place-v1 och
-X-Inventory-Operation: UUID. Den strikta räkningskroppen är oförändrad.
+X-Inventory-Operation: UUID. Legacy-kroppen är oförändrad. V1 lägger även operationId i kroppen som strikt diskriminator.
 Legacy PUT ger fortfarande {saved:true}. Nya PUT ger aktuell plats från
 samma rena projektion som verifieringen, inventeringsrevision, platsrevisioner
 som kompakta tupler och counted/total. Inga andra platsers produktrader läses.
@@ -726,7 +726,7 @@ Alla svar ligger fortsatt i det befintliga data-kuvertet och har no-store.
 | GET sessions/:id | Full InventoryDetail | Oförändrad; obligatorisk före granskning och avslut, samt uttrycklig synk/legacy-fallback |
 | POST sessions/:id/complete och rapporter | Befintlig revision/signatur/snapshots | Oförändrade serverkontrakt |
 
-Oförändrad räkningskropp:
+Oförändrad legacy-kropp (v1 lägger dessutom till operationId:UUID):
 
     {expectedRevision, confirmReplace, confirmComplete:true,
      rows:[{productId, expectedVersion, countedQuantity}]}
@@ -814,3 +814,152 @@ Ingen timeout har höjts. En sammanhängande full slutkörning återstår;
 riktade framgångar räknas inte som slutgodkännande.
 
 Kompatibilitetsvägens separata GET visar nu uttryckligen Synkroniserar, utan att hålla räkningspanelen öppen. En ersatt äldre läsning ger inte ett falskt synkfel. Det nya nätbarriärtestet verifierar statusen innan ett avsiktligt synkfel släpps fram.
+
+
+## Etapp 3B – mätmetod, kontroller och samtidighet
+
+De godkända referenserna efter 3A (performance-http-after.json och
+performance-native-after.json) ligger kvar oförändrade, liksom sprintens
+ursprungliga baslinjer. En separat före-3B-körning i
+[performance-3b-http-before.json](performance-3b-http-before.json) använder
+den bevarade produktionsbuilden av 7802985. Referensens commit och BUILD_ID
+är angivna i resultatfilen. Eftermätningen använder den produktionsbuild
+som verifieras av den sista fulla E2E-körningen. Båda kör Node 22.20.0,
+MongoDB 7.0.24, Mongoose 9.13.4 och drivrutin 7.9.1.
+
+Metod: samma sex fixtures, 100 varma serverprov per operation efter en
+utesluten första invocation. De varma proven är uttryckligen omräkningar
+av samma valda plats, precis som den tidigare baslinjen; första räkningen
+redovisas separat som firstInvocation (n=1, ingen P50/P95).
+Hel GET mäts fortfarande som en separat kontrolloperation efter PUT i
+serverriggen, även efter 3B; den ingår inte i den nya klientens normala
+sparflöde. Den får inte adderas till den nya fortsättningstiden.
+
+Varje fixture mäts även med 10 varma syntetiska Chromium-flöden på mobil
+viewport efter en första invocation. Webbläsaren använder en separat
+syntetisk aktör/rate-limit-bucket och äkta sessionautentisering via injicerad
+Cookie-header i isolerad context. Historiska fixtures har hyllkod 000 som
+inte godtas manuellt; verifieringens manuella trigger ersätts därför i
+mätverktyget med fixturens riktiga QR-payload. Sparflödet, React-vyn, API,
+autentisering och databas körs i övrigt på riktigt. Varken fysisk kamera
+eller fysisk mobil ingår. Fixturedata och frysta scope-koder normaliseras
+inte för att passa mätningen.
+
+inventory.save-feedback mäter submit till paint-proxy för Sparar.
+inventory.save-request mäter fetch inklusive JSON-läsning.
+inventory.after-save mäter serversvar till paint-proxy efter uppdatering.
+inventory.save-workflow mäter submit till denna paint-proxy, inklusive
+hela tidigare blockerande GET-flödet före 3B. clickToContinueMs mäts utifrån
+Playwright-klick till borttagen dialog; clickToPaintMs lägger till två
+animation frames. Dessa sistnämnda inkluderar automationens actionability-
+och locator-omkostnad och är inte fysisk touchlatens. Tio browserprov ger
+en grov P95 (största provet), inte en stabil mobilpercentil. Serverkvantiler
+har 100 prov. Kalla utvecklingskompileringar och E2E-last körs inte samtidigt
+med dessa mätningar. Första invocation är inte kall process per fixture.
+
+### Uppföljning av tidigare långsammare spara/GET
+
+Tre jämförbara lokala tjänsteserier med 100 prov/fixture använder först
+aktuellt count-index, sedan tar mätverktyget bort just detta index i sin
+egen tillfälliga databas, och därefter körs aktuellt index igen. Se
+performance-3b-control-on.json, control-off.json och control-on-repeat.json
+(samtliga med prefix performance-3b-). Inget index i applikations-/driftdata
+har tagits bort.
+
+| Fixture | Spara index på ms | Index av ms | Index på, upprepning ms |
+| --- | --- | --- | --- |
+| 40/10 | 41,1 / 53,0 | 40,1 / 49,4 | 41,2 / 55,8 |
+| 100/40 | 39,1 / 66,6 | 35,2 / 44,0 | 37,1 / 43,2 |
+| 500/100 | 36,9 / 46,4 | 38,0 / 53,1 | 39,3 / 57,9 |
+| 2000/200 | 38,0 / 53,5 | 36,6 / 41,7 | 38,3 / 44,3 |
+| 500 rader, sned | 242,4 / 365,5 | 272,4 / 418,8 | 281,7 / 457,4 |
+| Tom plats | 29,4 / 34,5 | 30,0 / 50,7 | 32,2 / 55,9 |
+
+P50/P95 visas. Kommandon och svarsbytes är oförändrade för dessa spara/GET-
+kontroller; det utesluter inte underliggande indexarbete. Skillnaderna har
+inte en konsekvent riktning. 500-radersprovet ändras även mellan två körningar
+med samma index. Ingen tydlig kausal indexregression kan påvisas här.
+
+Beroendena jämfördes sedan i samma isolerade tjänsterigg. Endast en separat
+ignorerad test-results/performance-runtime har Mongoose 9.12.2/driver 7.8.0;
+preload-hjälpen tillåter enbart den syntetiska tjänstebenchmarken, aldrig
+HTTP/serverstart. Rotens paket, låsfil och säkerhetsuppdatering är orörda.
+En direkt efterföljande modern körning kontrollerar tidsdrift.
+
+| Fixture | Äldre beroenden spara ms | Moderna, direkt upprepning ms | Äldre GET ms | Moderna GET ms |
+| --- | --- | --- | --- | --- |
+| 40/10 | 30,8 / 43,3 | 29,5 / 39,7 | 16,7 / 23,4 | 15,9 / 20,8 |
+| 100/40 | 27,5 / 32,7 | 26,8 / 30,6 | 19,9 / 24,3 | 19,2 / 22,5 |
+| 500/100 | 27,6 / 33,3 | 26,6 / 29,5 | 39,5 / 46,1 | 37,7 / 41,2 |
+| 2000/200 | 30,3 / 42,2 | 28,0 / 46,8 | 111,6 / 146,3 | 101,7 / 120,5 |
+| 500 rader, sned | 211,7 / 292,5 | 192,9 / 264,1 | 234,0 / 310,1 | 220,5 / 271,9 |
+| Tom plats | 22,6 / 27,1 | 22,8 / 32,2 | 151,8 / 169,9 | 156,5 / 182,3 |
+
+Se performance-3b-control-legacy-dependencies.json och
+performance-3b-control-current-repeat.json. De äldre beroendena är snabbare
+än tidiga moderna serier, men inte konsekvent snabbare än den moderna
+upprepningen direkt efteråt. Skillnader mellan moderna serier är större
+än flera beroende-/indexskillnader. Detta talar för betydande systemvariation;
+det bevisar inte att beroende- eller indexkostnaden är noll. En randomiserad
+stagingjämförelse med stabil resurslast, serverprofiler och verkligt nät
+återstår om tidigare regressioner ska kausalt förklaras. Säkerhetsfixen
+behålls oavsett detta resultat. Inga funktionella regressioner har hittats.
+
+### Två samtidiga användare, separat tjänstemätning
+
+[performance-3b-concurrent.json](performance-3b-concurrent.json) kör 100 varma
+par per variant, 200 aktörsprov, mot två olika platser i samma lager med
+befintliga gemensamma lås. Legacy PUT plus full GET jämförs med v1 PUT utan
+GET i samma säkerhetsuppdaterade kod och samma syntetiska dataset. Det är
+en kontrollerad kontraktsjämförelse i tjänster, inte historisk HTTP- eller
+browserlatens. Ordningen är legacy före v1 och inte randomiserad. De varma
+proven är samtidiga omräkningar; normal samtidig första räkning/progress
+verifieras separat i integrationstesterna.
+
+| Data, valda platsrader | Flöde/aktör före → efter ms | Hela paret före → efter ms | DB-kommandon/par före → efter | JSON/par byte före → efter |
+| --- | --- | --- | --- | --- |
+| 2000/200, 10 + 10 | 215,0 / 286,1 → 45,7 / 100,1 | 257,3 / 293,3 → 87,8 / 102,3 | 59 / 59 → 50 / 50 | 1163220 → 21550 |
+| 2000/200, 500 + 8 | 493,9 / 688,8 → 256,0 / 349,9 | 638,7 / 698,9 → 285,8 / 363,2 | 73 / 76 → 65 / 69 | 1184694 → 166375 |
+
+Kvantilparen är P50/P95. JSON/par är samma på P50 och P95. PUT- och
+transaktionstider redovisas separat i JSON. Exempel: jämn v1 PUT
+45,7 / 100,1 ms, transaktionsomslag 44,1 / 99,2 ms; sned v1 PUT
+256,0 / 349,9 ms, transaktionsomslag 252,8 / 349,0 ms.
+
+Transaktionsomförsök per 100 par ökar 254 → 291 i jämnt prov och
+520 → 564 i snett prov. De befintliga låsen behålls och det nya kvittot
+lägger till arbete under skrivtransaktionen. Omförsöken är inte nya
+användarmutationer: idempotens och scope-/lagerversioner valideras vid
+varje försök, och slutlig progress är två räknade platser även vid omräkning.
+Det snabbare arbetsflödet ska inte beskrivas som minskad låskonkurrens.
+
+
+### Slutlig härdning av förhandling vid blandade serverversioner
+
+Den inledande enbart huvudbaserade förhandlingen hade ett integritetsproblem:
+en gammal server ignorerar nya huvuden och kan spara utan kvitto. Om en ny
+server senare kontrollerar detta UUID kan frånvaro av kvitto då inte bevisa
+not_saved. Denna risk upptäcktes vid slutgranskning och åtgärdas före leverans.
+
+V1 kräver nu operationId både i huvudet och kroppen, med samma värde.
+Den gamla strikta saveCountSchema avvisar det extra kroppsfältet med
+400 VALIDATION_ERROR före mutation. Först efter denna verifierade
+pre-mutationsavvisning får klienten göra ett enda kompatibilitetsanrop
+med ursprunglig legacy-kropp utan nya huvuden. Det är ingen upprepning av
+en mutation med okänt resultat. Legacy-schemat är fortsatt oförändrat och
+strikt; den nya routen accepterar explicit dess separata v1-variant och
+skickar enbart domänfält vidare till tjänsten.
+
+Om svaret från legacy-kompatibilitetsanropet förloras måste utfallet förbli
+okänt. Klienten läser då full aktuell inventering men använder varken dess
+antal/revisioner eller en senare ny servers saknade kvitto som bevis för
+just den gamla mutationens utfall. Ingen kvitto-fence/ny PUT initieras för
+den legacy-operationen. Detta testas med en simulerad gammal strikt server,
+förlorat svar efter verklig legacy-commit och senare matchande serverdata.
+V1-operationer kan däremot säkert fence:as även om poolen växlar version:
+en gammal server kan aldrig genomföra deras nya strikta kropp.
+
+Den föregående gröna 46+6-körningen och HTTP-serien av be50ad7 arkiveras som
+en mellanversion i performance-3b-http-intermediate.json. Den används inte
+som slutligt efterresultat. Efter härdningen krävs ny full körning och ny
+HTTP-/browsermätning; inga tidigare referenser ersätts.

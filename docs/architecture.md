@@ -424,7 +424,10 @@ kontraktsändringens driftsättning och kvarvarande fysisk kontroll.
 
 Den gemensamma platsprojektionen i place-projection.ts används av både
 verifiering och CountSaved. Legacy PUT-svar och request-kropp behålls;
-place-v1/operations-ID förhandlas med huvuden. Kvitto, scope/progress och
+place-v1/operations-ID förhandlas med huvuden och en strikt diskriminator
+i v1-kroppen. Äldre servrar avvisar denna kropp före mutation; en eventuell
+legacy-fallback följs separat och dess okända resultat kan inte bevisas med
+ett nytt kvittos frånvaro. Kvitto, scope/progress och
 platsens counts skrivs/läses i samma befintliga transaktion med oförändrade
 lås, versions-, behörighets- och snapshotkontroller. Fryst kvitto kan
 återhämtas utan ny mutation. POST-återhämtning kan atomiskt skapa en

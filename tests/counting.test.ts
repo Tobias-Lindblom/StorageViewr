@@ -1185,6 +1185,7 @@ test("malformed and foreign acknowledgments cannot prove this operation",async()
   const ack=await saveLocationCount(f.context,f.inventory.id,f.location.id,f.count(10),operation) as CountSaved;
   assert.deepEqual(parseCountResponse(ack,f.inventory.id,f.location.id,operation),ack);
   assert.deepEqual(parseCountResponse({saved:true},f.inventory.id,f.location.id,operation),{saved:true});
+  assert.equal(saveCountSchema.safeParse({...f.count(10),operationId:operation}).success,false,"legacy strict schemas reject the v1 discriminator before mutation");
   for(const value of [null,{}, {saved:false}, {...ack,operationId:randomUUID()}, {...ack,place:{...ack.place,rows:null}}, {...ack,progress:{counted:2,total:2}}])
     assert.throws(()=>parseCountResponse(value,f.inventory.id,f.location.id,operation));
 });

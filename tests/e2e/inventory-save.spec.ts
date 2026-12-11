@@ -83,7 +83,10 @@ test("confirmed legacy save continues even if subsequent synchronization fails",
   expect(legacyData.inventory.places).toHaveLength(2);
   expect(legacyData.place).toEqual(legacyData.inventory.places.find((place:{id:string})=>place.id === f.a.id));
   await page.route("**"+f.path+"/scan",route=>route.fulfill({status:200,json:{data:{locationId:f.a.id,inventory:legacyData.inventory}}}));
-  await page.route("**"+f.path+"/count/*",async route=>{const response=await route.fetch();expect(response.ok()).toBeTruthy();await route.fulfill({status:200,json:{data:{saved:true}}});});
+  await page.route("**"+f.path+"/count/*",async route=>{
+    if (route.request().postDataJSON().operationId) return route.fulfill({status:400,json:{error:{code:"VALIDATION_ERROR",message:"Unrecognized key: operationId"}}});
+    const response=await route.fetch();expect(response.ok()).toBeTruthy();await route.fulfill({response});
+  });
   let releaseSync!:()=>void;
   const syncBarrier = new Promise<void>(resolve=>{releaseSync=resolve;});
   const failRead=async(route:import("@playwright/test").Route)=>{await syncBarrier;await route.fulfill({status:503,json:{error:{code:"SYNC_FAILED",message:"Synthetic synchronization failure"}}});};
@@ -167,4 +170,25 @@ test("GET started before a newer count cannot replace saved progress or reopen r
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.locator(".inventory-detail").getByRole("alert")).toHaveCount(0);
   }finally{release();}
+});
+
+test("legacy fallback with lost response stays unknown even when a newer server reports matching counts",async({page},info)=>{
+  const f=await fixture(page,info);let puts=0,recoveries=0,reads=0;
+  page.on("request",request=>{if(request.method()==="GET" && request.url().endsWith(f.path))reads++;});
+  await page.route("**"+f.path+"/count/*",async route=>{
+    if(route.request().method()==="POST"){recoveries++;return route.fulfill({status:200,json:{data:{outcome:"not_saved"}}});}
+    puts++;
+    if(route.request().postDataJSON().operationId)return route.fulfill({status:400,json:{error:{code:"VALIDATION_ERROR",message:"Legacy strict schema rejected operationId"}}});
+    const committed=await route.fetch();expect(committed.ok()).toBeTruthy();await route.abort("failed");
+  });
+  await f.open(f.a.code);await f.prepare("7");await f.save();
+  const dialog=page.getByRole("dialog");
+  await expect(dialog.getByRole("alert")).toContainText("Den äldre serverns sparresultat är okänt");
+  await expect(dialog.getByRole("spinbutton")).toHaveValue("7");
+  expect(puts).toBe(2);expect(recoveries).toBe(0);expect(reads).toBe(1);
+  await expect(page.getByText(f.a.code+" har räknats och sparats.",{exact:true})).toHaveCount(0);
+  await dialog.getByRole("button",{name:"Kontrollera sparresultatet",exact:true}).click();
+  await expect.poll(()=>reads).toBe(2);
+  await expect(dialog.getByRole("alert")).toContainText("Den äldre serverns sparresultat är okänt");
+  expect(puts).toBe(2);expect(recoveries).toBe(0);
 });
