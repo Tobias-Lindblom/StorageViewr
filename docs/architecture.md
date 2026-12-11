@@ -400,3 +400,21 @@ Vid samtidig ändring måste det aktuella saldot läsas in före ett nytt förs�
 och historikposter sparas i samma transaktion. Integrationstester verifierar roller,
 tenant-isolering, noll-, del- och helflytt, versionskonflikter och rollback vid misslyckad
 historikskrivning.
+
+## Platsbaserad inventeringsverifiering (etapp 3A, 2026-12-11)
+
+POST /api/inventory/sessions/[id]/scan returnerar data med inventoryId,
+inventoryRevision, locationId och place (InventoryPlace), inte längre
+hela InventoryDetail. Requestens QR/manuella kod och valfria locationId
+är oförändrade. Status, lager, scope, sparade räkningar, aktuella saldon och
+platsens produkter läses i en gemensam snapshot-transaktion med tenantvillkor
+på varje query. Scope, count och saldo avgränsas till aktuell plats;
+produktuppslag och sortering begränsas till dess refererade produkter.
+InventoryCount har ett additivt index organizationId/inventorySessionId/locationId.
+
+Platsrevision och currentVersion används alltjämt av det oförändrade
+sparflödet. Klienten behåller inmatade värden vid ny skanning och återställer
+bekräftelser. getInventory, count-save, signering, finansiella snapshots och
+PDF/historik behåller sina kontrakt. Full omläsning efter sparning kvarstår
+tills etapp 3B godkänns. Se performance-native-experience.md för mätningar,
+kontraktsändringens driftsättning och kvarvarande fysisk kontroll.

@@ -1,16 +1,16 @@
 # Performance & Native App Experience
 
-Uppdaterad 2026-12-10. Första arbetsomgången: **etapp 0–1**.
+Uppdaterad 2026-12-11. Etapp 0–1 är godkänd, etapp 2 är genomförd och
+etapp 3A är genomförd och automatiskt slutverifierad. Fysiska mobilprov återstår.
 Utgångspunkt: main, 0f57609364c05fa6684cdb993f9466fca1daf490. Arbetskatalogen var ren.
 Större produktfunktioner och redesign är frysta under sprinten.
 
 ## Status och avgränsning
 
-Produktkärnan är transaktionsskyddad och väl testad. Denna omgång etablerar
-granskning, kvalitetssäkring och mätning. Skannerns schemaläggning, kamerans
-livscykel, inventerings-API:ts svarskontrakt och globala fokusregler har inte
-ersatts. Nästa större ändringar kräver godkännande enligt avsnitt 37 i
-sprintunderlaget. PDF-utseende, innehåll, beräkningar och historiska underlag
+Produktkärnan är transaktionsskyddad och väl testad. Den ursprungliga granskningen nedan avser etapp 0–1.
+Aktuella förändringar och mätresultat för godkända etapp 2 och 3A redovisas
+längst ned. Etapp 3B, global fokushantering och större PWA-ändringar kräver
+nytt godkännande enligt sprintunderlaget. PDF-utseende, innehåll, beräkningar och historiska underlag
 är skyddade. Ingen produktionsdatabas används av tester eller mätkommandot.
 
 Granskningen omfattar README, package, architecture, requirements,
@@ -376,3 +376,248 @@ Decoderfel stoppar kameran; nätverksstubben har korrigerats för laddarens
 återförsök och alert-lokatorn avgränsats från Nexts route-announcer. Dessa
 nya feltester ingår även i den slutliga sammanhängande E2E-körningen.
 Befintliga UI-assertions och timeoutgränser ändras inte.
+
+## Etapp 3A – platsbaserad verifiering
+
+### Arkitektur och skydd
+
+Scan-tjänsten läser inventeringens status/revision och lager, löser QR/manuell
+kod och hämtar en exakt scope-post, räkningsrader, saldon och refererade
+produkter för vald plats. Alla läsningar sker sekventiellt i samma MongoDB-
+transaktion med readConcern snapshot. Inga andra platsers rader, totalsummor,
+avvikelser eller rapportunderlag hämtas eller beräknas vid verifiering.
+Produkt- och räkningsuppslag använder Map; sortering omfattar enbart platsen.
+
+Tenantvillkor finns på varje databasläsning, även lager och produkter.
+Aktiv inventering, aktiv plats/aktivt lager, lageridentitet, scope och vald
+plats kontrolleras. Origin, session, roll/tenant, Zod och rate limit i
+API-routen behålls. Fullständig inventeringsläsning och alla skriv-,
+lås-, revision-, signerings-, värde- och rapporttjänster är oförändrade.
+
+Historiskt platsnamn/platskod och sparade produktnamn/SKU behålls från scope
+och räkning. Sparad expectedVersion blandas aldrig ihop med currentVersion.
+Stale-markering och tomma platsers status är samma som i fullvyn.
+Klienten använder result.place och den befintliga mergeRefreshedCountRows:
+nya saldon/versioner uppdateras, tidigare inmatningar (även tom sträng och
+0) består och bekräftelser återställs. En annan skrivares nya platsrevision
+eller en ändrad saldoversion avvisas fortfarande vid sparning.
+
+Nytt additivt index: inventoryCounts { organizationId: 1,
+inventorySessionId: 1, locationId: 1 }. Det tidigare unika indexet har
+productId före locationId och kan inte avgränsa platsen lika direkt.
+Befintliga scope- och saldoindex räcker. Mätningen verifierar executionStats
+utanför tidtagna prov. Indexet måste skapas via npm run db:indexes före
+driftsättning; ingen verklig databas har ändrats under sprinten.
+
+### API-kontrakt före och efter
+
+POST /api/inventory/sessions/:id/scan behåller request och status 200:
+{ qr: string, locationId?: ObjectId } eller { code: string, locationId?: ObjectId }.
+
+Före: { data: { inventory: InventoryDetail, locationId: string } }.
+Efter: { data: { inventoryId: string, inventoryRevision: number,
+locationId: string, place: InventoryPlace } }.
+
+InventoryPlace behåller id, code, status, revision, completedByName,
+completedAt, stale och rows. Radernas fält och semantik är oförändrade.
+Inget inventory-fält eller helinventeringssummor returneras längre.
+inventoryRevision och place.revision hör till samma snapshot; sparning
+använder alltjämt place.revision och varje rads currentVersion.
+
+Ogiltig QR förblir 400 INVALID_QR, okänd/annan tenant/lager/scope/inaktiv
+plats avvisas med 404, fel vald plats med 409 WRONG_LOCATION och genomförd
+inventering med 409 INVENTORY_COMPLETED. API-felomslaget behålls.
+PUT .../count/:locationId behåller request/validering och { data: { saved: true } }.
+GET .../sessions/:id behåller InventoryDetail och alla historiska fält.
+
+Detta är en ändring av scan-svarets kontrakt. Klient och API ska levereras
+samtidigt; gamla öppna klienter behöver laddas om. Ingen bred PWA/cache-
+ändring eller kompatibilitetsväg som återinför hela inventeringen införs.
+
+### Regression och avgränsning
+
+Fyra nya integrationstester jämför riktad/full plats för väntande, räknad,
+stale, inaktiv legacy-produkt och tom plats; verifierar fryst platskod och
+nekade referenser; låter en annan räkning committa mellan läsningar; samt
+kontrollerar bevarade utkast och avvisade gamla versioner/revisioner.
+Webbläsartestet verifierar 0, tom sträng och annat antal efter ny skanning
+med ändrat saldo samt återställd bekräftelse. Skannerns nya feltester och
+QR-återkoppling ingår i hela produktionssviten. Inga äldre UI-assertions
+eller timeoutgränser höjs eller tas bort.
+
+Den första fulla produktionskörningen identifierade att testriggen saknade
+preview-markering och därför producerade index/follow i publika metadata.
+Riggen sätter nu VERCEL_ENV=preview i både build och start, så att den
+befintliga noindex-kontrollen gäller även produktionstester. Produktens
+SEO-logik och assertionen ändras inte.
+
+### Kvarvarande kontrollpunkter och etapp 3B
+
+Fysisk iPhone Safari och installerad PWA samt Android Chrome/PWA återstår:
+före/efter från sparade referenscommits, första/upprepad behörighet, tydlig
+och svår QR, långsamt nät, manuell reservväg, upprepad öppna/stäng, sena
+behörighetssvar, rotation/appbyte samt kontroll av kameratracks, CPU/termik
+och batteri. Chromium-emulering är inte iOS. HTTP-loopback är inte mobilnät.
+
+3B är inte påbörjad. Rekommenderad nästa godkännandepunkt är ett separat
+förslag för bekräftat sparresultat och efterföljande synkronisering: en
+misslyckad omläsning får inte visas som misslyckad sparning efter commit,
+och äldre svar får inte ersätta nyare revisioner. Bevara revisions-/
+versionskontroller, idempotens och rapportgarantier. Nuvarande blockerande
+fullständiga GET efter sparning kvarstår tills 3B godkänns. Worker och
+BarcodeDetector förblir P2; nuvarande mätning motiverar inte införande.
+
+Den första hela produktionskörningen slutade 30 godkända, 4 underkända och
+6 avsiktligt hoppade tester. Utöver två noindex-fall kontrollerade två
+skannerövergångsfall startvyn med omedelbart nekad kamera men spärrad decoder.
+Med parallell start presenteras kamerafelet redan före decoderhämtningen.
+Fixturen håller nu både behörighet och decoder vid startvy-/layoutkontrollen
+och nekar sedan kameran. Samma startvy-, dockmåtts-, fokus-, URL- och
+reservvägsassertions behålls; tidsgränser ändras inte. Nya livscykeltester
+kontrollerar parallellitet och fel oberoende av övergångsfixturen.
+
+### Uppmätt före/efter: produktion via HTTP
+
+[Före](performance-http-before.json) och [efter](performance-http-after.json):
+100 varma prover per operation och fixture, första anrop separat, samma
+syntetiska datamängder och ordning, Node 22.20.0, Next 16.4.5 och temporär
+MongoDB-replikuppsättning 7.0.24 med index. Efterproven kördes sekventiellt
+utan samtidiga egna byggen eller E2E-jobb. Inga fysiska nät-/kameramått.
+HTTP-tid omfattar loopback, session/tenant, rate limit, tjänst, serialisering
+och JSON-läsning; serverkvantiler finns separat i JSON.
+
+Mongoose/driver är 9.12.2/7.8.0 före och 9.13.4/7.9.1 efter, efter en ny
+auditträff. [Säkerhetsuppföljningen](performance-audit.md) redovisar skälet.
+Det är separata körningar på Windows, utan kontroll av all systemlast,
+CPU-frekvens eller nät till driftmiljön. Siffrorna är beskrivande, inte
+kausala produktionslöften eller statistiska konfidensintervall.
+
+Verifiering (ms P50 / P95; byte och kommandon från varma prov 100):
+
+| Produkter/platser | Före ms | Efter ms | MongoDB-kommandon före → efter | JSON-byte före → efter |
+| --- | --- | --- | --- | --- |
+| 40/10 | 40,9 / 58,3 | 39,5 / 47,9 | 15 → 13 | 13025 → 1487 |
+| 100/40 | 44,7 / 55,7 | 35,2 / 40,9 | 15 → 13 | 33913 → 1191 |
+| 500/100 | 58,9 / 77 | 34,2 / 43,5 | 17 → 13 | 152897 → 1787 |
+| 2000/200 | 131,2 / 171,7 | 35 / 42 | 18 → 13 | 581407 → 3277 |
+| 2000/200 (500 rader) | 249 / 481,7 | 77,9 / 99,3 | 19 → 16 | 592188 → 148694 |
+| 2000/200 (tom) | 189,9 / 331,7 | 31,6 / 43,5 | 18 → 12 | 581188 → 305 |
+
+Kontrolloperationer: samma spar-/GET-kod och kontrakt före och efter.
+
+| Produkter/platser | Spara före ms | Spara efter ms | Full GET före ms | Full GET efter ms | Kommandon spara / GET (oförändrade) | GET-byte (oförändrade) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 40/10 | 50,5 / 74,7 | 56,9 / 71,9 | 29,2 / 39,3 | 33 / 41 | 20 / 11 | 12971 |
+| 100/40 | 50,1 / 66,9 | 51 / 58,9 | 33,7 / 42,6 | 36,2 / 44,3 | 20 / 11 | 33859 |
+| 500/100 | 41,7 / 52,5 | 50 / 54,4 | 51,7 / 66,3 | 61,5 / 69,4 | 20 / 13 | 152843 |
+| 2000/200 | 43,9 / 64,8 | 52,7 / 59,7 | 119,2 / 145,3 | 143,2 / 164 | 20 / 14 | 581353 |
+| 2000/200 (500 rader) | 216,1 / 513,1 | 273,3 / 317,3 | 243,5 / 501,5 | 299,9 / 378,9 | 23 / 15 | 592134 |
+| 2000/200 (tom) | 41,5 / 97 | 44,1 / 53,4 | 181,9 / 289,7 | 205,6 / 255,6 | 19 / 14 | 581134 |
+
+Sparsvar är 23 byte i samtliga fall före/efter. Inga write-retries
+registrerades i de varma proverna. Vid 2000/200 minskar verifieringens
+P50 från 131,2 till 35,0 ms och P95 från 171,7 till 42,0 ms. JSON minskar
+från 581407 till 3277 byte (99,4 %). Vid 500 rader är svaret 148694 byte;
+tom plats är 305 byte. Det är platsens storlek som dominerar svaret.
+
+ExecutionStats för count- respektive saldoquery efter mätningen:
+
+| Fixture | Rader på vald plats | Undersökta count-dokument / nycklar | Undersökta saldodokument / nycklar |
+| --- | --- | --- | --- |
+| 40/10 | 4 | 4 / 4 | 4 / 4 |
+| 100/40 | 3 | 3 / 3 | 3 / 3 |
+| 500/100 | 5 | 5 / 5 | 5 / 5 |
+| 2000/200 | 10 | 10 / 10 | 10 / 10 |
+| 2000/200 (500 rader) | 500 | 500 / 500 | 500 / 500 |
+| 2000/200 (tom) | 0 | 0 / 0 | 0 / 0 |
+
+### Ursprunglig tjänstebaslinje: samma metod utan HTTP
+
+[Ursprunglig baslinje](performance-native-baseline.json) är oförändrad.
+[Ny tjänstemätning](performance-native-after.json) kör samma fyra fixtures
+och 100 varma prover, med tjänst + JSON-serialisering utan HTTP/auth/rate
+limit/webbläsare. Blanda inte dessa tider med HTTP-tabellerna.
+
+| Fixture | Verifiering före ms | Verifiering efter ms | Spara före → efter ms | Full GET före → efter ms | Kommandon scan före → efter | JSON scan före → efter byte |
+| --- | --- | --- | --- | --- | --- | --- |
+| 40/10 | 22,2 / 27,1 | 19,5 / 27,6 | 32,4 / 39,9 → 37,6 / 48,3 | 16,9 / 20 → 18,8 / 25,7 | 10 → 8 | 13025 → 1487 |
+| 100/40 | 29,1 / 37,8 | 19,7 / 27,6 | 36,1 / 54,3 → 37,2 / 54,5 | 22,9 / 32,8 → 26,7 / 37,7 | 10 → 8 | 33913 → 1191 |
+| 500/100 | 52,2 / 78,1 | 18,8 / 30,9 | 34,7 / 63 → 36,2 / 52,4 | 46,8 / 69,1 → 51,8 / 87,2 | 12 → 8 | 152897 → 1787 |
+| 2000/200 | 130,9 / 200,6 | 17,9 / 22,6 | 35,3 / 44,1 → 33,6 / 41,5 | 125,2 / 149,9 → 129,5 / 179,9 | 13 → 8 | 581407 → 3277 |
+
+Tjänstemätningens spar- och GET-kommandon/bytes är oförändrade; samtliga
+detaljer finns i JSON. firstInvocation är första provet per fixture, inte
+en ny kall server per fixture. Endast första datasetets HTTP-anrop startar
+med kall process/route. Kalla utvecklingskompileringar ingår inte.
+
+### Observerade försämringar och kvarvarande mätosäkerhet
+
+Ingen funktionell regression har hittats i integrationssviten. Latens har
+däremot inte förbättrats överallt: minsta tjänsteprovets scan-P95 är
+27,1 → 27,6 ms. HTTP full-GET P95 för 2000/200 är 145,3 → 164,0 ms;
+tjänste-GET P95 är 149,9 → 179,9 ms. HTTP spara P50 för 500 rader är
+216,1 → 273,3 ms, medan dess P95 förbättras från 513,1 till 317,3 ms.
+Kontrolloperationernas kod, kommandon och bytes är oförändrade. Orsaken
+(systemvariation, beroendeändring, extra indexunderhåll eller annat) är inte isolerad; resultatet
+ska inte beskrivas som en förbättring av spar-/GET-flödet. Bekräfta dessa
+tider i en kontrollerad stagingmiljö före bred driftsättning. Den blockerande
+full-GET:en är fortfarande nästa godkännandekrävande 3B-fråga.
+
+### Berörda filer i etapp 2 och 3A
+
+- Skanner/läsning: src/features/scanner/qr-scanner.tsx, service.ts och
+  inventory-scanner.tsx; src/features/inventory/count-place.tsx.
+- Index: src/models/inventory-count.ts.
+- Tester: tests/counting.test.ts; tests/e2e/performance-flow.spec.ts,
+  scanner-benchmark.spec.ts, scanner-lifecycle.spec.ts och scanner-transition.spec.ts.
+- Mät-/produktionsrigg: scripts/performance-baseline.ts, scripts/e2e-app.ts
+  och playwright.config.ts.
+- Säkerhetsberoenden: package.json och package-lock.json (se separat uppföljning).
+- Dokumentation: denna fil, performance-audit.md, architecture.md,
+  operations.md, mobile-verification.md och README.md.
+- Referenser/resultat: performance-http-before/after.json,
+  performance-native-baseline.json och performance-native-after.json,
+  performance-scanner-before.json och performance-scanner-loop-before/after.json.
+
+Den fullständiga inventeringsläsaren hålls separat eftersom den också
+används för granskning och historiska underlag. Platsprojektionens identiska
+format och semantik binds av jämförelsetester mot den befintliga fullvyn.
+Detta undviker en samtidig ändring av skyddade beräkningar och rapporter;
+framtida fältändringar behöver beaktas i båda läsarna.
+
+### Slutlig validering 2026-12-11
+
+| Kontroll | Resultat |
+| --- | --- |
+| Ren installation med Node 22.20.0 och npm-cli.js | Godkänd, oförändrad låsfil efter npm ci |
+| npm audit --audit-level=moderate | 0 sårbarheter |
+| Lint och typkontroll | Godkända |
+| Hela integrationssviten inklusive PDF, historik och signering | 126/126 godkända i en körning efter säkerhetsuppdateringen |
+| Produktionsbuild | Godkänd efter slutliga kod-/beroendeändringar |
+| Full E2E, production, desktop + mobile Chromium, 2 workers | 34 godkända, 0 underkända, 6 avsiktligt hoppade, 6,0 min |
+| Skannerexperiment, syntetisk kamera, 100 varma prover | Godkänt separat före/efter etapp 2 |
+| HTTP-produktion, 6 fixtures, 100 varma prov/operation | Godkända; kommandon, bytes och kvantiler sparade |
+| Tjänsteprov, 4 ursprungliga fixtures, 100 varma prov/operation | Godkända; jämförelse mot oförändrad baslinje |
+| Referens-JSON och git diff --check | Oförändrade föredata, godkänd diff-kontroll |
+| Fysisk iPhone/Android och mobilnät | Väntande enligt protokoll ovan |
+
+Den slutliga E2E-körningen är en sammanhängande grön körning, inte en
+sammanställning av riktade omkörningar. De 6 hoppen är fyra mobilfall i
+desktopprojektet och de två opt-in-benchmarkfallen. Inga befintliga
+UI-/prestandaassertions eller timeoutgränser höjdes eller togs bort.
+
+Reproducera med Node 22 först på PATH och kontrollera node --version.
+På Windows kan npm.cmd använda systemets node.exe; kör därför systemets
+node_modules/npm/bin/npm-cli.js med Node 22 direkt om launchern pekar på
+en annan Node-version. Playwright startar nu riggen direkt med node.
+HTTP: bygg .next, sätt PERFORMANCE_HTTP=1, PERFORMANCE_EXTRA_FIXTURES=1 och
+PERFORMANCE_SAMPLES=100; kör node --conditions=react-server --import tsx
+scripts/performance-baseline.ts. Tjänstereferens: samma kommando med HTTP=0
+och EXTRA_FIXTURES=0. Spara stdout som UTF-8-JSON utan npm-bannerrader.
+Skannerloop: E2E_PRODUCTION=1, SCANNER_BENCHMARK=1, SCANNER_REVEAL_MS=120
+och båda prestandaflaggorna 1; kör endast scanner-benchmark.spec.ts med
+mobile-chromium och 1 worker. Full E2E: E2E_PRODUCTION=1, båda
+prestandaflaggorna 1 och test:e2e -- --workers=2, utan SCANNER_BENCHMARK.
+
+Etapp 3B, global fokushantering och större PWA-ändringar är inte påbörjade.
+Nästa större etapp inväntar användarens godkännande.

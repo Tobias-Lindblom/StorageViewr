@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import QRCode from "qrcode";
 
 async function setup(page: Page) {
   const post = async (path: string, data: unknown) => {
@@ -15,11 +16,14 @@ async function setup(page: Page) {
   await post("/api/inventory/placements", { productId: product.id, locationId: place.id });
   const inventory = await post("/api/inventory/sessions", { name: "Scanner fixture", warehouseId: warehouse.id, locationIds: [place.id] });
   await page.addInitScript(() => {
-    const harness = { starts: 0, stops: 0, pending: [] as Array<(stream: MediaStream) => void>, grant() {
+    const harness = { starts: 0, stops: 0, pending: [] as Array<(stream: MediaStream) => void>,
+      showQr: null as null | ((source: string) => Promise<void>), grant() {
       const canvas = document.createElement("canvas"); canvas.width = 640; canvas.height = 480;
       const context = canvas.getContext("2d")!;
+      let qr: HTMLImageElement | undefined;
+      harness.showQr = async source => { const image = new Image(); image.src = source; await image.decode(); qr = image; };
       const stream = canvas.captureStream(30);
-      const frames = setInterval(() => { context.fillStyle = "white"; context.fillRect(0,0,640,480); }, 33);
+      const frames = setInterval(() => { context.fillStyle = "white"; context.fillRect(0,0,640,480); if (qr) context.drawImage(qr,120,40,400,400); }, 33);
       for (const track of stream.getTracks()) {
         const stop = track.stop.bind(track); let stopped = false;
         track.stop = () => { if (!stopped) { stopped = true; harness.stops++; clearInterval(frames); } stop(); };
@@ -34,7 +38,7 @@ async function setup(page: Page) {
   await page.goto("/inventories/"+inventory.id);
   return place;
 }
-type Harness = { starts: number; stops: number; grant: () => void };
+type Harness = { starts: number; stops: number; grant: () => void; showQr: ((source: string) => Promise<void>) | null };
 const count = (page: Page, field: "starts" | "stops") => page.evaluate(field =>
   (window as unknown as { scannerHarness: Harness }).scannerHarness[field], field);
 const grant = (page: Page) => page.evaluate(() => (window as unknown as { scannerHarness: Harness }).scannerHarness.grant());
@@ -90,4 +94,26 @@ test("decoder failure stops an acquired camera and keeps manual verification usa
   await page.getByRole("textbox",{ name: "Platskod", exact: true }).fill(place.code);
   await page.getByRole("button",{ name: "Verifiera plats", exact: true }).click();
   await expect(page.getByRole("spinbutton")).toBeVisible();
+});
+
+
+test("identified QR feedback precedes server verification and never opens counting early", async ({ page }) => {
+  const place = await setup(page);
+  const image = await QRCode.toDataURL("http://127.0.0.1:3100/location/"+place.qrToken, { width: 400, margin: 4 });
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; }); let requests = 0;
+  await page.route("**/api/inventory/sessions/*/scan", async route => { requests++; await gate; await route.continue(); });
+  try {
+    await page.locator(".inventory-place-row").first().click();
+    await expect.poll(() => count(page,"starts")).toBe(1);
+    await grant(page);
+    await page.evaluate(image => (window as unknown as { scannerHarness: Harness }).scannerHarness.showQr!(image), image);
+    await expect.poll(() => requests).toBe(1);
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText("QR-kod identifierad – verifierar platsen…", { exact: true })).toBeVisible();
+    await expect(dialog.getByRole("spinbutton")).toHaveCount(0);
+    await expect.poll(() => count(page,"stops")).toBe(1);
+  } finally { release(); }
+  await page.unrouteAll({ behavior: "wait" });
+  await expect(page.getByRole("dialog").getByRole("spinbutton")).toBeVisible();
 });

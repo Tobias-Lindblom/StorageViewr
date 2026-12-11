@@ -17,8 +17,17 @@ for (const reducedMotion of [false, true]) {
     const warehouse = await post<{ id: string }>("/api/warehouses", { name: "Huvudlager", code: "HQ", address: "" });
     await post("/api/locations", { warehouseId: warehouse.id, zone: "A", shelf: "01", position: "03" });
     await page.addInitScript(() => {
-      Object.defineProperty(navigator.mediaDevices, "getUserMedia", { configurable: true, value: async () => {
-        throw new DOMException("Permission denied", "NotAllowedError");
+      // Startup is parallel now: hold camera permission as well as the decoder
+      // while asserting the pending UI, then deny it to exercise the fallback.
+      let denied = false;
+      const pending: Array<(error: DOMException) => void> = [];
+      Object.assign(window, { denyScannerCamera() {
+        denied = true;
+        for (const reject of pending.splice(0)) reject(new DOMException("Permission denied", "NotAllowedError"));
+      } });
+      Object.defineProperty(navigator.mediaDevices, "getUserMedia", { configurable: true, value: () => {
+        if (denied) return Promise.reject(new DOMException("Permission denied", "NotAllowedError"));
+        return new Promise<MediaStream>((_, reject) => pending.push(reject));
       } });
     });
     await page.goto("/products");
@@ -50,6 +59,7 @@ for (const reducedMotion of [false, true]) {
       await page.screenshot({ path: test.info().outputPath("scanner-loading.png"), scale: "css", style: "nextjs-portal { visibility: hidden; }" });
     } finally { release(); }
     await page.unrouteAll({ behavior: "wait" });
+    await page.evaluate(() => (window as unknown as { denyScannerCamera: () => void }).denyScannerCamera());
     await expect(scanner.getByRole("alert")).toContainText("Kameraåtkomst nekades");
     await page.keyboard.press("Escape");
     await expect(scanner).toHaveCount(0);

@@ -1,11 +1,10 @@
 "use client";
-import type { InventoryDetail } from "@/features/inventory/session-queries";
+import type { VerifiedInventoryLocation } from "./service";
 import { afterClientPaint, startClientTiming, performanceResponseBytes } from "@/lib/client-performance";
 import { QrScanner } from "./qr-scanner";
 
-type Resolved = { inventory: InventoryDetail; locationId: string };
 export function InventoryScanner({ inventoryId, locationId, locationCode, onResolved }: {
-  inventoryId: string; locationId: string; locationCode: string; onResolved: (result: Resolved) => void;
+  inventoryId: string; locationId: string; locationCode: string; onResolved: (result: VerifiedInventoryLocation) => void;
 }) {
   return <QrScanner locationCode={locationCode}
     description={"Rikta kameran mot QR-etiketten på " + locationCode + ". Räkningen öppnas när rätt kod har lästs."}

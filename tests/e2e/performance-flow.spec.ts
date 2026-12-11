@@ -41,6 +41,28 @@ test("scan and save wait for server confirmation and emit only opt-in technical 
   await page.unrouteAll({ behavior: "wait" });
   await dialog.getByRole("spinbutton", { name: "Räknat antal Private fixture product" }).fill("10");
   await dialog.getByRole("checkbox", { name: "Alla produkter på platsen är räknade och antalen kontrollerade." }).check();
+  // A new scan refreshes versions and resets confirmation without discarding drafts.
+  const quantity = dialog.getByRole("spinbutton", { name: "Räknat antal Private fixture product" });
+  const confirmed = dialog.getByRole("checkbox", { name: "Alla produkter på platsen är räknade och antalen kontrollerade." });
+  await post("/api/inventory/movements", { type: "CORRECTION", productId: product.id, locationId: place.id,
+    quantity: 7, expectedVersion: 1, reason: "Concurrent fixture change" });
+  for (const value of ["0", "", "10"]) {
+    await quantity.fill(value);
+    await confirmed.check();
+    await dialog.getByRole("button", { name: "Skanna igen", exact: true }).click();
+    await dialog.getByRole("textbox", { name: "Platskod", exact: true }).fill(place.code);
+    const scannedResponse = page.waitForResponse(response => response.request().method() === "POST" && response.url().endsWith("/scan"));
+    await dialog.getByRole("button", { name: "Verifiera plats", exact: true }).click();
+    const scanned = await scannedResponse;
+    expect(scanned.ok()).toBeTruthy();
+    const verified = (await scanned.json()).data;
+    expect(Object.keys(verified).sort()).toEqual(["inventoryId", "inventoryRevision", "locationId", "place"]);
+    expect(verified.place.rows[0].currentVersion).toBe(2);
+    await expect(quantity).toHaveValue(value);
+    await expect(dialog.getByText("PRIVATE-SKU · Aktuellt saldo 7 st", { exact: true })).toBeVisible();
+    await expect(confirmed).not.toBeChecked();
+  }
+  await confirmed.check();
   let releaseSave!: () => void;
   const saveBarrier = new Promise<void>(resolve => { releaseSave = resolve; });
   await page.route("**/api/inventory/sessions/*/count/*", async route => { await saveBarrier; await route.continue(); });

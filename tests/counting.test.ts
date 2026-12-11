@@ -575,7 +575,7 @@ test("QR scans resolve only active scoped places and manual codes normalize with
   const qr = process.env.APP_URL + "/location/" + f.location.qrToken;
   const resolved = await resolveInventoryLocation(worker, f.inventory.id, { qr });
   assert.equal(resolved.locationId, f.location.id);
-  assert.equal(resolved.inventory.places[0].rows[0].currentQuantity, 5);
+  assert.equal(resolved.place.rows[0].currentQuantity, 5);
   assert.equal((await resolveInventoryLocation(worker, f.inventory.id, { code: " a-1-1 " })).locationId, f.location.id);
   await assert.rejects(resolveInventoryLocation(f.context, f.inventory.id, { qr: process.env.APP_URL + "/location/" + other.location.qrToken }), status(404));
   await assert.rejects(resolveInventoryLocation(other.context, f.inventory.id, { qr }), status(404));
@@ -952,4 +952,116 @@ test("location overview uses completed tenant counts and real ledger trust, leav
   assert.deepEqual(await getLocationOverview(tenant(), f.warehouse.id), []);
   await updateLocation(f.context, never.id, { zone: "B", shelf: "02", position: "01", active: false });
   assert.ok((await getLocationOverview({ ...f.context, role: "warehouse" })).every(row => row.active && row.id !== never.id));
+});
+
+
+test("targeted verification matches full-detail snapshots without returning other places or totals", async () => {
+  const { resolveInventoryLocation } = await import("../src/features/scanner/service");
+  const f = await fixture(5);
+  async function same(locationId = f.location.id) {
+    const result = await resolveInventoryLocation(f.context, f.inventory.id, {
+      code: locationId === f.location.id ? "A-01-01" : f.empty.code, locationId,
+    });
+    const detail = await getInventory(f.context, f.inventory.id);
+    assert.deepEqual(Object.keys(result).sort(), ["inventoryId", "inventoryRevision", "locationId", "place"]);
+    assert.equal(result.inventoryId, detail.id);
+    assert.equal(result.inventoryRevision, detail.revision);
+    assert.deepEqual(result.place, detail.places.find(place => place.id === locationId));
+    return result.place;
+  }
+  assert.equal((await same()).rows[0].countedQuantity, null);
+  assert.deepEqual((await same(f.empty.id)).rows, []);
+  await saveLocationCount(f.context, f.inventory.id, f.location.id, f.count(4));
+  await saveLocationCount(f.context, f.inventory.id, f.empty.id, f.blank);
+  assert.equal((await same()).rows[0].countedQuantity, 4);
+  assert.equal((await same(f.empty.id)).status, "counted");
+  await updateProduct(f.context, f.product.id, { ...productInput, name: "Nytt produktnamn", active: true });
+  const saved = await same();
+  assert.equal(saved.rows[0].productName, productInput.name);
+  await correctStock(f.context, { ...f.pair, quantity: 8, expectedVersion: 1, reason: "Efter räkning" });
+  const stale = await same();
+  assert.equal(stale.stale, true);
+  assert.equal(stale.rows[0].expectedVersion, 1);
+  assert.equal(stale.rows[0].currentVersion, 2);
+  assert.equal(stale.rows[0].expectedQuantity, 5);
+  assert.equal(stale.rows[0].currentQuantity, 8);
+  // Simulate legacy/inconsistent active flags to preserve the established stale semantics.
+  await Product.updateOne({ _id: f.product.id }, { $set: { active: false } });
+  const inactive = await same();
+  assert.equal(inactive.rows[0].currentVersion, null);
+  assert.equal(inactive.rows[0].countedQuantity, 4);
+  assert.equal(inactive.stale, true);
+});
+
+test("targeted verification retains scope identity and rejects wrong, inactive and cross-tenant references", async () => {
+  const { resolveInventoryLocation } = await import("../src/features/scanner/service");
+  const f = await fixture(5);
+  await assert.rejects(resolveInventoryLocation(f.context, f.inventory.id, { code: f.location.code, locationId: f.empty.id }),
+    (error: unknown) => error instanceof AppError && error.code === "WRONG_LOCATION");
+  await updateLocation(f.context, f.location.id, { ...parts, position: "09", active: true });
+  const qr = "/location/"+f.location.qrToken;
+  const renamed = await resolveInventoryLocation(f.context, f.inventory.id, { qr, locationId: f.location.id });
+  assert.equal(renamed.place.code, f.location.code); // Frozen scope code, not the current label.
+  await Location.updateOne({ _id: f.location.id }, { $set: { active: false } });
+  await assert.rejects(resolveInventoryLocation(f.context, f.inventory.id, { qr }), status(404));
+  await Location.updateOne({ _id: f.location.id }, { $set: { active: true } });
+  await Warehouse.updateOne({ _id: f.warehouse.id }, { $set: { active: false } });
+  await assert.rejects(resolveInventoryLocation(f.context, f.inventory.id, { qr }), status(404));
+  await Warehouse.updateOne({ _id: f.warehouse.id }, { $set: { organizationId: new Types.ObjectId(), active: true } });
+  await assert.rejects(resolveInventoryLocation(f.context, f.inventory.id, { qr }), status(404));
+});
+
+test("targeted verification uses one snapshot even when another count commits between its reads", async () => {
+  const { resolveInventoryLocation } = await import("../src/features/scanner/service");
+  const f = await fixture(5);
+  const before = await resolveInventoryLocation(f.context, f.inventory.id, { code: f.location.code });
+  const original = InventoryCount.find.bind(InventoryCount);
+  let committed = false;
+  const interception = mock.method(InventoryCount, "find", (...args: Parameters<typeof InventoryCount.find>) => {
+    const query = original(...args);
+    const execute = query.exec.bind(query);
+    query.exec = async (...execArgs: Parameters<typeof query.exec>) => {
+      if (!committed) {
+        committed = true;
+        await saveLocationCount(f.context, f.inventory.id, f.location.id, f.count(4));
+      }
+      return execute(...execArgs);
+    };
+    return query;
+  });
+  try {
+    const during = await resolveInventoryLocation(f.context, f.inventory.id, { code: f.location.code });
+    assert.equal(committed, true);
+    assert.deepEqual(during, before);
+  } finally { interception.mock.restore(); }
+  const after = await resolveInventoryLocation(f.context, f.inventory.id, { code: f.location.code });
+  assert.equal(after.inventoryRevision, before.inventoryRevision+1);
+  assert.equal(after.place.revision, before.place.revision+1);
+  assert.equal(after.place.rows[0].countedQuantity, 4);
+});
+
+test("targeted verification preserves drafts while stock-version and concurrent-count conflicts still reject stale saves", async () => {
+  const { resolveInventoryLocation } = await import("../src/features/scanner/service");
+  const { createCountRows, mergeRefreshedCountRows } = await import("../src/features/inventory/count-place-state");
+  const f = await fixture(5);
+  const verified = await resolveInventoryLocation(f.context, f.inventory.id, { code: f.location.code });
+  const draft = createCountRows(verified.place);
+  draft[0].value = "0";
+  await correctStock(f.context, { ...f.pair, quantity: 9, expectedVersion: 1, reason: "Under räkning" });
+  await assert.rejects(saveLocationCount(f.context, f.inventory.id, f.location.id, f.count(0, 1)), status(409));
+  const rescanned = await resolveInventoryLocation(f.context, f.inventory.id, { code: f.location.code });
+  const merged = mergeRefreshedCountRows(draft, rescanned.place);
+  assert.equal(merged[0].value, "0");
+  assert.equal(merged[0].currentVersion, 2);
+  assert.equal(merged[0].currentQuantity, 9);
+  await saveLocationCount(f.context, f.inventory.id, f.location.id, f.count(8, 2));
+  await assert.rejects(saveLocationCount(f.context, f.inventory.id, f.location.id, f.count(0, 2, rescanned.place.revision)), status(409));
+  const latest = await resolveInventoryLocation(f.context, f.inventory.id, { code: f.location.code });
+  assert.equal(latest.place.rows[0].countedQuantity, 8);
+  for (const value of ["", "0", "17"]) {
+    merged[0].value = value;
+    assert.equal(mergeRefreshedCountRows(merged, latest.place)[0].value, value);
+  }
+  await saveLocationCount(f.context, f.inventory.id, f.location.id, f.count(0, 2, latest.place.revision));
+  assert.equal((await getInventory(f.context, f.inventory.id)).places[0].rows[0].countedQuantity, 0);
 });

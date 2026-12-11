@@ -98,7 +98,7 @@ Request bodies begränsas till 16 KiB, utom platsräkning (100 000 byte), produk
 - GET /api/inventory/sessions/[id]
 - PUT /api/inventory/sessions/[id]/count/[locationId]
 - POST /api/inventory/sessions/[id]/complete (admin)
-- POST /api/inventory/sessions/[id]/scan (QR-länk eller platskod; kontrollerar vald plats)
+- POST /api/inventory/sessions/[id]/scan (QR-länk eller platskod; returnerar inventoryId, inventoryRevision, locationId och place för verifierad plats)
 - GET /api/inventory/sessions/[id]/report (PDF för avslutad inventering)
 - GET /api/health
 

@@ -169,3 +169,14 @@ npm run performance:baseline skapar egen tillfällig MongoDB med syntetiska
 tenants, 40–2000 produkter och högst 200 platser. Ingen .env laddas, ingen
 angiven produktions-URI används. PERFORMANCE_SAMPLES kan vara 5–200 (standard 20).
 Se sprintfilen för metodens begränsningar och återstående fysisk verifiering.
+
+## Index och driftsättning efter etapp 3A
+
+Scan-verifiering använder inventoryCounts-indexet organizationId +
+inventorySessionId + locationId. Kör npm run db:indexes med Node 22 mot
+avsedd miljö före release; skriptet skapar index och släpper inga befintliga.
+Testerna använder egen tillfällig databas och kör inte detta mot driftdata.
+Scan-svaret byter från inventory till inventoryId/inventoryRevision/place.
+Leverera klient och API tillsammans och ladda om äldre öppna klienter.
+Full-GET, count-save, signering och PDF-kontrakt ändras inte. Se sprintfilen
+för före/efterdata och återstående fysisk verifiering.

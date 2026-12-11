@@ -155,9 +155,7 @@ export function CountPlace({
             locationId={place.id}
             locationCode={place.code}
             onResolved={(result) => {
-              const latest = result.inventory.places.find(
-                (item) => item.id === place.id,
-              )!;
+              const latest = result.place;
               setSnapshot(latest);
               onVerified();
               setRows((current) => mergeRefreshedCountRows(current, latest));

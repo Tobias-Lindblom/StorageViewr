@@ -73,3 +73,16 @@ Global fokusstrategi ändras först efter reproduktion och godkännande.
 Nästa protokoll ska även notera första/upprepad kamera, behörighetsdialog,
 cold/warm server och bundle, nätprofil, enhets-/OS-version och minst 100 varma
 prov per mätkohort när P50/P95 rapporteras. Se [mätstrategi och acceptans](performance-native-experience.md).
+
+## Väntande fysisk prestandakontroll efter etapp 2/3A (2026-12-11)
+
+Ingen styrbar fysisk Safari/PWA finns i verktygsmiljön. Referens före ändring
+finns i c1151af (teknisk bas), 9a7c166 (produktionsrigg) och 67762c4
+(kontinuerlig syntetisk kamerareferens). Skannerändring: 2604376.
+Jämför på samma iPhone/Android, OS, etikett, nätprofil och produktionsbuild
+med minst 100 varma prov; redovisa kall behörighet separat. Kontrollera
+upprepad skanning, kameraindikator/tracks vid stängning och appbyte, sena
+behörighetssvar, manuell kod, ändrat saldo och bibehållna inmatade antal.
+Mät CPU/termik/batteri eftersom tätare avläsning behöver fysisk validering.
+Signering/rotation, appbyte och rapportkontroller från tidigare protokoll
+kvarstår. Se performance-native-experience.md för exakt metod och JSON-data.

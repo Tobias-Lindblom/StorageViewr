@@ -84,6 +84,7 @@ schema.index(
   },
   { unique: true },
 );
+schema.index({ organizationId: 1, inventorySessionId: 1, locationId: 1 });
 schema.index({ organizationId: 1, productId: 1, inventorySessionId: 1 });
 schema.index({
   organizationId: 1,

@@ -17,7 +17,7 @@ export default defineConfig({
     { name: "mobile-chromium", use: { ...devices["Pixel 7"] } },
   ],
   webServer: {
-    command: "npm run e2e:app",
+    command: "node --import tsx scripts/e2e-app.ts",
     url: "http://127.0.0.1:3100/login",
     reuseExistingServer: false,
     timeout: 180_000,

@@ -7,6 +7,7 @@ async function main() {
   const production = process.env.E2E_PRODUCTION === "1";
   const env = { ...process.env, APP_URL: "http://127.0.0.1:3100", NEXT_DIST_DIR: ".next-e2e",
     MONGODB_URI: mongo.getUri(), MONGODB_DB: "storageviewr-e2e", REGISTRATION_ENABLED: "true",
+    VERCEL_ENV: "preview", // Production runtime, isolated non-indexable test deployment.
     SENTRY_DSN: "", NEXT_PUBLIC_SENTRY_DSN: "", SENTRY_AUTH_TOKEN: "",
   };
   let app: ChildProcess | undefined;

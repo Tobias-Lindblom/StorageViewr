@@ -160,8 +160,15 @@ async function main() {
         if (iteration === 0) Object.assign(first,{scan,save,reload});
         else { warm.scan.push(scan); warm.save.push(save); warm.reload.push(reload); }
       }
+      // Outside timed samples: prove selected-place reads use bounded indexed scans.
+      const targetFilter = { organizationId: context.organizationId, inventorySessionId: inventory.id, locationId: locations[target]._id };
+      type ExecutionPlan = { executionStats: { nReturned: number; totalDocsExamined: number; totalKeysExamined: number } };
+      const countPlan = await InventoryCount.find(targetFilter).lean<ExecutionPlan>().explain("executionStats");
+      const levelPlan = await InventoryLevel.find({ organizationId: context.organizationId, warehouseId: warehouse._id, locationId: locations[target]._id }).lean<ExecutionPlan>().explain("executionStats");
+      const readStats = (plan: typeof countPlan) => ({ returned: plan.executionStats.nReturned,
+        examinedDocuments: plan.executionStats.totalDocsExamined, examinedKeys: plan.executionStats.totalKeysExamined });
       datasets.push({ products: productCount, locations: locationCount, rowsOnCountedPlace: distribution === "uniform" ? Math.ceil(productCount/locationCount) : target === 0 ? 500 : 0,
-        ...(extraFixtures ? { distribution } : {}), firstInvocation: first,
+        ...(extraFixtures ? { distribution } : {}), verificationReads: { counts: readStats(countPlan), levels: readStats(levelPlan) }, firstInvocation: first,
         warm: Object.fromEntries(Object.entries(warm).map(([key,rows])=>[key,summary(rows)])) });
     }
     log(JSON.stringify({ date: new Date().toISOString(), node: process.version, mongodb: (await db.connection.db!.admin().serverInfo()).version,
