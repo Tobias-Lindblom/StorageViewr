@@ -1,7 +1,7 @@
 # Performance & Native App Experience
 
 Uppdaterad 2026-12-11. Etapp 0–1 är godkänd, etapp 2 är genomförd och
-etapp 3A är genomförd och automatiskt slutverifierad. Fysiska mobilprov återstår.
+etapp 3A är genomförd och automatiskt slutverifierad. Etapp 3B är godkänd och under implementation. Fysiska mobilprov återstår.
 Utgångspunkt: main, 0f57609364c05fa6684cdb993f9466fca1daf490. Arbetskatalogen var ren.
 Större produktfunktioner och redesign är frysta under sprinten.
 
@@ -9,7 +9,7 @@ Större produktfunktioner och redesign är frysta under sprinten.
 
 Produktkärnan är transaktionsskyddad och väl testad. Den ursprungliga granskningen nedan avser etapp 0–1.
 Aktuella förändringar och mätresultat för godkända etapp 2 och 3A redovisas
-längst ned. Etapp 3B, global fokushantering och större PWA-ändringar kräver
+längst ned. Etapp 3B godkändes med kompletteringar 2026-12-11. Etapp 3C, global fokushantering och större PWA-ändringar kräver
 nytt godkännande enligt sprintunderlaget. PDF-utseende, innehåll, beräkningar och historiska underlag
 är skyddade. Ingen produktionsdatabas används av tester eller mätkommandot.
 
@@ -619,5 +619,52 @@ och båda prestandaflaggorna 1; kör endast scanner-benchmark.spec.ts med
 mobile-chromium och 1 worker. Full E2E: E2E_PRODUCTION=1, båda
 prestandaflaggorna 1 och test:e2e -- --workers=2, utan SCANNER_BENCHMARK.
 
-Etapp 3B, global fokushantering och större PWA-ändringar är inte påbörjade.
-Nästa större etapp inväntar användarens godkännande.
+Vid leveransen av 3A var 3B ännu inte påbörjad. Följande avsnitt redovisar det därefter godkända arbetet.
+
+
+## Etapp 3B – del 1: transaktionsbundet platskvitto
+
+Godkännandets komplettering 2026-12-11 styr denna etapp. Omedelbar referens
+är performance-http-after.json och performance-native-after.json efter 3A;
+äldre baslinjer bevaras oförändrade. Nya kontrollmätningar och en mätning
+av hela sparflödet före 3B finns separat, utan att ersätta referenserna.
+
+Servern har ett opt-in-kontrakt via X-Inventory-Response: place-v1 och
+X-Inventory-Operation: UUID. Den strikta räkningskroppen är oförändrad.
+Legacy PUT ger fortfarande {saved:true}. Nya PUT ger aktuell plats från
+samma rena projektion som verifieringen, inventeringsrevision, platsrevisioner
+som kompakta tupler och counted/total. Inga andra platsers produktrader läses.
+Platsprojektion, progress och operationskvitto skapas i skrivtransaktionen;
+svaret lämnas först när transaktionsomslaget har bekräftat commit.
+
+Det unika indexet i inventoryCountOperations är ett releasekrav. Utökat
+spara/återhämta vägrar köras om indexet saknas; gamla klienters PUT påverkas
+inte. Kvittot innehåller högst 500 produktrader och 200 platstämplar.
+Ingen generell idempotensinfrastruktur eller automatisk ommutation införs.
+
+POST på samma count-resurs återhämtar resultatet för ett operations-ID.
+Ett sparat kvitto bevisar den egna operationen även efter senare omräkning.
+Om kvitto saknas skapas atomiskt en not_saved-spärr: en försenad PUT med
+samma ID måste då rulla tillbaka hela sin transaktion. Matchande antal eller
+senare revision används aldrig som bevis. Återhämtning är POST eftersom den
+kan spärra en pågående mutation. Tenant, inventering, plats och aktör kontrolleras.
+
+Verifiering för nya klienter förblir platsbaserad i en snapshot. Utan den
+nya svarshuvudförhandlingen ges även det äldre fulla inventory-fältet för
+öppna klienter före 3A. Det är en uttrycklig kompatibilitetsväg med högre
+läs-/svarskostnad; dess platsrader och revisioner hämtas ur samma fulla
+snapshot efter QR-behörighetskontrollen. Normal förhandlad verifiering
+betalar inte denna kostnad. Ny klient tolererar även tidigare scan-format
+vid rollback.
+
+Integrationerna efter första implementationen: 134/134 godkända inklusive
+transaktionsrace, förlorat svar, dubbel anrop, samtidiga aktörer, omräkning,
+tom plats, gamla GET och saldoändring utan ändrad inventeringsrevision.
+Lint och typkontroll är godkända för denna del. Ett ytterligare test av
+saknat releaseindex är tillagt inför slutkontrollen.
+
+Första produktions-E2E-körningen identifierade att den befintliga riggen
+inte skapade några explicita index. Det nya skyddet stoppade sparning med
+COUNT_INDEX_REQUIRED utan mutation. Riggen kompletteras med samma
+indexkommando som krävs vid release, endast mot dess egen tillfälliga
+MongoDB. Full slutkörning, slutmätningar, klientdel och releaseplan återstår.

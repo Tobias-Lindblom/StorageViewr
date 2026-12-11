@@ -1,3 +1,4 @@
+import { InventoryCountOperation } from "../src/models/inventory-count-operation";
 import { InventorySession } from "../src/models/inventory-session";
 import { InventorySessionLocation } from "../src/models/inventory-session-location";
 import { InventoryCount } from "../src/models/inventory-count";
@@ -37,6 +38,7 @@ async function main() {
       InventorySession,
       InventorySessionLocation,
       InventoryCount,
+      InventoryCountOperation,
       InventoryDiscrepancy,
     ]) {
       await model.createCollection();

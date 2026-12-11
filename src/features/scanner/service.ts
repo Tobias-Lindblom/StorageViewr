@@ -1,4 +1,5 @@
 import "server-only";
+import { projectInventoryPlace } from "@/features/inventory/place-projection";
 import { AppError } from "@/lib/server/errors";
 import type { TenantContext } from "@/lib/server/tenant";
 import { Location } from "@/models/location";
@@ -72,39 +73,7 @@ export async function resolveInventoryLocation(context: TenantContext, inventory
     const productIds = [...new Set([...counts, ...levels].map(row => String(row.productId)))];
     const products = productIds.length ? await Product.find({ ...tenant, _id: { $in: productIds } })
       .select("name sku active").session(session).lean() : [];
-    const productMap = new Map(products.map(row => [String(row._id), row]));
-    const saved = new Map(counts.map(row => [String(row.productId), row]));
-    const current = new Map(levels.filter(row => productMap.get(String(row.productId))?.active)
-      .map(row => [String(row.productId), row]));
-    // Match the existing full-detail place contract, including historical names
-    // and saved expectedVersion. Current versions remain separate for save checks.
-    const rows = [...new Set([...saved.keys(), ...current.keys()])].map(productId => {
-      const count = saved.get(productId), level = current.get(productId), product = productMap.get(productId);
-      return {
-        productId,
-        productName: count?.productName ?? product?.name ?? "Produkt",
-        sku: count?.sku ?? product?.sku ?? "",
-        expectedQuantity: count?.expectedQuantity ?? level?.quantity ?? 0,
-        expectedVersion: count?.expectedVersion ?? null,
-        currentQuantity: level?.quantity ?? 0,
-        currentVersion: level?.version ?? null,
-        countedQuantity: count?.countedQuantity ?? null,
-        difference: count?.difference ?? null,
-        countedByName: count?.countedByName ?? null,
-        countedAt: count?.countedAt.toISOString() ?? null,
-        stale: scope.status === "counted" && (!count || (level?.version ?? null) !== count.expectedVersion || !product?.active),
-      };
-    }).sort((a,b) => a.productName.localeCompare(b.productName,"sv"));
-    const place: InventoryPlace = {
-      id: locationId,
-      code: scope.locationCode,
-      status: scope.status,
-      revision: scope.revision,
-      completedByName: scope.completedByName ?? null,
-      completedAt: scope.completedAt?.toISOString() ?? null,
-      stale: rows.some(row => row.stale),
-      rows,
-    };
+    const place = projectInventoryPlace(locationId,scope,counts,levels,products);
     return { inventoryId: String(inventory._id), inventoryRevision: inventory.revision, locationId, place };
   }, { readConcern: { level: "snapshot" } });
 }

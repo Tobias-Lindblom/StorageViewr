@@ -1,3 +1,8 @@
+import { randomUUID } from "node:crypto";
+import { recoverLocationCount } from "../src/features/inventory/count-operations";
+import type { CountSaved } from "../src/features/inventory/count-contract";
+import { initialWorkspace, applyCountSaved, applyFullRead } from "../src/features/inventory/workspace-state";
+import { InventoryCountOperation } from "../src/models/inventory-count-operation";
 import assert from "node:assert/strict";
 import { before, after, test, mock } from "node:test";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
@@ -39,7 +44,7 @@ before(async () => {
   process.env.MONGODB_URI = replica.getUri();
   process.env.MONGODB_DB = "storageviewr_counting_tests";
   await connectDb();
-  for (const model of [Product, ProductPhoto, Warehouse, Location, User, InventoryLevel, InventoryMovement, InventorySession, InventorySessionLocation, InventoryCount, InventoryDiscrepancy]) {
+  for (const model of [Product, ProductPhoto, Warehouse, Location, User, InventoryLevel, InventoryMovement, InventorySession, InventorySessionLocation, InventoryCount, InventoryCountOperation, InventoryDiscrepancy]) {
     await model.createCollection(); await model.createIndexes();
   }
 });
@@ -1064,4 +1069,112 @@ test("targeted verification preserves drafts while stock-version and concurrent-
   }
   await saveLocationCount(f.context, f.inventory.id, f.location.id, f.count(0, 2, latest.place.revision));
   assert.equal((await getInventory(f.context, f.inventory.id)).places[0].rows[0].countedQuantity, 0);
+});
+
+// 3B: receipts prove this operation, independently of later counts and quantities.
+test("compact writes fail before mutation when the unique operation index is missing",async t => {
+  const f=await fixture(10);
+  const indexes=mock.method(InventoryCountOperation.collection,"indexes",async()=>[]);
+  t.after(()=>indexes.mock.restore());
+  await assert.rejects(saveLocationCount(f.context,f.inventory.id,f.location.id,f.count(10),randomUUID()),error=>error instanceof AppError && error.code === "COUNT_INDEX_REQUIRED");
+  assert.equal((await getInventory(f.context,f.inventory.id)).revision,0);
+  assert.equal(await InventoryCount.countDocuments({inventorySessionId:f.inventory.id}),0);
+});
+test("compact count receipt matches full place, progress, empty place and recount", async () => {
+  const f = await fixture(10);
+  const first = await saveLocationCount(f.context,f.inventory.id,f.location.id,f.count(10),randomUUID()) as CountSaved;
+  assert.deepEqual(first.place,(await getInventory(f.context,f.inventory.id)).places.find(row=>row.id === f.location.id));
+  assert.deepEqual(first.progress,{ counted:1,total:2 });
+  assert.equal(first.inventoryRevision,1);
+  const blank = await saveLocationCount(f.context,f.inventory.id,f.empty.id,f.blank,randomUUID()) as CountSaved;
+  assert.deepEqual(blank.place.rows,[]);
+  assert.deepEqual(blank.progress,{counted:2,total:2});
+  const recount = await saveLocationCount(f.context,f.inventory.id,f.location.id,f.count(11,1,1),randomUUID()) as CountSaved;
+  assert.deepEqual(recount.progress,{counted:2,total:2});
+  assert.equal(recount.place.revision,2);
+});
+test("operation replay and concurrent double submission mutate only once", async () => {
+  const f = await fixture(10), operation = randomUUID();
+  const input = f.count(9);
+  const results = await Promise.all([saveLocationCount(f.context,f.inventory.id,f.location.id,input,operation),saveLocationCount(f.context,f.inventory.id,f.location.id,input,operation)]);
+  assert.deepEqual(results[0],results[1]);
+  assert.equal((await getInventory(f.context,f.inventory.id)).revision,1);
+  assert.equal(await InventoryCountOperation.countDocuments({inventorySessionId:f.inventory.id}),1);
+  await assert.rejects(saveLocationCount(f.context,f.inventory.id,f.location.id,f.count(8),operation),status(409));
+});
+test("lost-response recovery returns the original receipt even after another recount",async () => {
+  const f = await fixture(10), operation = randomUUID();
+  const first = await saveLocationCount(f.context,f.inventory.id,f.location.id,f.count(8),operation);
+  await saveLocationCount(f.context,f.inventory.id,f.location.id,f.count(7,1,1),randomUUID());
+  assert.deepEqual(await recoverLocationCount(f.context,f.inventory.id,f.location.id,operation),{outcome:"saved",result:first});
+  await assert.rejects(recoverLocationCount({...f.context,userId:new Types.ObjectId()},f.inventory.id,f.location.id,operation),status(404));
+  await assert.rejects(recoverLocationCount(tenant(),f.inventory.id,f.location.id,operation),status(404));
+  await assert.rejects(recoverLocationCount(f.context,f.inventory.id,f.empty.id,operation),status(404));
+});
+test("recovery fences absent operations and prevents delayed writes",async () => {
+  const f = await fixture(10), operation = randomUUID();
+  assert.deepEqual(await recoverLocationCount(f.context,f.inventory.id,f.location.id,operation),{outcome:"not_saved"});
+  await assert.rejects(saveLocationCount(f.context,f.inventory.id,f.location.id,f.count(9),operation),status(409));
+  const detail = await getInventory(f.context,f.inventory.id);
+  assert.equal(detail.revision,0); assert.equal(detail.counted,0);
+});
+test("concurrent locations return serialized authoritative progress",async () => {
+  const f = await fixture(10);
+  const results = await Promise.all([saveLocationCount(f.context,f.inventory.id,f.location.id,f.count(10),randomUUID()),saveLocationCount({...f.context,userId:new Types.ObjectId()},f.inventory.id,f.empty.id,f.blank,randomUUID())]) as CountSaved[];
+  results.sort((a,b)=>a.inventoryRevision-b.inventoryRevision);
+  assert.deepEqual(results.map(row=>row.progress.counted),[1,2]);
+  assert.deepEqual(results.map(row=>row.inventoryRevision),[1,2]);
+  assert.equal((await getInventory(f.context,f.inventory.id)).counted,2);
+});
+test("partial saves never imply all cached place rows are fresh and old GETs cannot regress state",async () => {
+  const f = await fixture(10), initial = await getInventory(f.context,f.inventory.id);
+  const first = await saveLocationCount(f.context,f.inventory.id,f.location.id,f.count(10),randomUUID()) as CountSaved;
+  const second = await saveLocationCount(f.context,f.inventory.id,f.empty.id,f.blank,randomUUID()) as CountSaved;
+  let state = applyCountSaved(initialWorkspace(initial),second,2);
+  assert.equal(state.data.counted,2);
+  assert.deepEqual(state.uncertainPlaces,[f.location.id]);
+  assert.equal(state.fullRevision,0);
+  assert.equal(applyFullRead(state,initial,3),state);
+  state = applyCountSaved(state,first,1);
+  assert.equal(state.data.counted,2);
+  assert.equal(state.data.revision,2);
+  assert.deepEqual(state.uncertainPlaces,[]);
+  const full = await getInventory(f.context,f.inventory.id);
+  const fresh = applyFullRead(state,full,4);
+  assert.equal(fresh.fullRevision,2);
+  assert.equal(applyFullRead(fresh,full,3),fresh);
+  assert.deepEqual(applyCountSaved(fresh,first,1).data,fresh.data);
+});
+
+test("recovery racing an in-flight transaction either proves commit or rolls back every write",async t => {
+  const f = await fixture(10), operation = randomUUID();
+  let reached!: () => void, release!: () => void;
+  const barrier = new Promise<void>(resolve=>{release=resolve;});
+  const started = new Promise<void>(resolve=>{reached=resolve;});
+  // Pause the final receipt write, after counts/scope have been changed but before commit.
+  const create = InventoryCountOperation.create.bind(InventoryCountOperation);
+  const stub = mock.method(InventoryCountOperation,"create",async (...args: Parameters<typeof create>) => { reached(); await barrier; return create(...args); });
+  t.after(()=>stub.mock.restore());
+  const saving = saveLocationCount(f.context,f.inventory.id,f.location.id,f.count(9),operation);
+  const rejected = assert.rejects(saving,status(409));
+  await started;
+  try { assert.deepEqual(await recoverLocationCount(f.context,f.inventory.id,f.location.id,operation),{outcome:"not_saved"}); }
+  finally { release(); }
+  await rejected;
+  assert.equal((await getInventory(f.context,f.inventory.id)).revision,0);
+  assert.equal(await InventoryCount.countDocuments({inventorySessionId:f.inventory.id}),0);
+  assert.equal(await InventoryDiscrepancy.countDocuments({inventorySessionId:f.inventory.id}),0);
+});
+
+test("same-revision stock refresh is not overwritten by an older count acknowledgment or GET",async () => {
+  const f=await fixture(10);
+  const ack=await saveLocationCount(f.context,f.inventory.id,f.location.id,f.count(10),randomUUID()) as CountSaved;
+  const before=await getInventory(f.context,f.inventory.id);
+  await correctStock(f.context,{...f.pair,quantity:11,expectedVersion:1,reason:"Concurrent stock"});
+  const after=await getInventory(f.context,f.inventory.id);
+  assert.equal(after.revision,before.revision);
+  const fresh=applyFullRead(initialWorkspace(before),after,3);
+  assert.equal(fresh.data.places.find(row=>row.id === f.location.id)!.stale,true);
+  assert.equal(applyFullRead(fresh,before,2),fresh);
+  assert.deepEqual(applyCountSaved(fresh,ack,1).data,fresh.data);
 });

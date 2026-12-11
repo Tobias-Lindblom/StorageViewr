@@ -1,4 +1,9 @@
 import "server-only";
+import { InventoryCountOperation } from "@/models/inventory-count-operation";
+import { isDuplicateKey } from "@/lib/server/errors";
+import { ensureCountOperationStorage, countOperationSchema, countOperationFilter, countRequestHash, savedCountOperation } from "./count-operations";
+import { COUNT_CONTRACT, type CountResponse, type CountSaved } from "./count-contract";
+import { projectInventoryPlace } from "./place-projection";
 import { measureRequestPhase, recordTransactionAttempt } from "@/lib/server/request-performance";
 import { Types, type ClientSession } from "mongoose";
 import { connectDb } from "@/lib/server/db";
@@ -201,12 +206,21 @@ export async function saveLocationCount(
   id: string,
   locationId: string,
   input: unknown,
-) {
+  operationId?: string,
+): Promise<CountResponse> {
   const data = saveCountSchema.parse(input);
-  objectIdSchema.parse(locationId);
+  locationId = objectIdSchema.parse(locationId).toLowerCase();
+  id = objectIdSchema.parse(id).toLowerCase();
+  if (operationId) countOperationSchema.parse(operationId);
+  const hash = operationId ? countRequestHash(data) : undefined;
+  if (operationId) await ensureCountOperationStorage();
   const db = await connectDb();
-  return measureRequestPhase("transaction", () => db.connection.transaction(async (session) => {
+  try { return await measureRequestPhase("transaction", () => db.connection.transaction(async (session) => {
     recordTransactionAttempt();
+    if (operationId) {
+      const saved = await savedCountOperation(context,id,locationId,operationId,hash!,session);
+      if (saved) return saved;
+    }
     const inventory = await lockInventory(context, id, session);
     if (inventory.status !== "active")
       conflict("Inventeringen är genomförd och kan inte ändras.");
@@ -331,6 +345,7 @@ export async function saveLocationCount(
       }));
     if (discrepancies.length)
       await InventoryDiscrepancy.insertMany(discrepancies, { session });
+    const completedAt = new Date();
     await InventorySessionLocation.updateOne(
       scopeFilter,
       {
@@ -338,14 +353,32 @@ export async function saveLocationCount(
           status: "counted",
           completedBy: context.userId,
           completedByName: actor?.name ?? "Användare",
-          completedAt: new Date(),
+          completedAt,
         },
         $inc: { revision: 1 },
       },
       { session },
     );
-    return { saved: true };
-  }));
+    if (!operationId) return { saved: true } as const;
+    // These are scope headers only (at most 200), never another location's products/counts.
+    const scopes = await InventorySessionLocation.find({ organizationId: context.organizationId, inventorySessionId: inventory._id })
+      .select("locationId revision status -_id").session(session).lean();
+    const result: CountSaved = {
+      saved: true, contract: COUNT_CONTRACT, operationId, inventoryId: String(inventory._id), inventoryRevision: inventory.revision+1,
+      place: projectInventoryPlace(locationId,{ ...scope.toObject(), status: "counted", revision: scope.revision+1, completedByName: actor?.name ?? "Användare", completedAt }, counts, levels, products),
+      progress: { counted: scopes.filter(row=>row.status === "counted").length, total: scopes.length },
+      scopes: scopes.map(row=>[String(row.locationId),row.revision,row.status === "counted"]),
+    };
+    await InventoryCountOperation.create([{ ...countOperationFilter(context,id,operationId), locationId, actorId: context.userId, requestHash: hash, outcome: "saved", response: result }],{session});
+    // The transaction wrapper resolves only after commit; the receipt and count are atomic.
+    return result;
+  })); } catch (error) {
+    if (operationId && isDuplicateKey(error)) {
+      const saved = await savedCountOperation(context,id,locationId,operationId,hash!);
+      if (saved) return saved;
+    }
+    throw error;
+  }
 }
 
 export async function finishInventory(
