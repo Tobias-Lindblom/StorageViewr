@@ -136,8 +136,17 @@ test("sheets and account disclosure preserve keyboard focus and trap Tab", async
   await expect(organization).toHaveCount(0); await expect(profile).toBeFocused();
   await expect(profile).not.toHaveAttribute("data-pointer-focus", "");
   if (isMobile) {
+    await page.setViewportSize({ width: 393, height: 360 });
     const more = page.locator('.mobile-nav-item[aria-label="Mer"]'); await more.tap();
     const menu = page.getByRole("dialog", { name: "Mer", exact: true }); await expect(menu).toBeVisible();
+    await page.keyboard.press("Shift+Tab");
+    await expect(menu.getByRole("link").last()).toBeFocused();
+    await expect.poll(() => menu.evaluate(e => {
+      const area = e.querySelector(".bottom-sheet-content")!;
+      const links = e.querySelectorAll("a"); const target = links[links.length - 1].getBoundingClientRect();
+      const bounds = area.getBoundingClientRect();
+      return area.scrollTop > 0 && target.top >= bounds.top && target.bottom <= bounds.bottom + 1;
+    })).toBeTruthy();
     await menu.getByRole("button", { name: "Stäng mer", exact: true }).tap();
     await expect(menu).toHaveCount(0); await expect(more).toBeFocused(); await noOutline(more);
     await expect(more).not.toHaveClass(/is-active/);
