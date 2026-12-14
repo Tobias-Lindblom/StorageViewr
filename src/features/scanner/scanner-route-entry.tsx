@@ -21,7 +21,7 @@ export function ScannerRouteEntry() {
     window.history.replaceState(null, "", "/dashboard");
     // A bookmarked scanner has no native opener. Use the existing navigation
     // synchronously; never schedule focus across a later route/dialog.
-    if (document.activeElement === document.body) focusWithoutScroll(
+    focusWithoutScroll(
       Array.from(document.querySelectorAll<HTMLButtonElement>('button[aria-label="Skanna lagerplats"]'))
         .find(button => button.getClientRects().length > 0),
     );
