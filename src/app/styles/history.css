@@ -5,7 +5,8 @@
 .history-list { margin: 0; padding: 0; overflow: hidden; list-style: none; border: 1px solid color-mix(in srgb, var(--color-line) 45%, transparent); border-radius: 9px; background: linear-gradient(120deg, color-mix(in srgb, var(--color-surface) 70%, var(--color-canvas)), var(--color-canvas)); }
 .history-list > li + li { border-top: 1px solid color-mix(in srgb, var(--color-line) 55%, transparent); }
 .history-row { display: flex; width: 100%; min-width: 0; min-height: 73px; align-items: center; gap: 12px; padding: 10px; text-align: left; font-weight: 400; transition: background-color 150ms ease; }
-.history-row:hover { background: var(--color-surface-raised); }
+@media (hover: hover) and (pointer: fine) {
+:where(html:not([data-touch-input])) .history-row:hover { background: var(--color-surface-raised); } }
 .history-marker { display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; flex-shrink: 0; border-radius: 50%; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.5px; }
 .history-marker.is-success { color: var(--color-success); background: linear-gradient(135deg, color-mix(in srgb, var(--color-success) 24%, var(--color-surface)), color-mix(in srgb, var(--color-success) 10%, var(--color-surface))); }
 .history-marker.is-danger { color: var(--color-destructive); background: linear-gradient(135deg, color-mix(in srgb, var(--color-destructive) 22%, var(--color-surface)), color-mix(in srgb, var(--color-destructive) 9%, var(--color-surface))); }

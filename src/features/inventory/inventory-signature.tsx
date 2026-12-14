@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { showWorkspaceDialog } from "@/lib/workspace-focus";
 import { createPortal } from "react-dom";
 import SignatureCanvas from "react-signature-canvas";
 
@@ -118,19 +119,19 @@ export function InventorySignature({
   const [draftHasSignature, setDraftHasSignature] = useState(false);
   const [captureError, setCaptureError] = useState("");
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!signing) return;
     const element = dialog.current;
     if (!element) return;
     const previousBodyOverflow = document.body.style.overflow;
     const previousRootOverflow = document.documentElement.style.overflow;
-    element.showModal();
+    const closeDialog = showWorkspaceDialog(element);
     document.body.style.overflow = "hidden";
     document.documentElement.style.overflow = "hidden";
     const frame = requestAnimationFrame(() => setCanvasReady(true));
     return () => {
       cancelAnimationFrame(frame);
-      if (element.open) element.close();
+      closeDialog();
       document.body.style.overflow = previousBodyOverflow;
       document.documentElement.style.overflow = previousRootOverflow;
     };

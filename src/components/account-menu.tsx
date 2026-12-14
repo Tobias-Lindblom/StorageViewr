@@ -1,5 +1,6 @@
 "use client";
 
+import { focusWithoutScroll } from "@/lib/workspace-focus";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { MaterialArrow } from "./material-arrow";
@@ -27,7 +28,7 @@ export function AccountMenu({ account, organization }: {
       if (event.target instanceof Node && !container.current?.contains(event.target)) setOpen(false);
     }
     function closeOnEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") { setOpen(false); trigger.current?.focus(); }
+      if (event.key === "Escape") { setOpen(false); focusWithoutScroll(trigger.current); }
     }
     document.addEventListener("pointerdown", closeOutside);
     document.addEventListener("keydown", closeOnEscape);
@@ -39,7 +40,6 @@ export function AccountMenu({ account, organization }: {
 
   function closeSheet() {
     setActiveSheet(null);
-    trigger.current?.focus();
   }
 
   return <>
@@ -61,7 +61,7 @@ export function AccountMenu({ account, organization }: {
             </div>
           </div>
           <button type="button" className="profile-menu-row" aria-haspopup="dialog"
-            onClick={() => { setOpen(false); setActiveSheet("account"); }}>
+            onClick={() => { focusWithoutScroll(trigger.current); setOpen(false); setActiveSheet("account"); }}>
             <span className="profile-menu-icon"><AppIcon name="user" width={18} height={18} /></span>
             <span>Kontoinställningar</span><AppIcon name="chevron" width={15} height={15} className="profile-menu-arrow" />
           </button>
@@ -76,7 +76,7 @@ export function AccountMenu({ account, organization }: {
             </div>
           </div>
           {organization.role === "admin" && <button type="button" className="profile-menu-row" aria-haspopup="dialog"
-            onClick={() => { setOpen(false); setActiveSheet("organization"); }}>
+            onClick={() => { focusWithoutScroll(trigger.current); setOpen(false); setActiveSheet("organization"); }}>
             <span className="profile-menu-icon"><AppIcon name="settings" width={18} height={18} /></span>
             <span>Företagsinställningar</span><AppIcon name="chevron" width={15} height={15} className="profile-menu-arrow" />
           </button>}

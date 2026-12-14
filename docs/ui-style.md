@@ -195,3 +195,50 @@ fältet unitValueOre läses med oförändrat belopp och flyttas när styckvärde
 redigeras. Utelämnat fält i äldre uppdateringsanrop bevarar ett redan angivet
 värde; null tar bort det. Beräkningen använder heltal/BigInt i enheter om
 1/10 000 krona för att undvika flyttalsfel.
+
+## Interaktioner och fokus – etapp 4 (2026-12-14)
+
+Gemensamma tillstånd finns i workspace-interactions.css. Tokens: interaction-hover,
+interaction-pressed, interaction-focus, interaction-focus-offset, interaction-duration
+(120 ms), interaction-easing, interaction-radius, interaction-disabled-opacity och
+interaction-loading-opacity. Aktiv navigation och valda filter behåller sina
+befintliga regler; de uttrycker beständiga val. :active ger omedelbar tryckrespons.
+Bara nav-/profilknappar skalas till 0,98, aldrig fält, rader eller sparformulär.
+Reducerad rörelse tar bort denna skalning och interaktionsövergångarna. Ingen
+animation får fördröja kamera, anrop eller navigering. Blur animeras inte.
+
+Använd semantiska knappar/länkar och :focus-visible. Fält behåller :focus och
+:focus-within samt synlig fokusindikator även efter touch. Arbetsappen installerar
+en liten DOM-baserad hjälpare (workspace-focus.ts), utan React-state eller
+lyssnare per listpost. Ett fingertryck stänger av hoverregler via data-touch-input;
+mus/penna aktiverar dem igen. Mediafrågan kräver samtidigt hover och fine pointer.
+Det behövs på hybridenheter där en mus kan vara primär pekare under fingertryck.
+Ingen permanent klassificering eller skärmbredd används för input-modality.
+
+WebKit över HTTPS reproducerade :focus-visible efter programmatisk återställning
+till en pekaraktiverad knapp. Hjälparen märker bara den specifika återställda
+knappen/länken med data-pointer-focus, aldrig formulärfält. Markeringen rensas
+före tangenttryck, virtuell aktivering utan pekarhändelse och när fokus lämnar
+kontrollen. Tangentbord och hjälpmedel använder fortfarande native fokusheuristik.
+Ingen global outline:none eller blur efter klick. Verifiera VoiceOver fysiskt.
+
+BottomSheet öppnar native dialog och fokuserar rubriken utan scroll. På Safari
+etableras pekarens öppningsknapp före showModal, eftersom touch inte alltid
+fokuserar knappar. Native close äger återställningen. useLayoutEffect stänger
+före DOM-borttagning; inga efterföljande requestAnimationFrame-fokus får ligga i
+anropande komponenter. Fokusfällan hanterar även Shift+Tab från rubriken.
+Lightbox och signaturdialog delar livscykeln. Kontomenyn är en disclosure och
+återställer fokus synkront vid Escape; klick utanför behåller sitt nya mål.
+Vid byte från kontomeny till inställningar etableras profilknappen som returpunkt.
+En redan öppnad senare dialog skyddas mot fokus från den som stängs.
+
+Använd focusWithoutScroll för nödvändiga manuella fokuseringar utanför modalens
+native återställning. Lägg inte till privata blur-/focus-timers i nya komponenter.
+Vanlig sidnavigation och dess annonsering hanteras av Next. Överstyr inte
+ruttfokus med en gammal öppningsknapp efter navigering.
+
+När platsverifiering ersätter skannerns manuella fält fokuserar CountPlace sin
+produktrubrik lokalt i useLayoutEffect. Det håller fokus inne i samma dialog och
+lägger inte state eller effekter på inventeringslistan. En bokmärkt skanner saknar
+öppningsknapp; vid stängning används därför den redan synliga Skanna-knappen
+synkront som reservpunkt, utan väntande fokus över ruttbytet.

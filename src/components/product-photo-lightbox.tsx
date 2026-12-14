@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { showWorkspaceDialog } from "@/lib/workspace-focus";
 import { createPortal } from "react-dom";
 import { AppIcon } from "@/components/app-icon";
 import { ProductPhoto } from "@/components/product-photo";
@@ -17,21 +18,20 @@ export function ProductPhotoLightbox({ src, alt }: Props) {
 
   const close = useCallback(() => {
     setOpen(false);
-    window.requestAnimationFrame(() => triggerRef.current?.focus());
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
     const dialog = dialogRef.current;
     if (!dialog) return;
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    dialog.showModal();
+    const closeDialog = showWorkspaceDialog(dialog);
 
     return () => {
       document.body.style.overflow = previousOverflow;
-      if (dialog.open) dialog.close();
+      closeDialog();
     };
   }, [open]);
 

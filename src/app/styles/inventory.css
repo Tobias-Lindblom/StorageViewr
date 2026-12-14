@@ -4,7 +4,8 @@
 .inventory-create { font-weight: 400; }
 .inventory-card-list { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
 .inventory-card { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 11px 10px; border: 1px solid color-mix(in srgb, var(--color-line) 45%, transparent); border-radius: 9px; background: linear-gradient(110deg, color-mix(in srgb, var(--color-surface) 90%, var(--color-canvas)), color-mix(in srgb, var(--color-surface) 55%, var(--color-canvas))); transition: border-color 150ms ease, background-color 150ms ease; }
-.inventory-card:hover { border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-line)); background: var(--color-surface-raised); }
+@media (hover: hover) and (pointer: fine) {
+:where(html:not([data-touch-input])) .inventory-card:hover { border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-line)); background: var(--color-surface-raised); } }
 .inventory-card-marker { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 38px; height: 42px; border-radius: 7px; background: var(--color-surface-raised); color: var(--color-accent); }
 .inventory-card-marker.is-completed { color: var(--color-success); background: color-mix(in srgb, var(--color-success) 11%, var(--color-surface)); }
 .inventory-card-identity { flex: 1; min-width: 0; }
@@ -62,12 +63,14 @@
 .inventory-detail-notice { margin: 12px 0 0; padding: 10px; border: 1px solid color-mix(in srgb, var(--color-success) 25%, var(--color-line)); border-radius: 9px; background: color-mix(in srgb, var(--color-success) 6%, var(--color-surface)); color: var(--color-success); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
 .inventory-discrepancy-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .inventory-discrepancy-actions button { min-height: 36px; padding: 6px 9px; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--surface-2); color: var(--color-muted); font-size: 10px; line-height: 1.3; }
-.inventory-discrepancy-actions button:hover { border-color: var(--border-active); color: var(--color-foreground); }
+@media (hover: hover) and (pointer: fine) {
+:where(html:not([data-touch-input])) .inventory-discrepancy-actions button:hover { border-color: var(--border-active); color: var(--color-foreground); } }
 .inventory-discrepancy-actions button.is-selected { border-color: color-mix(in srgb, var(--color-accent) 68%, var(--border-subtle)); background: color-mix(in srgb, var(--color-accent) 12%, var(--surface-2)); color: var(--color-accent); }
 .inventory-detail-places { margin-top: 18px; }
 .inventory-place-list { display: grid; gap: 7px; padding: 0; margin: 0; list-style: none; }
 .inventory-place-row { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; min-height: 72px; padding: 10px; border: 1px solid color-mix(in srgb, var(--color-line) 45%, transparent); border-radius: 9px; background: linear-gradient(110deg, color-mix(in srgb, var(--color-surface) 90%, var(--color-canvas)), color-mix(in srgb, var(--color-surface) 55%, var(--color-canvas))); font-weight: 400; text-align: left; }
-.inventory-place-row:hover { border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-line)); background: var(--color-surface-raised); }
+@media (hover: hover) and (pointer: fine) {
+:where(html:not([data-touch-input])) .inventory-place-row:hover { border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-line)); background: var(--color-surface-raised); } }
 .inventory-place-identity { display: grid; flex: 1; min-width: 0; gap: 4px; }
 .inventory-place-identity > span:first-child { font-size: 14px; line-height: 1.3; overflow-wrap: anywhere; }
 .inventory-place-identity > span + span { font-size: 11px; line-height: 1.4; color: var(--color-muted); overflow-wrap: anywhere; }
@@ -125,7 +128,8 @@
 .inventory-signature-clear { flex-shrink: 0; min-height: 36px; padding: 6px 9px; border: 1px solid var(--color-line); border-radius: 7px; color: var(--color-accent); font-size: 12px; }
 .inventory-signature-clear:disabled { color: var(--color-muted); opacity: .55; }
 .inventory-signature-launch { display: grid; place-items: center; width: 100%; min-height: 112px; overflow: hidden; padding: 14px; border: 1px dashed color-mix(in srgb, var(--brand) 48%, var(--border-default)); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--brand) 4%, var(--surface-0)); color: var(--text-primary); text-align: center; transition: border-color 160ms var(--ease-standard), background-color 160ms var(--ease-standard); }
-.inventory-signature-launch:hover { border-color: var(--border-active); background: color-mix(in srgb, var(--brand) 7%, var(--surface-0)); }
+@media (hover: hover) and (pointer: fine) {
+:where(html:not([data-touch-input])) .inventory-signature-launch:hover { border-color: var(--border-active); background: color-mix(in srgb, var(--brand) 7%, var(--surface-0)); } }
 .inventory-signature-launch > span { display: grid; gap: 5px; }
 .inventory-signature-launch strong { color: var(--brand-light); font-size: 13px; }
 .inventory-signature-launch small { max-width: 270px; color: var(--text-secondary); font-size: 10px; line-height: 1.5; }
@@ -174,7 +178,9 @@
 .incoming-value-list span { margin-top: 3px; color: var(--text-secondary); font-size: 11px; font-variant-numeric: tabular-nums; }
 .incoming-value-row-actions { display: flex; flex-shrink: 0; gap: 4px; }
 .incoming-value-row-actions button, .incoming-value-form-actions > button:not(.button-secondary) { min-height: 36px; padding: 6px 8px; border-radius: var(--radius-sm); color: var(--text-secondary); font-size: 10px; }
-.incoming-value-row-actions button:hover, .incoming-value-form-actions > button:not(.button-secondary):hover { background: var(--surface-3); color: var(--text-primary); }
+@media (hover: hover) and (pointer: fine) {
+:where(html:not([data-touch-input])) .incoming-value-row-actions button:hover,
+:where(html:not([data-touch-input])) .incoming-value-form-actions > button:not(.button-secondary):hover { background: var(--surface-3); color: var(--text-primary); } }
 .incoming-value-total { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 0 2px; }
 .incoming-value-total span { color: var(--text-secondary); font-size: 11px; }
 .incoming-value-total strong { color: var(--text-primary); font-size: 15px; font-variant-numeric: tabular-nums; }

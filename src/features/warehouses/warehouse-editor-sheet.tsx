@@ -29,7 +29,7 @@ export function WarehouseEditorSheet({
 
   function close() {
     setOpen(false);
-    requestAnimationFrame(() => { if (onClose) onClose(); else trigger.current?.focus(); });
+    onClose?.();
   }
 
   return (

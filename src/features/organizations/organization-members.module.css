@@ -37,7 +37,8 @@
 .roleBadge { flex-shrink: 0; padding: 5px 8px; border: 1px solid var(--border-subtle); border-radius: 999px; background: var(--surface-2); color: var(--text-secondary); font-size: 11px; white-space: nowrap; }
 .roleBadge.admin { border-color: var(--border-default); color: var(--text-primary); }
 .manageButton { display: inline-flex; min-height: 36px; flex-shrink: 0; align-items: center; gap: 6px; padding: 7px 9px; border: 1px solid var(--border-subtle); border-radius: 8px; background: var(--surface-2); color: var(--text-secondary); font-size: 12px; font-weight: 650; }
-.manageButton:hover { border-color: var(--border-active); background: var(--glass-control-hover); color: var(--text-primary); }
+@media (hover: hover) and (pointer: fine) {
+:global(html:not([data-touch-input])) .manageButton:hover { border-color: var(--border-active); background: var(--glass-control-hover); color: var(--text-primary); } }
 .invitationActions { display: flex; align-items: center; gap: 8px; }
 .invitationActions button { min-height: 34px; color: var(--color-destructive); font-size: 12px; }
 .memberSheet { display: grid; gap: 18px; }

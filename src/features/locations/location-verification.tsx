@@ -24,7 +24,7 @@ export function LocationVerification({ data, admin }: { data: VerificationData; 
       </span>
       <span className="location-verification-action">Se verifiering<AppIcon name="chevron" width={10} height={12} /></span>
     </button>
-    {open && <BottomSheet title="Inventeringsstatus" onClose={() => { setOpen(false); trigger.current?.focus(); }}>
+    {open && <BottomSheet title="Inventeringsstatus" onClose={() => { setOpen(false); }}>
       <InventoryVerification data={data} />
       {admin && data.openDiscrepancies > 0 && <Link href="/discrepancies" className="button-secondary mt-4 w-full">
         Visa {data.openDiscrepancies} öppna avvikelser

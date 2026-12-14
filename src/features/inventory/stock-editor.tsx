@@ -145,7 +145,7 @@ export function StockEditor({
           <p className="mb-2 text-sm font-medium">Välj {scope.kind === "product" ? "lagerplats" : "produkt"}</p>
           <div className="max-h-56 overflow-y-auto overscroll-y-contain rounded-lg border border-line bg-canvas">
             {visibleChoices.map(item => <button key={item.id} type="button"
-              className="flex min-h-11 w-full items-center border-b border-line/60 px-4 py-3 text-left text-sm transition last:border-0 hover:bg-surface-raised"
+              className="flex min-h-11 w-full items-center border-b border-line/60 px-4 py-3 text-left text-sm transition last:border-0 workspace-hover-row"
               onClick={() => selectChoice(item.id)} disabled={pending}><span className="wrap-break-word">{item.label}</span></button>)}
           </div>
           {matching.length > visibleChoices.length && <p className="mt-2 text-xs text-muted">Skriv mer för att begränsa resultatet.</p>}

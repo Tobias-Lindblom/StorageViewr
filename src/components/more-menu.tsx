@@ -26,7 +26,7 @@ export function MoreMenu({ admin }: { admin: boolean }) {
 
   function close() {
     setPanel({ pathname, open: false });
-    requestAnimationFrame(() => trigger.current?.focus());
+
   }
 
   return <>

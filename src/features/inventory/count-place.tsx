@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { afterClientPaint, startClientTiming } from "@/lib/client-performance";
 import { AppIcon } from "@/components/app-icon";
 import { MaterialArrow } from "@/components/material-arrow";
@@ -38,9 +38,13 @@ export function CountPlace({
   onRecover: () => Promise<void>;
   onVerifiedSnapshot: () => void;
 }) {
+  const countHeading = useRef<HTMLHeadingElement>(null);
   const [rows, setRows] = useState<CountRow[]>(() => draft?.rows ?? createCountRows(place));
   const [snapshot, setSnapshot] = useState(draft?.snapshot ?? place);
   const [scanning, setScanning] = useState(() => !verified);
+  useLayoutEffect(() => {
+    if (!scanning) countHeading.current?.focus({ preventScroll: true });
+  }, [scanning]);
   const [confirmed, setConfirmed] = useState(false);
   const [replace, setReplace] = useState(false);
   const [localBusy, setBusy] = useState(false);
@@ -185,7 +189,7 @@ export function CountPlace({
           <fieldset disabled={busy || conflict || unknown} className="mt-6">
             <legend className="sr-only">Produkter att räkna</legend>
             <div className="mb-3 flex items-center justify-between gap-3">
-              <h3 className="text-base font-semibold">Produkter</h3>
+              <h3 ref={countHeading} tabIndex={-1} className="text-base font-semibold">Produkter</h3>
               <span className="text-xs text-muted">
                 {rows.length} {rows.length === 1 ? "produkt" : "produkter"}
               </span>
@@ -283,7 +287,7 @@ export function CountPlace({
                       <li key={choice.id} className="border-b border-line/60 last:border-0">
                         <button
                           type="button"
-                          className="min-h-14 w-full px-4 py-3 text-left text-sm transition hover:bg-surface-raised"
+                          className="min-h-14 w-full px-4 py-3 text-left text-sm transition workspace-hover-row"
                           onClick={() => addProduct(choice)}
                         >
                           <span className="block font-medium">{choice.name}</span>

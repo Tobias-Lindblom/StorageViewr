@@ -3,7 +3,8 @@
 .workspace-brand { letter-spacing: -0.02em; }
 .header-avatar { border-color: var(--border-subtle); background: var(--surface-3); font-weight: 600; }
 .profile-menu-trigger { border-radius: 50%; }
-.profile-menu-trigger:hover .header-avatar,
+@media (hover: hover) and (pointer: fine) {
+:where(html:not([data-touch-input])) .profile-menu-trigger:hover .header-avatar { border-color: var(--border-active); background: color-mix(in srgb, var(--brand) 12%, var(--surface-3)); } }
 .profile-menu-trigger[aria-expanded="true"] .header-avatar { border-color: var(--border-active); background: color-mix(in srgb, var(--brand) 12%, var(--surface-3)); }
 
 .mobile-dock {
@@ -62,7 +63,8 @@
 .more-navigation { gap: 1px; overflow: hidden; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-1); }
 .more-navigation-row { min-height: 68px; border: 0; border-radius: 0; background: transparent; }
 .more-navigation-row + .more-navigation-row { border-top: 1px solid var(--border-subtle); }
-.more-navigation-row:hover,
+@media (hover: hover) and (pointer: fine) {
+:where(html:not([data-touch-input])) .more-navigation-row:hover { border-color: var(--border-subtle); background: var(--brand-soft); } }
 .more-navigation-row[aria-current="page"] { border-color: var(--border-subtle); background: var(--brand-soft); }
 .more-navigation-icon,
 .profile-menu-icon { border-radius: var(--radius-sm); background: var(--surface-2); color: var(--brand); }
@@ -75,7 +77,8 @@
   box-shadow: var(--shadow-float);
 }
 .profile-menu-row { min-height: 48px; border-radius: var(--radius-sm); }
-.profile-menu-row:hover { background: var(--surface-2); }
+@media (hover: hover) and (pointer: fine) {
+:where(html:not([data-touch-input])) .profile-menu-row:hover { background: var(--surface-2); } }
 .profile-menu-section { border-color: var(--border-subtle); }
 .profile-menu-caption { color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; }
 
@@ -83,4 +86,5 @@
 .page-heading-title { letter-spacing: -0.035em; }
 .page-heading-description { color: var(--text-secondary); }
 .page-back { color: var(--text-secondary); }
-.page-back:hover { color: var(--brand); }
+@media (hover: hover) and (pointer: fine) {
+:where(html:not([data-touch-input])) .page-back:hover { color: var(--brand); } }

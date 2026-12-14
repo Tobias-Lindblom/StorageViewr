@@ -25,7 +25,7 @@ export function ScannerButton({ children, className, label = "Skanna lagerplats"
   }, [open]);
   function close() {
     setPanel({ pathname, open: false });
-    requestAnimationFrame(() => trigger.current?.focus());
+
   }
   return <>
     <button type="button" ref={trigger} className={className} aria-label={label}

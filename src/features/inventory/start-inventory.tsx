@@ -97,7 +97,7 @@ export function StartInventory({
           onClose={() => {
             if (!busy) {
               setOpen(false);
-              requestAnimationFrame(() => trigger.current?.focus());
+
             }
           }}
           footer={
@@ -212,7 +212,7 @@ export function StartInventory({
                             key={row.id}
                             className={
                               "flex min-h-12 cursor-pointer items-center gap-3 border-b border-line/50 px-4 transition last:border-0 " +
-                              (checked ? "bg-accent/10" : "hover:bg-surface-raised")
+                              (checked ? "bg-accent/10" : "workspace-hover-row")
                             }
                           >
                             <input

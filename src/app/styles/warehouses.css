@@ -4,7 +4,8 @@
 .warehouse-create { font-weight: 400; }
 .warehouse-card-list { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
 .warehouse-card { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 86px; padding: 10px; border: 1px solid color-mix(in srgb, var(--color-line) 45%, transparent); border-radius: 9px; background: linear-gradient(110deg, color-mix(in srgb, var(--color-surface) 90%, var(--color-canvas)), color-mix(in srgb, var(--color-surface) 55%, var(--color-canvas))); transition: border-color 150ms ease, background-color 150ms ease; }
-.warehouse-card:hover { border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-line)); background: var(--color-surface-raised); }
+@media (hover: hover) and (pointer: fine) {
+:where(html:not([data-touch-input])) .warehouse-card:hover { border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-line)); background: var(--color-surface-raised); } }
 .warehouse-card-marker { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 38px; height: 42px; border-radius: 7px; background: var(--color-surface-raised); color: var(--color-accent); }
 .warehouse-card-identity { display: grid; flex: 1; min-width: 0; gap: 3px; }
 .warehouse-card-identity > strong { font-size: 14px; line-height: 1.35; font-weight: 400; overflow-wrap: anywhere; }
@@ -25,12 +26,15 @@
 
 /* Warehouse cards link directly to scoped locations; their actions remain separate from the link. */
 .warehouse-card-row { display: flex; align-items: center; min-width: 0; border: 1px solid color-mix(in srgb, var(--color-line) 45%, transparent); border-radius: 9px; background: linear-gradient(110deg, color-mix(in srgb, var(--color-surface) 90%, var(--color-canvas)), color-mix(in srgb, var(--color-surface) 55%, var(--color-canvas))); transition: border-color 150ms ease, background-color 150ms ease; }
-.warehouse-card-row:hover { border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-line)); background: var(--color-surface-raised); }
+@media (hover: hover) and (pointer: fine) {
+:where(html:not([data-touch-input])) .warehouse-card-row:hover { border-color: color-mix(in srgb, var(--color-accent) 55%, var(--color-line)); background: var(--color-surface-raised); } }
 .warehouse-card-row .warehouse-card { flex: 1; border: 0; background: transparent; border-radius: inherit; }
 .warehouse-card-menu { flex-shrink: 0; align-self: center; z-index: auto; margin-right: 4px; }
 .warehouse-card-menu[data-open="true"] { z-index: 30; }
 .warehouse-more-trigger { display: flex; align-items: center; justify-content: center; width: 44px; min-height: 44px; border-radius: 7px; color: var(--color-muted); }
-.warehouse-more-trigger:hover, .warehouse-more-trigger[aria-expanded="true"] { background: var(--color-surface-raised); color: var(--color-accent); }
+@media (hover: hover) and (pointer: fine) {
+:where(html:not([data-touch-input])) .warehouse-more-trigger:hover { background: var(--color-surface-raised); color: var(--color-accent); } }
+.warehouse-more-trigger[aria-expanded="true"] { background: var(--color-surface-raised); color: var(--color-accent); }
 .warehouse-more-panel > .button-secondary { justify-content: flex-start; border: 0; background: transparent; font-weight: 400; }
 .location-warehouse-scope { display: flex; align-items: center; flex-wrap: wrap; gap: 7px 12px; margin: -3px 0 12px; color: var(--color-muted); font-size: 12px; }
 .location-warehouse-scope > a { display: inline-flex; align-items: center; flex-shrink: 0; gap: 5px; min-height: 36px; color: var(--color-accent); }

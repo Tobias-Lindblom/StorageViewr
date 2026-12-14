@@ -11,7 +11,7 @@ export function LocationScanner({ active = true, onResolved }: { active?: boolea
   const router = useRouter();
   const [places, setPlaces] = useState<Place[]>([]);
   const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => { if (places.length > 1) heading.current?.focus(); }, [places]);
+  useEffect(() => { if (places.length > 1) heading.current?.focus({ preventScroll: true }); }, [places]);
   if (places.length > 1) return <section className="scanner-choices">
     <h3 ref={heading} tabIndex={-1}>Välj lager</h3>
     <p>Platskoden finns i flera lager. Välj rätt lagerplats.</p>

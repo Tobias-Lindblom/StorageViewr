@@ -1,14 +1,21 @@
 /* Color hierarchy --------------------------------------------------------
    Neutral is the resting state. Brand marks primary, active and selected
    controls; semantic colors communicate operational state. */
-.button-secondary:hover {
+@media (hover: hover) and (pointer: fine) {
+:where(html:not([data-touch-input])) .button-secondary:hover {
   border-color: var(--border-strong);
   background: var(--surface-2);
 }
+}
 
-.mobile-nav-item:hover { color: var(--text-primary); }
-.mobile-nav-item.is-active,
-.mobile-nav-item.is-active:hover { color: var(--brand); }
+@media (hover: hover) and (pointer: fine) {
+
+:where(html:not([data-touch-input])) .mobile-nav-item:hover { color: var(--text-primary); }
+}
+@media (hover: hover) and (pointer: fine) {
+:where(html:not([data-touch-input])) .mobile-nav-item.is-active:hover { color: var(--brand); }
+}
+.mobile-nav-item.is-active { color: var(--brand); }
 .mobile-nav-item[href="/products"]:not(.is-active) .nav-icon { color: inherit; }
 
 .nav-scanner {
@@ -24,11 +31,15 @@
 .dashboard-health-heading h2 > svg { color: var(--brand); }
 .dashboard-card-heading > a,
 .dashboard-section-heading > a { color: var(--text-secondary); }
-.dashboard-card-heading > a:hover,
-.dashboard-section-heading > a:hover { color: var(--text-primary); }
+@media (hover: hover) and (pointer: fine) {
+:where(html:not([data-touch-input])) .dashboard-card-heading > a:hover,
+:where(html:not([data-touch-input])) .dashboard-section-heading > a:hover { color: var(--text-primary); }
+}
 
 .quick-action-neutral { border-color: var(--border-default); background: var(--surface-1); color: var(--text-secondary); }
-.quick-action-neutral:hover { border-color: var(--border-strong); color: var(--text-primary); }
+@media (hover: hover) and (pointer: fine) {
+:where(html:not([data-touch-input])) .quick-action-neutral:hover { border-color: var(--border-strong); color: var(--text-primary); }
+}
 .quick-action-success { border-color: var(--border-default); background: var(--surface-1); color: var(--success); }
 
 .metric-neutral { color: var(--text-secondary); }
@@ -65,15 +76,19 @@
   background: var(--surface-3);
   color: var(--icon-default);
 }
-.dashboard-overview-card:hover { background: var(--surface-2); }
+@media (hover: hover) and (pointer: fine) {
+:where(html:not([data-touch-input])) .dashboard-overview-card:hover { background: var(--surface-2); }
+}
 
 .product-filter-trigger,
 .location-filter-trigger {
   border-color: var(--border-default);
   color: var(--text-secondary);
 }
-.product-filter-trigger:hover,
-.location-filter-trigger:hover { border-color: var(--border-strong); color: var(--text-primary); }
+@media (hover: hover) and (pointer: fine) {
+:where(html:not([data-touch-input])) .product-filter-trigger:hover,
+:where(html:not([data-touch-input])) .location-filter-trigger:hover { border-color: var(--border-strong); color: var(--text-primary); }
+}
 .product-filter-trigger:has(.product-filter-dot),
 .location-filter-trigger:has(.location-filter-dot) { border-color: var(--border-active); color: var(--brand); }
 
@@ -105,13 +120,15 @@
   background: var(--success-soft);
   color: var(--success);
 }
-.organization-row:hover,
-.product-list-row:hover,
-.location-card:hover,
-.inventory-card:hover,
-.warehouse-card:hover,
-.inventory-place-row:hover,
-.location-verification:hover { border-color: var(--border-strong); }
+@media (hover: hover) and (pointer: fine) {
+:where(html:not([data-touch-input])) .organization-row:hover,
+:where(html:not([data-touch-input])) .product-list-row:hover,
+:where(html:not([data-touch-input])) .location-card:hover,
+:where(html:not([data-touch-input])) .inventory-card:hover,
+:where(html:not([data-touch-input])) .warehouse-card:hover,
+:where(html:not([data-touch-input])) .inventory-place-row:hover,
+:where(html:not([data-touch-input])) .location-verification:hover { border-color: var(--border-strong); }
+}
 .organization-row.is-selected { border-color: var(--border-active); background: var(--brand-soft); }
 .organization-selected-tag { border-color: var(--border-active); background: var(--brand-soft); color: var(--brand); }
 
@@ -123,10 +140,12 @@
   background: var(--surface-1);
   color: var(--text-primary);
 }
-.product-page-control:hover,
-.location-toolbar-action:hover,
-.location-edit-action:hover,
-.inventory-review-action-secondary:hover { border-color: var(--border-strong); background: var(--surface-2); }
+@media (hover: hover) and (pointer: fine) {
+:where(html:not([data-touch-input])) .product-page-control:hover,
+:where(html:not([data-touch-input])) .location-toolbar-action:hover,
+:where(html:not([data-touch-input])) .location-edit-action:hover,
+:where(html:not([data-touch-input])) .inventory-review-action-secondary:hover { border-color: var(--border-strong); background: var(--surface-2); }
+}
 
 .product-valuation-total dd { color: var(--text-primary); }
 .history-marker.is-neutral {
@@ -146,7 +165,9 @@
 .scanner-sheet,
 .profile-menu,
 .product-photo-lightbox-panel { border-color: var(--border-default); }
-.more-navigation-row:hover { background: var(--surface-2); }
+@media (hover: hover) and (pointer: fine) {
+:where(html:not([data-touch-input])) .more-navigation-row:hover { background: var(--surface-2); }
+}
 .more-navigation-row[aria-current="page"] { background: var(--brand-soft); }
 .more-navigation-row[aria-current="page"] .more-navigation-icon { color: var(--brand); }
 

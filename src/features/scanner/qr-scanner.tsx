@@ -22,7 +22,7 @@ export function QrScanner({ locationCode, description, resolveCode, actionLabel 
   const manualInput = useRef<HTMLInputElement>(null);
   const manualId = useId();
   const [manualOpen, setManualOpen] = useState(false);
-  useEffect(() => { if (manualOpen) manualInput.current?.focus(); }, [manualOpen]);
+  useEffect(() => { if (manualOpen) manualInput.current?.focus({ preventScroll: true }); }, [manualOpen]);
   const stopCamera = useRef<() => void>(() => {});
   const request = useRef<AbortController | null>(null);
   const resolving = useRef(false);

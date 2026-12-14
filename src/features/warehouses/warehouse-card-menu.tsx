@@ -1,5 +1,6 @@
 "use client";
 
+import { focusWithoutScroll } from "@/lib/workspace-focus";
 import { useEffect, useId, useRef, useState } from "react";
 import { AppIcon } from "@/components/app-icon";
 import { WarehouseEditorSheet } from "./warehouse-editor-sheet";
@@ -18,7 +19,7 @@ export function WarehouseCardMenu({ warehouse }: {
       if (event.target instanceof Node && !container.current?.contains(event.target)) setOpen(false);
     }
     function escape(event: KeyboardEvent) {
-      if (event.key === "Escape") { setOpen(false); trigger.current?.focus(); }
+      if (event.key === "Escape") { setOpen(false); focusWithoutScroll(trigger.current); }
     }
     document.addEventListener("pointerdown", outside);
     document.addEventListener("keydown", escape);
@@ -37,7 +38,7 @@ export function WarehouseCardMenu({ warehouse }: {
     <div id={id} className="product-more-panel warehouse-more-panel" hidden={!open}>
       <WarehouseEditorSheet initial={warehouse}
         label={<><AppIcon name="edit" width={18} height={18} />Redigera lager</>}
-        onOpen={() => setOpen(false)} onClose={() => trigger.current?.focus()} />
+        onOpen={() => { focusWithoutScroll(trigger.current); setOpen(false); }} />
     </div>
   </div>;
 }

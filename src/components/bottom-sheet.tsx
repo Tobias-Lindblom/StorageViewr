@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useLayoutEffect, useId, useRef, useState, type ReactNode } from "react";
+import { showWorkspaceDialog } from "@/lib/workspace-focus";
 import { createPortal } from "react-dom";
 
 export function BottomSheet({
@@ -24,6 +25,8 @@ export function BottomSheet({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  const heading = useRef<HTMLHeadingElement>(null);
+  const closeDialog = useRef<(() => void) | null>(null);
   const pointer = useRef<{
     id: number;
     x: number;
@@ -36,22 +39,20 @@ export function BottomSheet({
   const [closing, setClosing] = useState(false);
   const [drag, setDrag] = useState({ distance: 0, active: false });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = dialog.current;
     if (!element) return;
     const previousOverflow = document.body.style.overflow;
     const previousOverscroll = document.body.style.overscrollBehavior;
     const previousRootOverflow = document.documentElement.style.overflow;
-    element.showModal();
-    // WebKit otherwise focuses the full-width drag handle when the dialog
-    // opens, which paints a large focus ring across the top of the sheet.
-    element.focus({ preventScroll: true });
+    const close = showWorkspaceDialog(element, heading.current);
+    closeDialog.current = close;
     document.body.style.overflow = "hidden";
     document.body.style.overscrollBehavior = "none";
     document.documentElement.style.overflow = "hidden";
     return () => {
       exitAnimation.current?.cancel();
-      element.close();
+      close();
       document.body.style.overflow = previousOverflow;
       document.body.style.overscrollBehavior = previousOverscroll;
       document.documentElement.style.overflow = previousRootOverflow;
@@ -67,7 +68,7 @@ export function BottomSheet({
     setClosing(true);
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      element.close();
+      closeDialog.current?.();
       return;
     }
 
@@ -81,7 +82,7 @@ export function BottomSheet({
       { duration: 220, easing: "cubic-bezier(0.4, 0, 1, 1)", fill: "forwards" },
     );
     exitAnimation.current = animation;
-    animation.onfinish = () => element.close();
+    animation.onfinish = () => closeDialog.current?.();
   }
 
   // Mounted only after the user opens the panel.
@@ -89,7 +90,6 @@ export function BottomSheet({
     <dialog
       ref={dialog}
       id={id}
-      tabIndex={-1}
       aria-labelledby={titleId}
       className={"bottom-sheet print:hidden" + (variant === "default" ? "" : variant === "scanner" ? " scanner-sheet" : " navigation-sheet")}
       data-dragging={drag.active}
@@ -114,12 +114,12 @@ export function BottomSheet({
         );
         const first = focusable[0];
         const last = focusable[focusable.length - 1];
-        if (event.shiftKey && document.activeElement === first) {
+        if (event.shiftKey && (document.activeElement === first || document.activeElement === heading.current)) {
           event.preventDefault();
-          last?.focus();
+          last?.focus({ preventScroll: true });
         } else if (!event.shiftKey && document.activeElement === last) {
           event.preventDefault();
-          first?.focus();
+          first?.focus({ preventScroll: true });
         }
       }}
       onClick={(event) => {
@@ -186,11 +186,11 @@ export function BottomSheet({
         >
           <span
             aria-hidden="true"
-            className="h-1 w-10 rounded-full bg-muted/40 transition-colors group-hover:bg-accent/70"
+            className="h-1 w-10 rounded-full bg-muted/40 transition-colors"
           />
         </button>
         <div className="bottom-sheet-heading-row">
-          <h2 id={titleId} className="bottom-sheet-title">{title}</h2>
+          <h2 ref={heading} tabIndex={-1} id={titleId} className="bottom-sheet-title">{title}</h2>
         </div>
         {subtitle && <p className="bottom-sheet-subtitle">{subtitle}</p>}
       </div>

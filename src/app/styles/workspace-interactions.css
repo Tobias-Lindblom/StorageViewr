@@ -1,0 +1,63 @@
+/* Shared interaction states. Persistent selection remains in component rules. */
+@layer base {
+  body:has(.workspace-theme) {
+    --interaction-hover: rgb(188 224 233 / 0.08);
+    --interaction-pressed: rgb(137 231 217 / 0.12);
+    --interaction-focus: var(--brand-light);
+    --interaction-focus-offset: 3px;
+    --interaction-duration: 120ms;
+    --interaction-easing: var(--ease-standard);
+    --interaction-radius: var(--radius-md);
+    --interaction-disabled-opacity: 0.55;
+    --interaction-loading-opacity: 0.75;
+  }
+}
+body:has(.workspace-theme) :where(button, a[href], summary) {
+  -webkit-tap-highlight-color: transparent;
+  transition-duration: var(--interaction-duration);
+  transition-timing-function: var(--interaction-easing);
+}
+/* Keep native keyboard/assistive focus heuristics; do not suppress restored focus. */
+body:has(.workspace-theme) :is(button, a[href], summary):focus-visible {
+  outline: 2px solid var(--interaction-focus);
+  outline-offset: var(--interaction-focus-offset);
+}
+body:has(.workspace-theme) :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--interaction-focus);
+  outline-offset: var(--interaction-focus-offset);
+}
+body:has(.workspace-theme) :is(button, a[href], summary):active:not(:disabled):not([aria-disabled="true"]) {
+  background-color: var(--interaction-pressed);
+}
+body:has(.workspace-theme) :is(.mobile-nav-item, .profile-menu-trigger, .page-heading-back) {
+  border-radius: var(--interaction-radius);
+  transition-property: background-color, color, transform;
+}
+body:has(.workspace-theme) :is(.mobile-nav-item, .profile-menu-trigger):active:not(:disabled) {
+  transform: scale(0.98);
+}
+body:has(.workspace-theme) :is(button, input, select, textarea):disabled {
+  opacity: var(--interaction-disabled-opacity);
+}
+body:has(.workspace-theme) [aria-busy="true"] { cursor: progress; }
+body:has(.workspace-theme) button[aria-busy="true"] { opacity: var(--interaction-loading-opacity); }
+@media (prefers-reduced-motion: reduce) {
+  body:has(.workspace-theme) :where(button, a[href], summary) { transition-duration: 0s; }
+  body:has(.workspace-theme) :is(.mobile-nav-item, .profile-menu-trigger):active { transform: none; }
+}
+@media (forced-colors: active) {
+  body:has(.workspace-theme) :is(button, a[href], summary):focus-visible { outline-color: Highlight; }
+}
+
+body:has(.workspace-theme) .product-verification-strip { border-radius: inherit; }
+
+@media (hover: hover) and (pointer: fine) {
+  html:not([data-touch-input]) body:has(.workspace-theme) .workspace-hover-row:hover { background-color: var(--interaction-hover); }
+  html:not([data-touch-input]) body:has(.workspace-theme) .workspace-hover-danger:hover { background-color: var(--danger-soft); }
+}
+
+/* WebKit can paint :focus-visible on a programmatically restored pointer
+   target. This marker is never applied to fields and clears before key input. */
+body:has(.workspace-theme) :is(button, a[href], summary)[data-pointer-focus]:focus {
+  outline: none;
+}

@@ -32,7 +32,7 @@ export function LocationEditorSheet({
 
   function close() {
     setOpen(false);
-    requestAnimationFrame(() => trigger.current?.focus());
+
   }
 
   return (

@@ -18,6 +18,7 @@
 @import "./styles/semantic-colors.css";
 @import "./styles/workspace-theme.css";
 @import "./styles/workspace-controls.css";
+@import "./styles/workspace-interactions.css";
 
 @theme {
   --color-canvas: #08070d;
@@ -146,16 +147,16 @@
 }
 @layer components {
   .button {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-accent/40 px-4 py-2.5 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-60;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-accent/40 px-4 py-2.5 text-sm font-semibold text-white transition disabled:opacity-60;
     background: var(--brand-gradient);
     box-shadow: inset 0 1px 0 #ffffff20;
   }
   .button-receipt { background: color-mix(in srgb, var(--color-success) 35%, var(--color-canvas)); border-color: var(--color-success); box-shadow: inset 0 1px 0 #ffffff20; }
   .button-secondary {
-    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-medium text-foreground transition hover:border-accent/70 hover:bg-surface-raised disabled:opacity-60;
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-line bg-surface px-4 py-2.5 text-sm font-medium text-foreground transition disabled:opacity-60;
   }
   .stock-card { @apply grid min-w-0 gap-2 rounded-2xl border border-line/70 bg-surface p-4 sm:p-5; }
-  .quick-action { @apply flex min-h-18 min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-line bg-surface px-1 py-3 text-xs font-medium transition hover:bg-surface-raised; }
+  .quick-action { @apply flex min-h-18 min-w-0 flex-col items-center justify-center gap-2 rounded-xl border border-line bg-surface px-1 py-3 text-xs font-medium transition; }
   .quick-action-success { @apply border-success/30 bg-success/10 text-success; }
   .quick-action-neutral { @apply text-accent; }
   .panel { @apply rounded-[10px] border border-line/70 bg-surface p-4 sm:p-5; box-shadow: inset 0 1px 0 #ffffff05; }

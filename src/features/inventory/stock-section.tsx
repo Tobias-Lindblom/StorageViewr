@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { AppIcon } from "@/components/app-icon";
 import { BottomSheet } from "@/components/bottom-sheet";
 import type { StockData } from "./service";
@@ -49,11 +49,9 @@ export function StockSection({
     disabled: true,
     label: "Flytta material",
   });
-  const opener = useRef<HTMLElement | null>(null);
   const router = useRouter();
   function open(id = "", type: MovementType = "RECEIPT") {
     setInitialType(type);
-    opener.current = document.activeElement as HTMLElement;
     setStockAction({
       disabled: true,
       label: "Registrera lagerhändelse",
@@ -63,10 +61,9 @@ export function StockSection({
   }
   function close() {
     setSelection(null);
-    requestAnimationFrame(() => opener.current?.focus());
+
   }
   function openPlacement() {
-    opener.current = document.activeElement as HTMLElement;
     setPlacementAction({
       disabled: true,
       label: "Placera med 0 st",
@@ -76,17 +73,16 @@ export function StockSection({
   }
   function closePlacement() {
     setPlacing(false);
-    requestAnimationFrame(() => opener.current?.focus());
+
   }
   function openTransfer() {
-    opener.current = document.activeElement as HTMLElement;
     setTransferAction({ disabled: true, label: "Flytta material" });
     setTransferring(true);
     setNotice("");
   }
   function closeTransfer() {
     setTransferring(false);
-    requestAnimationFrame(() => opener.current?.focus());
+
   }
   function handleQuickAction(type: QuickActionType) {
     if (type === "TRANSFER") openTransfer();

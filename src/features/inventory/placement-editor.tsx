@@ -96,7 +96,7 @@ export function PlacementEditor({
                   <button
                     key={item.id}
                     type="button"
-                    className="flex min-h-11 w-full items-center border-b border-line/60 px-4 py-3 text-left text-sm transition last:border-0 hover:bg-surface-raised"
+                    className="flex min-h-11 w-full items-center border-b border-line/60 px-4 py-3 text-left text-sm transition last:border-0 workspace-hover-row"
                     onClick={() => setChoice(item.id)}
                     disabled={pending}
                   >

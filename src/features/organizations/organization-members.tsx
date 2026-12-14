@@ -43,7 +43,7 @@ export function OrganizationMembers({ initial }: {
     setMemberPending(false);
     setConfirmingRemove(false);
     setMemberError("");
-    requestAnimationFrame(() => memberOpener.current?.focus());
+
   }
 
   async function updateRole() {

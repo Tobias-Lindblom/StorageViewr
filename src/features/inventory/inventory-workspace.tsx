@@ -72,7 +72,6 @@ export function InventoryWorkspace({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const opener = useRef<HTMLElement | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const completed = data.status === "completed";
   const unresolved = Object.values(operations).some(operation=>operation.state === "saving" || operation.state === "checking" || operation.state === "unknown");
@@ -92,7 +91,6 @@ export function InventoryWorkspace({
     setPanelGeneration(generation.current);
     setActiveDraft(drafts.current.get(id));
     setVerifiedPlaceId(null);
-    opener.current = document.activeElement as HTMLElement;
     setPlaceId(id);
     setNotice("");
   }
@@ -101,10 +99,7 @@ export function InventoryWorkspace({
     setPlaceId(null);
     setVerifiedPlaceId(null);
     setReview(false);
-    requestAnimationFrame(() => {
-      if (opener.current?.isConnected) opener.current.focus();
-      else heading.current?.focus();
-    });
+
   }
   async function reload() {
     const sequence = ++readSequence.current;
@@ -204,7 +199,6 @@ export function InventoryWorkspace({
   }
   async function openReview() {
     if (busy) return;
-    opener.current = document.activeElement as HTMLElement;
     const opened = ++generation.current;
     setBusy(true); setError(""); setConfirmed(false); setSignatureDataUrl(null); setResolutions({});
     try {

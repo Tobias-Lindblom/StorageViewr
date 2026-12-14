@@ -27,7 +27,7 @@ export function DeleteLocation({
   function close() {
     setConfirming(false);
     setError("");
-    requestAnimationFrame(() => { if (onClose) onClose(); else trigger.current?.focus(); });
+    onClose?.();
   }
 
   async function remove() {
@@ -64,7 +64,7 @@ export function DeleteLocation({
       <button
         ref={trigger}
         type="button"
-        className={compact ? "" : "mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-rose-400/35 px-5 py-3 text-sm font-semibold text-destructive transition hover:bg-rose-400/10 sm:w-auto"}
+        className={compact ? "" : "mt-5 inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-rose-400/35 px-5 py-3 text-sm font-semibold text-destructive transition workspace-hover-danger sm:w-auto"}
         aria-haspopup="dialog"
         onClick={() => {
           setError("");
@@ -91,7 +91,7 @@ export function DeleteLocation({
               </button>
               <button
                 type="button"
-                className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-rose-400/40 bg-rose-950/40 px-4 py-3 text-sm font-semibold text-rose-100 transition hover:bg-rose-900/50 disabled:opacity-60"
+                className="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-rose-400/40 bg-rose-950/40 px-4 py-3 text-sm font-semibold text-rose-100 transition workspace-hover-danger disabled:opacity-60"
                 onClick={remove}
                 disabled={pending}
               >

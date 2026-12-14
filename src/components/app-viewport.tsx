@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { installWorkspaceInteractions } from "@/lib/workspace-focus";
 
 function editing(element: Element | null) {
   return element instanceof HTMLElement && (element.isContentEditable ||
@@ -11,6 +12,7 @@ function editing(element: Element | null) {
 }
 
 export function AppViewport() {
+  useEffect(installWorkspaceInteractions, []);
   useEffect(() => {
     const root = document.documentElement;
     const viewport = window.visualViewport;

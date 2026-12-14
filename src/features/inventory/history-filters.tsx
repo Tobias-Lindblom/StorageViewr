@@ -13,7 +13,7 @@ export function HistoryFilters({ q, kind, productId, locationId }: {
   const scope = new URLSearchParams(productId ? { productId } : locationId ? { locationId } : {});
   function close() {
     setOpen(false);
-    requestAnimationFrame(() => trigger.current?.focus());
+
   }
   return <>
     <button type="button" ref={trigger} className="product-filter-trigger" aria-haspopup="dialog"

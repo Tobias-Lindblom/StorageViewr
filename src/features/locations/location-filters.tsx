@@ -21,7 +21,7 @@ export function LocationFilters({ value, warehouses, admin, onApply, onReset }: 
   const filtered = Boolean(value.warehouseId || value.occupancy !== "all" || value.status !== "active");
   function close() {
     setOpen(false);
-    requestAnimationFrame(() => trigger.current?.focus());
+
   }
   function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();

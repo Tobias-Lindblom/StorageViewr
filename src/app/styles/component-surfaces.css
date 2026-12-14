@@ -66,10 +66,12 @@
 .location-card-list > li + li,
 .inventory-card-list > li + li,
 .history-list > li + li { border-top: 1px solid var(--border-subtle); }
-.product-list-row:hover,
-.location-card:hover,
-.inventory-card:hover,
-.history-row:hover { border-color: transparent; background: var(--surface-2); }
+@media (hover: hover) and (pointer: fine) {
+:where(html:not([data-touch-input])) .product-list-row:hover,
+:where(html:not([data-touch-input])) .location-card:hover,
+:where(html:not([data-touch-input])) .inventory-card:hover,
+:where(html:not([data-touch-input])) .history-row:hover { border-color: transparent; background: var(--surface-2); }
+}
 .product-list-photo { border-radius: var(--radius-sm); border: 0; }
 .product-list-name,
 .location-card-code,
@@ -117,7 +119,9 @@
 }
 .quick-action-success { border-color: var(--border-default); background: var(--surface-1); color: var(--color-success); }
 .quick-action-neutral { border-color: var(--border-default); background: var(--surface-1); color: var(--brand); }
-.quick-action:hover { border-color: color-mix(in srgb, currentColor 38%, var(--border-default)); background: var(--surface-2); filter: none; }
+@media (hover: hover) and (pointer: fine) {
+:where(html:not([data-touch-input])) .quick-action:hover { border-color: color-mix(in srgb, currentColor 38%, var(--border-default)); background: var(--surface-2); filter: none; }
+}
 
 .dashboard-card {
   border-color: var(--border-subtle);
@@ -142,7 +146,9 @@
   background: transparent;
 }
 .dashboard-overview-block .dashboard-overview-card + .dashboard-overview-card { border-left: 1px solid var(--border-subtle); }
-.dashboard-overview-block .dashboard-overview-card:hover { border-color: var(--border-subtle); background: var(--surface-2); }
+@media (hover: hover) and (pointer: fine) {
+:where(html:not([data-touch-input])) .dashboard-overview-block .dashboard-overview-card:hover { border-color: var(--border-subtle); background: var(--surface-2); }
+}
 .dashboard-overview-icon { border-radius: var(--radius-sm); }
 .dashboard-activity-overview .dashboard-activity-list {
   border-color: var(--border-subtle);
@@ -202,7 +208,9 @@
   border-radius: var(--radius-md);
   background: var(--surface-1);
 }
-.warehouse-card:hover { border-color: var(--border-active); background: var(--surface-2); }
+@media (hover: hover) and (pointer: fine) {
+:where(html:not([data-touch-input])) .warehouse-card:hover { border-color: var(--border-active); background: var(--surface-2); }
+}
 .warehouse-card-identity > strong { font-weight: 600; }
 .location-verification,
 .location-product-list,

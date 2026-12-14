@@ -58,7 +58,7 @@ export function ProductStockSummary({ total, verification, unitValue, admin }: {
         <AppIcon name="alert" width={16} height={16} />Visa {verification.openDiscrepancies} öppna avvikelser<AppIcon name="chevron" width={12} height={14} />
       </Link>}
     </section>
-    {open && <BottomSheet title="Inventeringsstatus" onClose={() => { setOpen(false); trigger.current?.focus(); }}>
+    {open && <BottomSheet title="Inventeringsstatus" onClose={() => { setOpen(false); }}>
       <InventoryVerification data={verification} />
     </BottomSheet>}
   </>;

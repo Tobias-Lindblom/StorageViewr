@@ -183,7 +183,6 @@ export function DashboardInsights({
           title="Lagerhälsa"
           onClose={() => {
             setOpen(false);
-            trigger.current?.focus();
           }}
         >
           <div className={"health-details-summary health-tone-" + healthTone}>

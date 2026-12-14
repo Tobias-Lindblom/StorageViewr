@@ -20,7 +20,7 @@ export function HistoryList({ items }: { items: HistoryItem[] }) {
   const trigger = useRef<HTMLButtonElement | null>(null);
   function close() {
     setSelected(null);
-    requestAnimationFrame(() => trigger.current?.focus());
+
   }
   return <>
     <ol className="history-list">
