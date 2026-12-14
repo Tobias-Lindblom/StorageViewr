@@ -242,3 +242,7 @@ produktrubrik lokalt i useLayoutEffect. Det håller fokus inne i samma dialog oc
 lägger inte state eller effekter på inventeringslistan. En bokmärkt skanner saknar
 öppningsknapp; vid stängning används därför den redan synliga Skanna-knappen
 synkront som reservpunkt, utan väntande fokus över ruttbytet.
+
+För dashboardens bokmärkta ?scan=1-panel tas frågan bort med Nexts stödda
+window.history.replaceState. Det undviker en ny servernavigation som annars kan
+ersätta returknappen efter stängning, särskilt vid reducerad rörelse.

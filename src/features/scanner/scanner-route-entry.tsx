@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { focusWithoutScroll } from "@/lib/workspace-focus";
 
@@ -14,11 +13,12 @@ const ScannerSheet = dynamic(
 export function ScannerRouteEntry() {
   const [open, setOpen] = useState(true);
   const resolved = useRef(false);
-  const router = useRouter();
   return open ? <ScannerSheet onResolved={() => { resolved.current = true; setOpen(false); }} onClose={() => {
     if (resolved.current) return;
     setOpen(false);
-    router.replace("/dashboard", { scroll: false });
+    // Only the scanner query changes; Next supports native history updates
+    // without replacing the underlying page and its native focus return target.
+    window.history.replaceState(null, "", "/dashboard");
     // A bookmarked scanner has no native opener. Use the existing navigation
     // synchronously; never schedule focus across a later route/dialog.
     if (document.activeElement === document.body) focusWithoutScroll(
