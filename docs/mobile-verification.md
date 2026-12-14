@@ -210,3 +210,29 @@ kör sedan node node_modules/@playwright/test/cli.js test --config playwright.mo
 Denna loopback-körning använder ignoreHTTPSErrors för ett tillfälligt testcertifikat.
 Det är ingen kontroll av certifikattillit på fysisk telefon. För telefonen gäller
 betrodd CA, korrekt SAN och nätåtkomst enligt förberedelserna ovan.
+
+### Förberett certifikat för telefonens testnamn
+
+Windows-hjälparen scripts/prepare-mobile-certificate.ps1 skapar en kortlivad lokal
+CA och ett servercertifikat för storageviewr.test utanför git i
+%LOCALAPPDATA%/StorageViewr/mobile-test-certs. Den ändrar inte datorns betrodda
+rötter och tar bort de tillfälliga signeringsnycklarna ur certifikatlagret efter
+export. Befintliga åtkomstfiler skrivs inte över. Ny katalog kan väljas med
+-CertificateDirectory. Denna hjälpare kräver Windows certifikatcmdlets.
+
+```powershell
+powershell -NoProfile -File scripts/prepare-mobile-certificate.ps1
+$mobileAccess = Get-Content "$env:LOCALAPPDATA/StorageViewr/mobile-test-certs/access.json" -Raw | ConvertFrom-Json
+$env:MOBILE_TEST_ORIGIN = $mobileAccess.origin
+$env:MOBILE_TEST_PFX = $mobileAccess.pfx
+$env:MOBILE_TEST_PFX_PASSWORD = $mobileAccess.password
+$env:MOBILE_TEST_BIND = '0.0.0.0'
+node --import tsx scripts/mobile-test-app.ts
+```
+
+Överför endast mobile-test-ca.cer till testtelefonen och aktivera certifikatets
+fulla tillit i iOS. Peka storageviewr.test mot datorns LAN-adress i testnätets DNS.
+Behåll PFX och access.json på datorn. Kontrollera origin och certifikattillit i
+Safari innan PWA:n installeras. Ta bort test-CA:n från telefonen efter provet.
+DNS, brandvägg och telefonens installation/tillit är fortfarande manuella
+kontrollpunkter; den automatiserade loopback-körningen verifierar inte dessa.

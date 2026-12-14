@@ -1,0 +1,23 @@
+{
+  "date": "2026-12-14",
+  "appRef": "2ebe29a",
+  "productionBuildId": "QFCm_l1r1R8B329J_xk5_",
+  "node": "v22.20.0",
+  "result": {
+    "passed": 8,
+    "failed": 0,
+    "skipped": 0,
+    "wholeRun": true,
+    "duration": "2.4 minutes"
+  },
+  "projects": [
+    "mobile-webkit-https (4 cases)",
+    "desktop-chromium-https (4 cases)"
+  ],
+  "isolation": "owned temporary replica set, explicit indexes, synthetic users/data",
+  "certificate": {
+    "automation": "short-lived loopback certificate; trust errors ignored only by automated clients",
+    "preparedPhoneCertificate": "storageviewr.test: strict CA chain and SAN loopback probe passed; no OS root trust installed"
+  },
+  "physicalIOS": "pending"
+}
