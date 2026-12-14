@@ -1,13 +1,15 @@
 import { test, expect, type Page, type TestInfo } from "@playwright/test";
+import { interactionEmail, interactionPassword } from "../fixtures/interaction-users";
 const headers = { Origin: "http://127.0.0.1:3100" };
-async function fixture(page: Page, info: TestInfo) {
+async function fixture(page: Page, info: TestInfo, seeded = false) {
   const post = async (path: string,data: unknown) => {
     const response = await page.request.post(path,{headers,data});
     expect(response.ok(),await response.text()).toBeTruthy();
     return (await response.json()).data;
   };
   const suffix = "save-"+info.project.name+"-"+Date.now();
-  await post("/api/auth/register",{name:"Count test",email:suffix+"@example.test",password:"e2e-sakert-losenord-2026"});
+  if (seeded) await post("/api/auth/login", { email: interactionEmail(info.parallelIndex), password: interactionPassword });
+  else await post("/api/auth/register",{name:"Count test",email:suffix+"@example.test",password:"e2e-sakert-losenord-2026"});
   await post("/api/organizations",{name:"Save fixture",slug:suffix});
   const warehouse = await post("/api/warehouses",{name:"Fixture",code:"SAVE"});
   const a = await post("/api/locations",{warehouseId:warehouse.id,zone:"A",shelf:"01",position:"01"});
@@ -120,6 +122,7 @@ test("late acknowledgment for A cannot close or populate the newly opened B pane
     await expect(page.getByRole("dialog")).toHaveAccessibleName("Räkna "+f.b.code);
     await expect(page.getByRole("dialog").getByRole("spinbutton")).toHaveCount(0);
     await expect(page.getByRole("dialog").getByRole("checkbox")).not.toBeChecked();
+    expect(await page.getByRole("dialog").evaluate(e=>e.contains(document.activeElement))).toBeTruthy();
   } finally {release();}
 });
 
@@ -191,4 +194,34 @@ test("legacy fallback with lost response stays unknown even when a newer server 
   await expect.poll(()=>reads).toBe(2);
   await expect(dialog.getByRole("alert")).toContainText("Den äldre serverns sparresultat är okänt");
   expect(puts).toBe(2);expect(recoveries).toBe(0);
+});
+
+
+test("closing the client after commit loses memory but never replays the operation", async ({ page }, info) => {
+  const f = await fixture(page, info, true);
+  let committed!: () => void, release!: () => void;
+  const proof = new Promise<void>(resolve => { committed = resolve; });
+  const held = new Promise<void>(resolve => { release = resolve; });
+  let puts = 0, operationId = "";
+  await page.route("**" + f.path + "/count/*", async route => {
+    if (route.request().method() !== "PUT") return route.continue();
+    puts++; operationId = route.request().postDataJSON().operationId;
+    const response = await route.fetch(); expect(response.ok()).toBeTruthy(); committed();
+    await held;
+    if (!page.isClosed()) await route.fulfill({ response });
+  });
+  try {
+    await f.open(f.a.code); await f.prepare("7"); await f.save(); await proof;
+    const context = page.context(); await page.close(); release();
+    const resumed = await context.newPage();
+    let newPuts = 0, recoveries = 0;
+    resumed.on("request", request => { if (request.url().includes(f.path + "/count/")) { if (request.method() === "PUT") newPuts++; else if (request.method() === "POST") recoveries++; } });
+    await resumed.goto("/inventories/" + f.inventory.id);
+    await expect(resumed.getByRole("progressbar", { name: "Räknade platser" })).toHaveAttribute("aria-valuenow", "1");
+    await expect(resumed.getByText(f.a.code + " har räknats och sparats.", { exact: true })).toHaveCount(0);
+    expect(puts).toBe(1); expect(newPuts).toBe(0); expect(recoveries).toBe(0);
+    // The test retains the ID externally; a killed client currently cannot do this.
+    const recovered = await context.request.post(f.path + "/count/" + f.a.id, { headers: { ...headers, "X-Inventory-Response": "place-v1", "X-Inventory-Operation": operationId } });
+    expect(recovered.ok()).toBeTruthy(); expect((await recovered.json()).data.outcome).toBe("saved");
+  } finally { release(); }
 });

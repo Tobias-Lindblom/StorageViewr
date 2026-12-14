@@ -1,0 +1,22 @@
+[
+  {
+    "name": "chromium",
+    "afterTouch": {
+      "focused": true,
+      "visible": false,
+      "outline": "rgb(191, 208, 216) none 3px",
+      "borderRadius": "0px",
+      "hover": false
+    }
+  },
+  {
+    "name": "webkit",
+    "afterTouch": {
+      "focused": true,
+      "visible": false,
+      "outline": "3px none rgb(191, 208, 216)",
+      "borderRadius": "0px",
+      "hover": false
+    }
+  }
+]

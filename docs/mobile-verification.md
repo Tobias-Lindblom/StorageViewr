@@ -125,7 +125,8 @@ fysiska tider med lokala HTTP-/tjänstemått eller syntetisk kamera.
 ## Etapp 4: separat HTTPS-miljö och bevarad referens (2026-12-14)
 
 Referens före appändringar: taggen `perf-stage4-before` (1ddcfe1), appkontrakt 376573b.
-Den bevarade produktionsbuilden i .next-e2e har BUILD_ID 3OlQUjYQ9D2D7duBl-g0l.
+Referensbuildens dokumenterade BUILD_ID var 3OlQUjYQ9D2D7duBl-g0l.
+.next-e2e används för nya tester; git-taggen är den beständiga referensen.
 Tidigare mätfiler ändras inte. För en annan dator: checka ut taggen i en separat
 arbetskopia och bygg den där, med samma Node 22, fixtures och instrumenteringsval.
 
@@ -140,7 +141,8 @@ Detta är en lokal testmiljö, inte en staging- eller produktionsdeployment.
 Förutsättning: ett PFX-testcertifikat vars SAN matchar telefonens lokala adress,
 signerat av en test-CA som är betrodd på iPhone (även full tillit aktiverad).
 Installera aldrig testets privata nyckel på telefonen. Lägg certifikat, lösenord
-och genererade åtkomstfiler utanför git, exempelvis i test-results/mobile.
+och genererade åtkomstfiler utanför git, exempelvis i en lokal certifikatkatalog. Playwright tömmer test-results vid start;
+förvara därför PFX utanför den katalogen vid automatiska HTTPS-prov.
 En förbiklickad TLS-varning räcker inte som verifierad kamera/PWA-miljö.
 
 Kör under Node 22 i en separat PowerShell-session:
@@ -157,11 +159,54 @@ node --import tsx scripts/mobile-test-app.ts
 Låt telefonens DNS peka testnamnet mot datorns LAN-adress, eller använd privat
 IP som finns i certifikatets SAN. Inga publika tunnlar eller produktionsdomäner.
 Logga in med test-results/mobile/access.json. Skriv ut labels.pdf på annan skärm
-eller papper. QR-länkarna måste öppna samma HTTPS-origin. För befintlig bevarad
-referensbuild: lägg till --reference-build; den byggs aldrig över av kommandot.
+eller papper. QR-länkarna måste öppna samma HTTPS-origin. För en redan identifierad .next-e2e-build: lägg till --existing-e2e-build;
+kommandot skriver då inte över den. Flaggan garanterar inte att builden är
+föreversionen: kontrollera alltid git-ref och BUILD_ID. För fysisk föreversion,
+använd taggen i separat arbetskopia och kopiera testriggen dit.
 Klientinstrumentering bestäms vid build och kan inte aktiveras i en gammal build
 med en runtime-flagga. Ny fysisk förebuild ska därför byggas på referenstaggen.
 
 Styrbar fysisk iPhone saknas i utvecklingsmiljön. Certifikattillit, LAN och
 Safari/PWA-kontroller är väntande användarkontroller; automatiserad WebKit
 räknas inte som fysisk iOS-acceptans. Ingen produktion ändras.
+
+### Manuellt jämförelseprotokoll för Safari och installerad PWA
+
+Kör samma sekvens separat på före-taggen och etapp 4. Fyll i modell, iOS/Safari-
+version, git-ref/BUILD_ID, origin, instrumenteringsval, nätprofil, kall/varm och
+orientering. Starta utan service-worker-cache från den andra versionen; använd
+skilda testorigins och förhindra blandade chunks. Behåll backend/index från 3B.
+
+| Steg | Förväntat utfall | Safari före/efter | PWA före/efter |
+| --- | --- | --- | --- |
+| Ny och upprepad Skanna | Omedelbar respons; kamera/decoder startar parallellt; notera behörighet separat | Väntar | Väntar |
+| QR, rätt/fel plats, manuell kod | Identifierad återkoppling före verifiering; ingen förtida räkning | Väntar | Väntar |
+| Räkna 0, tomt och tidigare antal; skanna om | Utkast bevaras, ändrad version ger konflikt | Väntar | Väntar |
+| Spara och fortsätt till nästa plats | Ett PUT; inget fullständigt GET i normalfallet; korrekt progress | Väntar | Väntar |
+| Stäng skanner, lagerhälsa, Mer, konto och sheet | Rätt returpunkt, ingen kvarliggande fyrkantig ram eller scrollförflyttning | Väntar | Väntar |
+| Finger, därefter tangentbord/mus på samma enhet | Ingen sticky hover; tydlig fokusram med Tab/Shift+Tab, Enter/Space och Escape | Väntar | Väntar |
+| VoiceOver, rotor och aktivering | Logisk fokusordning, ingen tappad kontext, fält/returpunkt annonseras | Väntar | Väntar |
+| Appbyte med/utan fält och kamera | Korrekta träffytor och kameracleanup; inga nya viewportförändringar i etapp 4 | Väntar | Väntar |
+| Flygplansläge före/efter PUT | Okänt resultat visas; ingen automatisk ny mutation; återkontroll ger eget kvitto | Väntar | Väntar |
+| Avsluta PWA-process efter skickat PUT, före känt svar | Servern kan ha sparat; minnesutkast/ID kan gå förlorade. Läs aktuellt läge utan automatisk omsändning | Väntar | Väntar |
+| Rotation/signering/PDF | Signatur och exakta historiska värden oförändrade | Väntar | Väntar |
+
+Vid OS-avslut: använd nätinspektion/testproxy för att hålla svaret efter servercommit,
+avsluta PWA:n i appväxlaren, öppna igen och kontrollera serverhistorik från en annan
+testenhet. Upprepa före commit och med avbruten anslutning. Skriv inte samma
+räkning igen förrän utfallet har undersökts. Automatisk klientstängning testar
+minnesgränsen men motsvarar inte iOS-processavslut eller kamerans OS-livscykel.
+
+Avgränsat förslag inför senare godkännande: spara endast operations-ID, tenant,
+session, plats och kontraktsversion beständigt **före** PUT, utan antal/signatur.
+Vid återstart ska rätt inloggad tenant kontrollera originaloperationen via 3B-API,
+aldrig automatiskt skicka PUT. Hantera lagringsfel, logout/tenantbyte och radering
+först efter känt utfall. Detta är inte implementerat och ingen offlinekö/TTL införs.
+Utkast kräver en separat integritets- och lagringsbedömning om de ska bevaras.
+
+Automatisk HTTPS/WebKit-körning: sätt MOBILE_TEST_ORIGIN=https://127.0.0.1:3443,
+MOBILE_TEST_PFX och MOBILE_TEST_PFX_PASSWORD (certifikatet utanför test-results),
+kör sedan node node_modules/@playwright/test/cli.js test --config playwright.mobile-https.config.ts.
+Denna loopback-körning använder ignoreHTTPSErrors för ett tillfälligt testcertifikat.
+Det är ingen kontroll av certifikattillit på fysisk telefon. För telefonen gäller
+betrodd CA, korrekt SAN och nätåtkomst enligt förberedelserna ovan.

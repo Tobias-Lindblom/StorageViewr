@@ -1,0 +1,22 @@
+{
+  "date": "2026-12-14",
+  "reference": "perf-stage4-before (1ddcfe1)",
+  "referenceProbe": {
+    "chromium": "No persistent outline in this tested pointer/manual-input sequence",
+    "webkit": "No persistent outline in this tested pointer/manual-input sequence",
+    "scannerRadius": "0px"
+  },
+  "standardStrategyProbe": {
+    "runtime": "production build, isolated HTTPS, WebKit 27.2 (Playwright 2370)",
+    "strategy": "native dialog close, explicit Safari opener established with preventScroll, no pointer-return marker",
+    "result": "reproduced solid outline after pointer close",
+    "cases": [
+      "scanner normal motion",
+      "scanner reduced motion",
+      "product health",
+      "More after keyboard then touch"
+    ]
+  },
+  "conclusion": "Pure focus-visible does not suffice in the shared WebKit restoration path. This does not establish that every physical iOS screenshot had the same cause.",
+  "physicalIOS": "pending"
+}

@@ -7,7 +7,7 @@ async function main() {
   const production = process.env.E2E_PRODUCTION === "1";
   const env = { ...process.env, APP_URL: "http://127.0.0.1:3100", NEXT_DIST_DIR: ".next-e2e",
     MONGODB_URI: mongo.getUri(), MONGODB_DB: "storageviewr-e2e", REGISTRATION_ENABLED: "true",
-    VERCEL_ENV: "preview", // Production runtime, isolated non-indexable test deployment.
+    STORAGEVIEWR_OWNED_TEST_DB: "1", VERCEL_ENV: "preview", // Production runtime, isolated non-indexable test deployment.
     SENTRY_DSN: "", NEXT_PUBLIC_SENTRY_DSN: "", SENTRY_AUTH_TOKEN: "",
   };
   let app: ChildProcess | undefined;
@@ -32,6 +32,9 @@ async function main() {
     app = spawn(process.execPath,["--conditions=react-server","--import","tsx","scripts/create-indexes.ts"],{stdio:"inherit",env});
     const indexed = await new Promise<number>(resolve=>{app!.once("exit",code=>resolve(code ?? 1));app!.once("error",()=>resolve(1));});
     if (indexed !== 0 || stopping) { process.exitCode = indexed || 1; return; }
+    app = spawn(process.execPath,["--conditions=react-server","--import","tsx","scripts/seed-interaction-users.ts"],{stdio:"inherit",env});
+    const seeded = await new Promise<number>(resolve=>{app!.once("exit",code=>resolve(code ?? 1));app!.once("error",()=>resolve(1));});
+    if (seeded !== 0 || stopping) { process.exitCode = seeded || 1; return; }
     if (production) {
       const built = await run(["build"]);
       if (built !== 0 || stopping) { process.exitCode = built || 1; return; }

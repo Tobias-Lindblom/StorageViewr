@@ -15,14 +15,14 @@ async function main() {
   const pfx = process.env.MOBILE_TEST_PFX;
   if (!pfx) throw new Error("MOBILE_TEST_PFX must point to a local test certificate; see docs/mobile-verification.md.");
   const tls = { pfx: readFileSync(pfx), passphrase: process.env.MOBILE_TEST_PFX_PASSWORD || "" };
-  const reference = process.argv.includes("--reference-build");
+  const reference = process.argv.includes("--existing-e2e-build");
   const dist = reference ? ".next-e2e" : ".next-mobile";
-  if (reference) console.log("REFERENCE BUILD", readFileSync(dist + "/BUILD_ID", "utf8").trim());
+  if (reference) console.log("EXISTING BUILD", readFileSync(dist + "/BUILD_ID", "utf8").trim());
   const mongo = await MongoMemoryReplSet.create({ replSet: { count: 1, storageEngine: "wiredTiger" } });
   const instrumented = process.env.MOBILE_TEST_PERFORMANCE === "1";
   const env = { ...process.env, APP_URL: origin.origin, NEXT_DIST_DIR: dist,
     MONGODB_URI: mongo.getUri(), MONGODB_DB: "storageviewr-mobile-synthetic", REGISTRATION_ENABLED: "true",
-    VERCEL_ENV: "preview", SENTRY_DSN: "", NEXT_PUBLIC_SENTRY_DSN: "", SENTRY_AUTH_TOKEN: "",
+    STORAGEVIEWR_OWNED_TEST_DB: "1", VERCEL_ENV: "preview", SENTRY_DSN: "", NEXT_PUBLIC_SENTRY_DSN: "", SENTRY_AUTH_TOKEN: "",
     PERFORMANCE_LOGGING: instrumented ? "1" : "0", NEXT_PUBLIC_PERFORMANCE_LOGGING: instrumented ? "1" : "0" };
   let child: ChildProcess | undefined;
   let stopping = false;
@@ -46,6 +46,7 @@ async function main() {
   }
   try {
     if (await run(["--conditions=react-server", "--import", "tsx", "scripts/create-indexes.ts"])) throw new Error("Index preparation failed");
+    if (await run(["--conditions=react-server", "--import", "tsx", "scripts/seed-interaction-users.ts"])) throw new Error("Synthetic account preparation failed");
     if (!reference && await run(["node_modules/next/dist/bin/next", "build"])) throw new Error("Production build failed");
     const exited = run(["node_modules/next/dist/bin/next", "start", "--hostname", "127.0.0.1", "--port", "3112"]);
     await new Promise<void>((resolve, reject) => { proxy.once("error", reject); proxy.listen(Number(origin.port || 443), process.env.MOBILE_TEST_BIND || "127.0.0.1", resolve); });
@@ -53,8 +54,8 @@ async function main() {
     try {
       let ready = false;
       for (let i = 0; i < 100 && !stopping; i++) {
-        const response = await client.get("/login");
-        if (response.ok()) { ready = true; break; }
+        const response = await client.get("/login", { timeout: 5000 }).catch(() => null);
+        if (response?.ok()) { ready = true; break; }
         await new Promise(resolve => setTimeout(resolve, 200));
       }
       if (!ready) throw new Error("Test app failed to start");
