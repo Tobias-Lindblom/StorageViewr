@@ -246,3 +246,7 @@ synkront som reservpunkt, utan väntande fokus över ruttbytet.
 För dashboardens bokmärkta ?scan=1-panel tas frågan bort med Nexts stödda
 window.history.replaceState. Det undviker en ny servernavigation som annars kan
 ersätta returknappen efter stängning, särskilt vid reducerad rörelse.
+
+preventScroll används vid öppning/retur, inte vid tangentbordets Tab-omslag.
+Tab/Shift+Tab måste kunna rulla panelens egen innehållsyta så att den fokuserade
+kontrollen blir synlig i ett långt formulär. Dokumentet förblir scrollåst.

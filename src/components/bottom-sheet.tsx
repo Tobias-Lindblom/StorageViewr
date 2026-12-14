@@ -116,10 +116,10 @@ export function BottomSheet({
         const last = focusable[focusable.length - 1];
         if (event.shiftKey && (document.activeElement === first || document.activeElement === heading.current)) {
           event.preventDefault();
-          last?.focus({ preventScroll: true });
+          last?.focus();
         } else if (!event.shiftKey && document.activeElement === last) {
           event.preventDefault();
-          first?.focus({ preventScroll: true });
+          first?.focus();
         }
       }}
       onClick={(event) => {
