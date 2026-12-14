@@ -121,3 +121,47 @@ vid senare jämförelse.
 Dokumentera enhet/OS, Safari/Chrome/PWA, nät, antal prov, P50/P95 och
 observerat utfall. Behåll före- och efterversioner åtskilda och blanda inte
 fysiska tider med lokala HTTP-/tjänstemått eller syntetisk kamera.
+
+## Etapp 4: separat HTTPS-miljö och bevarad referens (2026-12-14)
+
+Referens före appändringar: taggen `perf-stage4-before` (1ddcfe1), appkontrakt 376573b.
+Den bevarade produktionsbuilden i .next-e2e har BUILD_ID 3OlQUjYQ9D2D7duBl-g0l.
+Tidigare mätfiler ändras inte. För en annan dator: checka ut taggen i en separat
+arbetskopia och bygg den där, med samma Node 22, fixtures och instrumenteringsval.
+
+`scripts/mobile-test-app.ts` använder en egen tillfällig MongoDB-replika,
+skapar samtliga index före start, seedar endast syntetiska testdata och genererar
+riktiga QR-etiketter med testets origin. Ingen extern databas-URI accepteras.
+Miljön har produktionsbuild, separat distDir .next-mobile, inga Sentry-uppgifter,
+valbar instrumentering och en lokal TLS-proxy som bevarar API-huvuden. Den
+binder till loopback som standard. Databasen försvinner när processen stoppas.
+Detta är en lokal testmiljö, inte en staging- eller produktionsdeployment.
+
+Förutsättning: ett PFX-testcertifikat vars SAN matchar telefonens lokala adress,
+signerat av en test-CA som är betrodd på iPhone (även full tillit aktiverad).
+Installera aldrig testets privata nyckel på telefonen. Lägg certifikat, lösenord
+och genererade åtkomstfiler utanför git, exempelvis i test-results/mobile.
+En förbiklickad TLS-varning räcker inte som verifierad kamera/PWA-miljö.
+
+Kör under Node 22 i en separat PowerShell-session:
+
+```powershell
+$env:MOBILE_TEST_ORIGIN = 'https://storageviewr.test:3443'
+$env:MOBILE_TEST_PFX = 'C:\local-test-certs\storageviewr.pfx'
+$env:MOBILE_TEST_PFX_PASSWORD = '<lokalt certifikatlösenord>'
+$env:MOBILE_TEST_BIND = '0.0.0.0' # bara på betrott test-LAN, begränsa brandväggen
+$env:MOBILE_TEST_PERFORMANCE = '1' # annars 0; samma värde före/efter
+node --import tsx scripts/mobile-test-app.ts
+```
+
+Låt telefonens DNS peka testnamnet mot datorns LAN-adress, eller använd privat
+IP som finns i certifikatets SAN. Inga publika tunnlar eller produktionsdomäner.
+Logga in med test-results/mobile/access.json. Skriv ut labels.pdf på annan skärm
+eller papper. QR-länkarna måste öppna samma HTTPS-origin. För befintlig bevarad
+referensbuild: lägg till --reference-build; den byggs aldrig över av kommandot.
+Klientinstrumentering bestäms vid build och kan inte aktiveras i en gammal build
+med en runtime-flagga. Ny fysisk förebuild ska därför byggas på referenstaggen.
+
+Styrbar fysisk iPhone saknas i utvecklingsmiljön. Certifikattillit, LAN och
+Safari/PWA-kontroller är väntande användarkontroller; automatiserad WebKit
+räknas inte som fysisk iOS-acceptans. Ingen produktion ändras.
