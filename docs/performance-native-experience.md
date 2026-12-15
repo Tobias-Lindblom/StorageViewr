@@ -1,7 +1,7 @@
 # Performance & Native App Experience
 
-Uppdaterad 2026-12-11. Etapp 0–1 är godkänd, etapp 2 är genomförd och
-etapp 3A är genomförd och automatiskt slutverifierad. Etapp 3B är genomförd och automatiskt slutverifierad. Fysiska mobilprov återstår.
+Uppdaterad 2026-12-15. Etapp 0–1 är godkänd, etapp 2 är genomförd och
+etapp 3A är genomförd och automatiskt slutverifierad. Etapp 3B är godkänd. Etapp 4 är implementerad och funktionellt automatiskt verifierad enligt slutrapporten nedan. Fysisk acceptans och stabil prestandabedömning återstår.
 Utgångspunkt: main, 0f57609364c05fa6684cdb993f9466fca1daf490. Arbetskatalogen var ren.
 Större produktfunktioner och redesign är frysta under sprinten.
 
@@ -9,8 +9,8 @@ Större produktfunktioner och redesign är frysta under sprinten.
 
 Produktkärnan är transaktionsskyddad och väl testad. Den ursprungliga granskningen nedan avser etapp 0–1.
 Aktuella förändringar och mätresultat för godkända etapp 2, 3A och 3B redovisas
-längst ned. Etapp 3B godkändes med kompletteringar 2026-12-11. Etapp 3C, global fokushantering och större PWA-ändringar kräver
-nytt godkännande enligt sprintunderlaget. PDF-utseende, innehåll, beräkningar och historiska underlag
+längst ned. Etapp 3B godkändes med kompletteringar 2026-12-11. Etapp 4 och dess avgränsade fokusarbete godkändes 2026-12-14. Etapp 3C och större PWA-ändringar kräver
+fortsatt nytt godkännande enligt sprintunderlaget. PDF-utseende, innehåll, beräkningar och historiska underlag
 är skyddade. Ingen produktionsdatabas används av tester eller mätkommandot.
 
 Granskningen omfattar README, package, architecture, requirements,
@@ -1096,3 +1096,388 @@ Beroendediagnostik: installera exakt mongoose@9.12.2 och mongodb@7.8.0 med npm -
 Kvarvarande risker är P95-spikar, manuell mobil-/PWA-/nätverifiering, minnesbaserade utkast, äldre servers okända mutationsutfall och växande kvittolagring utan automatisk gallring. Ett unikt operationsindex och bevarade huvuden genom proxy är releasekrav. Gallring kräver en separat bevis-/retentionsdesign; inga aktiva spärrar får försvinna. Ingen beständig offlinekö, generell fokushantering eller ny produktfunktion införs.
 
 Rekommendation: genomför de väntande fysiska mobil- och stagingkontrollerna först. Därefter prioriteras etapp 4 (Native Touch Experience) framför en bred 3C-refaktor, eftersom full GET nu bara återstår vid inträde, granskning/avslut och uttrycklig kompatibilitetssynk. Behåll 3C som avgränsat alternativ om staging visar att dessa fulla läsningar faktiskt stör arbetsflödet vid stor skala. Varken 3C, global fokushantering eller etapp 4 påbörjas utan nytt godkännande.
+
+
+## Etapp 4 – Native Touch Experience (2026-12-14)
+
+Etapp 3B är godkänd som implementerad och automatiskt verifierad. Fysisk acceptans,
+staging och produktionsgodkännande är separata väntande kontrollpunkter. Etapp 3C
+skjuts upp tills verkliga mätningar motiverar full-läsningsoptimering. Etapp 5 är
+inte påbörjad. Ingen push eller ändring av produktion ingår i denna leverans.
+
+### Referens och säker mobilmiljö
+
+Före appändringarna skapades taggen perf-stage4-before på 1ddcfe1. Den refererar
+till godkänt 3B-kontrakt 376573b och samtliga oförändrade baslinjefiler. Det första
+HTTPS-provet använde befintlig .next-e2e BUILD_ID 3OlQUjYQ9D2D7duBl-g0l. Nya
+E2E-byggen ersätter denna arbetsartefakt; beständig jämförelseversion är git-taggen.
+Bygg föreversionen i en separat arbetskopia vid fysisk jämförelse.
+
+scripts/mobile-test-app.ts startar produktionsbuild med egen tillfällig
+MongoMemoryReplSet, alla nödvändiga index, syntetisk användare/organisation,
+produkt, två platser, inventering och riktiga QR-etiketter. TLS-nyckeln anges
+lokalt; origin tillåter endast loopback/privat LAN/testnamn. Proxy bevarar
+headers, inklusive operationskontraktet. Next lyssnar på loopback och TLS bindar
+till loopback om inte LAN-bindning uttryckligen väljs. Ingen produktionsdatabas
+eller produktionsdomän används. Mätning kan väljas vid build med
+MOBILE_TEST_PERFORMANCE=1. .next-mobile har egen utdata och ignoreras av git/lint.
+
+Miljön har körts automatiskt över HTTPS. Ett separat strikt loopback-prov med
+förberedd test-CA verifierade serverns CA-kedja och SAN för storageviewr.test.
+Playwrights loopback-prov ignorerar däremot betrodd-CA-kontrollen; telefonens
+installation och tillit, LAN och fysisk kamera/PWA är därför
+fortfarande väntande. Styrbar fysisk iPhone finns inte i utvecklingsmiljön.
+Fullständiga instruktioner och separata Safari-/PWA-protokoll finns i
+[mobile-verification.md](mobile-verification.md).
+
+### Identifierade mekanismer och beslut
+
+- Ursprungligt fokusprov i Chromium och WebKit över HTTPS reproducerade inte
+  den kvarliggande ramen i just den testsekvensen. Skanna-knappens beräknade
+  border-radius var 0 px. Detta får inte generaliseras till fysisk iOS.
+- Befintliga fokusregler använder :focus-visible, men många komponenter anropade
+  focus utan preventScroll och flera använde en senare requestAnimationFrame.
+  Native dialog hade dessutom egen återställning. Detta gav dubbla ägare och
+  risk att gammal fokusåterställning kördes efter en ny panel.
+- I den gemensamma native-livscykeln behöver Safari först få rätt returknapp,
+  eftersom touch inte alltid fokuserar en knapp. Utan komplettering reproducerade
+  WebKit 27.2 en solid :focus-visible-ram efter pekarstängning av Skanna, lagerhälsa
+  och Mer. Se [tekniskt prov](test-evidence/stage4-focus-reproduction.json) och
+  [ursprungligt referensprov](test-evidence/stage4-focus-before.json).
+- Generella hoverregler och kvarvarande Tailwind-hoverklasser gällde touch.
+  Mediafrågor räcker inte ensamma för en hybrid med primär mus och fingertryck.
+- Manuell verifiering tog bort det fokuserade kodfältet. Fokus kunde då hamna på
+  body trots att nästa platsdialog var öppen; detta reproducerades av den nya
+  kontrollen av ett sent A-kvitto medan B var öppnad.
+
+Standarden anger native återställning utan scroll vid dialogstängning
+([WHATWG](https://html.spec.whatwg.org/multipage/interactive-elements.html#close-the-dialog)).
+WebKit beskriver också problem med :focus-visible vid programmatisk dialogöppning
+([WebKit 309245](https://bugs.webkit.org/show_bug.cgi?id=309245)). Dessa källor
+förklarar mekanismerna; de bevisar inte orsaken till varje fysisk referensbild.
+
+### Genomförd strategi
+
+workspace-focus.ts är en liten central DOM-hjälpare installerad en gång av
+AppViewport. Den lägger inte React-state eller lyssnare på lager-/inventeringsrader.
+:focus-visible är huvudregeln. Bara en specifik programmatisk pekarretur får
+markeringen data-pointer-focus; formulärfält omfattas aldrig. Tangenttryck,
+virtuell aktivering utan pekarhändelse och focusout rensar markeringen. Ingen
+permanent enhetsklassificering, skärmbreddsbaserad input-modality, global blur
+eller global outline:none införs. Fysisk VoiceOver behöver fortfarande verifieras.
+
+Hover kräver hover:hover och pointer:fine samt att den senaste faktiska pekaren
+inte är touch. Mus/penna återaktiverar hover direkt. Aktiva flikar, öppna menyer
+och valda chips behåller separata regler. Tryckrespons använder gemensam
+bakgrund och 120 ms-token; enbart nav-/profilknappar skalas till 0,98.
+Reducerad rörelse tar bort skalning/övergångar. Inga blur-animationer, API-väntetider,
+kameraväntetider eller nya övergångsväntor införs.
+
+BottomSheet använder showModal/close och rubrikfokus med preventScroll. Dess
+useLayoutEffect stänger före DOM-borttagning så att native återställning fungerar.
+Fördröjda komponentegna fokusåterställningar har tagits bort. Lightbox och
+signaturdialog delar samma livscykel; signaturens ritning/snapshots/PDF-data ändras
+inte. Fokusfällan hanterar Shift+Tab även från rubriken. En redan öppnad senare
+modal skyddas mot den tidigare modalens stängning.
+
+Kontomenyn är fortsatt en disclosure: Escape ger synkron retur, klick utanför
+behåller sitt nya mål. Övergång till konto-/företags-/lagerinställningar etablerar
+en synlig returpunkt innan menyraden döljs. Bokmärkt Skanna använder befintlig
+synlig navknapp som synkron reservpunkt. Annan ruttnavigation och annonsering
+hanteras av Next. CountPlace fokuserar sin produktrubrik lokalt när skannern
+ersätts av räkningsformuläret. Inget extra list-state, ingen full GET och inget
+nytt mutationsanrop läggs till.
+
+### API, arkitektur och skyddad funktionalitet
+
+API-kontrakt före/efter är **identiskt med 3B**: place-v1 med samma operation-ID
+i kropp och headers, atomärt CountSaved-kvitto, POST-kontroll/fence, strikt legacy-
+fallback, globala/platsbaserade revisioner och samma snapshots/tenantkontroller.
+Inga routes, serverfunktioner, modeller, beräkningar, beroenden eller service
+worker-regler har ändrats. Normal räkning har fortsatt noll fullständiga GET.
+PDF-rapporter, historiska underlag och affärslogik är oförändrade.
+
+Berörda appfiler: globals.css och gemensamma styles (inklusive nya
+workspace-interactions.css), workspace-focus.ts; BottomSheet, AppViewport,
+AccountMenu, MoreMenu och ProductPhotoLightbox; scannerknapp/-rutt och enbart
+preventScroll vid manuellt scanner-/valrubrikfokus; ProductStockSummary,
+LocationVerification, dashboardens hälsopanel; inventeringens CountPlace,
+InventoryWorkspace, historikfilter/-detaljer, lagerhändelser, startpanel och
+signaturdialogens fokuslivscykel; plats-/lagerredigering, platsborttagning,
+medlemspanel och rapport-/medlemsmodulers hoverregler. Se commits för exakt fillista.
+Interaktionstokens och regler dokumenteras i [ui-style.md](ui-style.md).
+
+Testriggen kompletteras med HTTPS-konfiguration, syntetisk användarseedning,
+nya native-touch-fall, förstärkt sent-svar-fokusprov och klientstängningsprov.
+Nya fall loggar in med separata sessionscookies per prov och använder egna
+organisationer. Säkerhetsgränser för registrering/inloggning ändras inte. Seedningen
+kräver launcherns flagga, loopback-URI och en av de två ägda temporära databasernas
+namn; den läser inte .env och kan inte användas med en extern databasadress.
+
+### Slutlig automatiserad verifiering av etapp 4
+
+Slutlig appversion är 47baa7b; förstärkt testversion är bc26a6c. Samtliga
+nedanstående körningar använder Node 22.20.0. Appkoden ändrades inte mellan
+dessa slutkörningar. Produktionsbuild och testdatabas är lokala och isolerade.
+
+| Kontroll | Slutresultat | Underlag |
+| --- | --- | --- |
+| Lint och typecheck | Godkända efter sista källkodsändringen | [Quality](test-evidence/stage4-quality.json) |
+| Integration/enhet | 136/136, 0 fel | [Quality](test-evidence/stage4-quality.json) |
+| Produktionsbuild utan instrumentering | Godkänd; BUILD_ID C2WaaUHoMa2pRVgH0s_qf | [Quality](test-evidence/stage4-quality.json) |
+| Full produktions-E2E, Chromium desktop/mobil | 58 godkända, 6 avsiktligt hoppade, 0 fel; en sammanhängande körning, 2 workers, 0 retries, 7,1 min | [E2E](test-evidence/stage4-e2e.json) |
+| Fokuserad HTTPS, WebKit/Chromium | 8/8, 0 fel eller hoppade; en sammanhängande körning | [HTTPS](test-evidence/stage4-https.json) |
+| Beroendeaudit, moderate | 0 sårbarheter | [Quality](test-evidence/stage4-quality.json) |
+| Fysisk iPhone Safari/PWA/VoiceOver | Väntar | [Protokoll](mobile-verification.md) |
+
+E2E-baslinjens 48 godkända och 6 avsiktligt hoppade fall är bevarade. Tio nya
+fall tillkommer: åtta interaktionsfall och två klientstängningsfall. Befintliga
+timeouts och prestandaassertions är oförändrade. Kontroll av fokus i en senare
+öppnad platsdialog och synlighet efter tangentbordsomslag har förstärkts.
+
+Interaktionsproven omfattar touch på Skanna och lagerhälsa, normal/reducerad
+rörelse, manuell fältfokus, aktiv produktflik, bokmärkt skanner, korrekt retur,
+Tab/Shift+Tab/Enter/Space/Escape, native dialogfälla, kontomeny och Mer, virtuell
+aktivering, scrollbevarande samt synlig sista länk i lång panel. Hybridprovet
+växlar verklig mus-hover och syntetisk touch på en kontext vars CSS-primärpekare
+är fine; det är inte ett fysiskt hybridprov. WebKit 27.2 över HTTPS är inte iOS.
+
+Tidiga diagnostiska körningar var inte gröna: bland annat en felaktig
+skärmbreddsberoende testlocator, osäker HTTP-origin i WebKit, för lång syntetisk
+beskrivning, otillräcklig scrollhöjd och ett hybridprov med coarse primärpekare
+rättades i testuppställningen. Fler registreringar slog i den verkliga globala
+registreringsgränsen; nya interaktionsfall seedar därför egna syntetiska konton
+innan appstart. Ingen produktionsgräns höjdes. Appfelen med borttaget manuellt
+fält, bokmärkt skanner vid reducerad rörelse och osynlig tangentbordsretur i
+lång panel rättades före de fullständiga slutkörningarna ovan.
+
+Fault injection när en klient stängs efter commit kan logga abortIncoming 500
+för den avbrutna anslutningen. Provets återhämtning visar att originalkvittot
+fortfarande är sparat och ingen automatisk PUT sker. Fel QR-plats ger avsiktlig
+404. Dessa injicerade utfall redovisas separat från den gröna kvalitetssviten.
+
+Granskningen av arbetsytan omfattar dashboard, produkter och produktformulär,
+platser och platsdetaljer, inventering, avvikelser, lagerhälsa, inleverans,
+historik, rapporter/dokument, navigation, konto, menyer, scanner och dialoger.
+Gemensamma kontroller och hoverregler används; rapport- och medlemsmodulernas
+lokala CSS får samma guard. Ingen sidvis redesign eller ändring av affärsflöden
+har genomförts.
+
+### Prestanda efter etapp 4: historik och kontrollpar (2026-12-15)
+
+Den första kompletta eftermätningen gav högre tider än den godkända 3B-serien.
+Dessa resultat är bevarade och får inte ersättas med enbart den snabbaste omkörningen.
+Alla tal nedan är P50 / P95 i ms. Historisk 3B → första etapp 4:
+
+| Fixture | PUT före → efter | Submit → paint-proxy före → efter |
+| --- | --- | --- |
+| 40/10 | 58,5 / 75,3 → 70,9 / 98,1 | 74,7 / 95,6 → 112,4 / 206,2 |
+| 100/40 | 53,0 / 64,5 → 68,6 / 96,1 | 70,1 / 146,0 → 115,0 / 132,4 |
+| 500/100 | 49,9 / 62,1 → 76,0 / 138,5 | 71,6 / 106,8 → 182,7 / 289,5 |
+| 2000/200 | 56,5 / 77,9 → 82,9 / 128,3 | 161,7 / 311,4 → 171,7 / 344,7 |
+| 2000/200, 500 rader | 272,7 / 389,7 → 279,7 / 395,9 | 415,2 / 456,4 → 678,7 / 1057,2 |
+| 2000/200, tom | 49,4 / 57,6 → 54,4 / 85,0 | 123,6 / 147,5 → 133,7 / 252,0 |
+
+Underlag: [historisk godkänd 3B](performance-3b-http-after.json) och
+[första etapp 4](performance-4-http-after.json). Även oförändrad diagnostisk full
+GET blev långsammare. Historiska körningar räcker därför inte för att avgöra
+orsak eller tillskriva skillnaden fokusarbetet.
+
+En separat checkout av perf-stage4-before (1ddcfe1) byggdes och mättes på samma
+dator, följd av aktuell etapp 4 (bc26a6c, app 47baa7b), utan andra bygg-/testjobb
+parallellt med mätproven. Samma oförändrade benchmarkskript, fixtures, index,
+Node 22.20.0, MongoDB 7.0.24, Mongoose 9.13.4, instrumentering och provantal:
+sex fixtures, 100 varma serverprov per operation och 10 varma browserflöden.
+Första invocation redovisas separat i JSON och ingår inte i varma percentiler.
+
+Kontrollens BUILD_ID är YMJqcJ6-0wjOJIhtyRqwj; aktuell repeat har
+BUILD_ID y1Pg3DkfZhVIyBWkcXnbA. Kontrollcheckouten använder en junction till
+samma låsta node_modules och en lokal buildanpassning: turbopack.root pekar på
+den gemensamma föräldrakatalogen, enligt den installerade Next-guiden för
+länkade beroenden. Ingen API-/affärskod ändrades. Huvudarbetskopians Next-config
+är oförändrad. Checkout: C:/my-repos/repos/StorageViewr-stage4-reference.
+
+Ett första repeat-startförsök stoppades av MongooseServerSelectionError före
+första mätprov. Orsaken kunde inte fastställas; det är inte ett latensresultat.
+Den fullständiga omstarten använder en tillfällig, ej incheckad connect-vakt som
+avvisar andra värdar/databasnamn och loggar lokal port. Både förälder och server
+anslöt till den ägda temporära databasen. Vakten körs vid anslutning, utanför de
+varma proverna; inga query-, transaktions- eller timingfunktioner ändras.
+
+Kontroll 3B → aktuell etapp 4, uppmätt HTTP inklusive JSON-tolkning:
+
+| Fixture | SCAN | PUT | Diagnostisk full GET |
+| --- | --- | --- | --- |
+| 40/10 | 49,0 / 72,5 → 43,0 / 57,8 | 75,5 / 105,7 → 68,9 / 82,3 | 40,5 / 56,5 → 35,9 / 49,9 |
+| 100/40 | 40,3 / 50,2 → 40,7 / 53,0 | 63,6 / 76,0 → 63,1 / 87,5 | 40,5 / 49,6 → 40,5 / 53,4 |
+| 500/100 | 40,9 / 67,8 → 41,0 / 57,7 | 66,4 / 109,9 → 65,8 / 96,5 | 70,6 / 105,7 → 68,7 / 99,0 |
+| 2000/200 | 46,1 / 83,9 → 39,4 / 55,6 | 83,7 / 163,1 → 70,9 / 89,8 | 191,7 / 302,9 → 162,7 / 266,2 |
+| 2000/200, 500 rader | 97,4 / 145,4 → 83,4 / 119,4 | 372,1 / 541,0 → 313,7 / 439,1 | 364,0 / 582,7 → 310,4 / 417,8 |
+| 2000/200, tom | 37,4 / 65,0 → 35,8 / 53,1 | 62,9 / 88,7 → 60,0 / 78,7 | 226,5 / 320,1 → 214,5 / 281,5 |
+
+Webbläsarflöde, kontroll 3B → aktuell etapp 4. Feedback mäts inom klienten;
+submit → paint är instrumenterad två-frame-proxy. Klick → fortsätta inkluderar
+Playwright och får inte kallas fysisk touchlatens.
+
+| Fixture | Feedback | Efter sparning → paint | Submit → paint | Klick → fortsätta |
+| --- | --- | --- | --- | --- |
+| 40/10 | 8,9 / 10,6 → 10,0 / 13,0 | 13,8 / 19,4 → 12,9 / 17,2 | 112,7 / 136,7 → 96,2 / 130,7 | 191,0 / 313,9 → 175,7 / 205,8 |
+| 100/40 | 10,5 / 12,7 → 8,7 / 11,8 | 23,8 / 47,3 → 27,7 / 35,8 | 112,7 / 290,0 → 109,6 / 165,5 | 205,5 / 537,7 → 183,5 / 284,9 |
+| 500/100 | 12,4 / 16,7 → 10,3 / 12,3 | 58,9 / 72,2 → 45,8 / 58,6 | 167,0 / 331,7 → 135,0 / 159,8 | 253,0 / 416,2 → 203,3 / 244,8 |
+| 2000/200 | 14,1 / 19,2 → 11,9 / 17,5 | 91,1 / 124,2 → 91,5 / 109,6 | 194,7 / 248,6 → 201,8 / 226,9 | 278,4 / 334,6 → 275,4 / 328,7 |
+| 2000/200, 500 rader | 94,9 / 103,0 → 78,1 / 89,0 | 97,1 / 113,9 → 109,5 / 184,9 | 564,1 / 720,1 → 566,4 / 679,5 | 1133,0 / 1186,2 → 1068,7 / 1154,3 |
+| 2000/200, tom | 10,9 / 15,4 → 10,1 / 14,8 | 82,9 / 95,1 → 77,5 / 185,2 | 170,7 / 186,6 → 158,0 / 286,2 | 240,8 / 268,1 → 239,2 / 373,9 |
+
+Databasoperationer och JSON-byte är exakt oförändrade mot den godkända 3B-serien,
+i både första eftermätningen och kontrollparet. Nedan står kommandon / byte.
+Full GET körs bara som diagnostiskt mätprov; i samtliga normala browserflöden är
+antal blockerande fulla GET **0**. Riktade automatiska kontroller av provantal,
+fixtures, bytes, kommandon och noll GET har passerat för alla fyra JSON-serier.
+
+| Fixture | SCAN kommandon / byte | PUT kommandon / byte | GET kommandon / byte |
+| --- | --- | --- | --- |
+| 40/10 | 13 / 1487 | 23 / 1953 | 11 / 12971 |
+| 100/40 | 13 / 1191 | 23 / 2767 | 11 / 33859 |
+| 500/100 | 13 / 1787 | 23 / 5584 | 13 / 152843 |
+| 2000/200 | 13 / 3277 | 24 / 10774 | 14 / 581353 |
+| 2000/200, 500 rader | 16 / 148694 | 27 / 156191 | 15 / 592134 |
+| 2000/200, tom | 12 / 305 | 23 / 7802 | 14 / 581134 |
+
+Underlag: [bevarad 3B körd i samma miljö](performance-4-control-before.json) och
+[etapp 4 direkt efter kontrollen](performance-4-http-repeat.json). Råfilerna
+innehåller även server-, transaktions- och databasfasernas tider samt klickets
+paint-proxy. Kontrollparet visar ingen genomgående försämring: 500-radersplatsens
+klickmedian går 1133,0 → 1068,7 ms och dess workflow-median 564,1 → 566,4 ms.
+Uniform 2000/200 får workflow-median 194,7 → 201,8 ms. Tom plats får högre
+workflow-P95, 186,6 → 286,2 ms, och klick-P95 268,1 → 373,9 ms. Även PUT-P95 för
+100/40 stiger 76,0 → 87,5 ms. Dessa ökningar är synliga och avfärdas inte.
+
+Den bevarade 3B-versionen visar också stora skillnader mot sin historiska
+körning; miljövariation är därmed belagd. Detta bevisar inte orsaken till varje
+enskild svans eller statistisk likvärdighet. Tio browserprov ger en grov P95,
+och körordning/buildkonfiguration är begränsningar. Ingen ny timeout eller
+animation används för att dölja spikarna. Inga extra React-stateuppdateringar
+för inventeringslistan eller nya anrop införs av interaktionshjälparen.
+Stabil last, fler kontrollerade browserprov och fysisk iPhone krävs före slutlig
+prestandaacceptans; ingen generell prestandaförbättring utlovas av etapp 4.
+
+### Skanner: oförändrad algoritm, QR-kvalitet och kontrollerad jämförelse
+
+Originalets produktionsbaserade prov kördes med samma 1280×720 canvasström,
+30 fps, 120 ms innan QR visas, en kall decoder och 100 varma omstarter.
+[Historisk etapp 2](performance-scanner-loop-after.json) →
+[etapp 4 med ny automatisk QR-fixture](performance-4-scanner-loop.json):
+
+| Mått | Historiskt → etapp 4, P50 / P95 ms |
+| --- | --- |
+| Start → första frame | 46,4 / 56,2 → 53,9 / 62,7 |
+| Första frame → identifierad kod | 162,8 / 256,6 → 193,3 / 284,8 |
+| Avkodnings-CPU per skanning | 79,3 / 118,5 → 104,0 / 137,1 |
+
+Tiderna är högre än historiskt och innebär inte en prestandaförbättring.
+Originalprovets första etapp 4-försök misslyckades dessutom före första varma
+skanningen. Kamera och decoder startade, men just den genererade QR-matrisen
+lästes inte. En separat statisk rekonstruktion visar att samma matris läses
+vid 1280×720 men missas vid 960×540. Sju andra maskmönster för samma text läses
+vid båda storlekarna. Detta är ett bildberoende kvalitetsfynd i oförändrad
+avkodning, inte ett bevis för att alla QR-koder med en viss mask missas.
+Se [diagnostik](test-evidence/stage4-scanner-fixture-diagnostic.json).
+
+För att skilja bildskillnad från interaktionsarbete tillkom det fristående
+scripts/scanner-control.ts. Det återanvänder identifierade produktionsbyggen,
+startar originalets ägda temporära databas/index och genererar endast tre
+markerade hjälpfiler under buildkatalogen. Dessa tre filer tas bort efter
+körningen. Appkoden och originalets benchmark ändras inte.
+
+Kontrollparet använder exakt samma QR-text, bildstorlek och mask 0, samma
+120 ms/30 fps och 100 varma skanningar. Testet kräver att avkodad text är exakt
+lika med den fasta QR-texten. Först därefter mappar en context-route texten
+till testdatabasens verkliga QR-token för platsverifieringen. Detta isolerar
+scannerloopen från slumpad kodning; det är inte ett end-to-end-prov av just
+den fasta etikettens serveridentitet. Originalets status-, synlighets-,
+provantals- och kameracleanup-assertions är bevarade. Inga timeouts höjs.
+
+Originalets testkällkod är identisk efter normalisering av CRLF/LF; dess
+kanoniska SHA256 är a84f6f72b8368a46cc3f512075512a472de144148c5326254de5df28e95d6731.
+Råhashen i JSON skiljer sig på grund av arbetskopiornas radslut.
+Kontrollerat 3B → etapp 4 med samma bild, i sekventiella körningar:
+
+| Mått | Före → efter, P50 / P95 ms |
+| --- | --- |
+| Start → första frame | 52,6 / 58,1 → 53,0 / 60,2 |
+| Första frame → identifierad kod | 184,3 / 291,0 → 189,6 / 288,0 |
+| Avkodnings-CPU per skanning | 100,8 / 139,4 → 104,9 / 144,3 |
+
+Underlag: [kontrollerad föreversion](performance-4-scanner-control-before.json)
+och [kontrollerad efterversion](performance-4-scanner-control-after.json).
+Båda: Chromium 156.0.8078.4, Node 22.20.0, kamera startad under spärrad
+decoderhämtning, 101 starter, 101 stopp och 202 canvasdimensioneringar.
+Före-BUILD_ID YMJqcJ6-0wjOJIhtyRqwj, efter-BUILD_ID 3wM3FueWp4BN7gObkRXSE.
+Medianen till identifierad kod ökar 5,3 ms; dess P95 minskar 3,0 ms. Första
+frame och avkodnings-CPU har små ökningar. Detta begränsade kontrollpar visar
+inte en säker kausal förbättring eller statistiskt garanterad likvärdighet.
+Den större historiska skillnaden kan inte tillskrivas enbart etapp 4.
+
+Två preliminära kontrollserier sparas också som
+[preliminär före](performance-4-scanner-control-before-preliminary.json) och
+[preliminär efter](performance-4-scanner-control-after-preliminary.json).
+De föregick det extra kravet på exakt avkodad text och används inte i tabellen
+eller som slutlig acceptans. Den slutliga jämförelsen ovan har detta krav.
+
+Reproduktion, efter att respektive produktionsbuild identifierats och byggts
+med klientinstrumentering (kör från huvudarbetskopian under Node 22, sekventiellt):
+
+~~~powershell
+node --import tsx scripts/scanner-control.ts C:/my-repos/repos/StorageViewr-stage4-reference docs/scanner-control-before-new.json
+node --import tsx scripts/scanner-control.ts . docs/scanner-control-after-new.json
+~~~
+
+Verktyget vägrar skriva över en befintlig mätfil. Använd nya filnamn och
+kontrollera git-ref/BUILD_ID; verktyget bygger inte om appen. Kör inga andra
+CPU-tunga jobb samtidigt med mätproven. Ingen kamera-/decoderimport, canvas-
+eller frame-loop har ändrats av etapp 4; inga Worker-/BarcodeDetector-/3C-
+ändringar har införts. QR-kvalitetsfyndet hålls öppet och bör följas upp med
+flera riktiga etiketter, avstånd och ljus på fysisk iPhone innan en separat
+avläsningsändring övervägs. En lyckad syntetisk skanning mäter inte missfrekvens
+för alla etiketter eller verklig kamerastart.
+
+### Kvarvarande releasekontroller och etapp 5
+
+Minnesbaserade utkast/operations-ID:n och växande kvittolagring kvarstår. Ett nytt
+automatiskt prov håller svaret efter servercommit och stänger klienten: vid
+återöppning läses serverns aktuella läge, ingen PUT skickas automatiskt och ingen
+egen sparnotis uppfinns. Kvittot kan återhämtas med det ID som testet behåller
+utanför klienten; en avslutad klient saknar fortfarande sådan beständig metadata.
+Detta modellerar klientförlust, inte ett fysiskt iOS-processavslut.
+
+Ett avgränsat förslag för senare godkännande finns i mobilprotokollet: beständig
+operationsmetadata före PUT, återkontroll av samma ID under rätt inloggad tenant
+och ingen automatisk omsändning. Ingen sådan mekanism, offlinekö eller TTL
+införs nu. Fysisk testning krävs även före commit/vid offline.
+
+Bevara kontrollpunkterna från 3B: browser-P95-spikar, transaktionskonkurrens,
+minnesutkast, kvittotillväxt, index, vidarebefordrade API-huvuden, äldre öppna
+klienter och rollback av okända operationer. Ingen ny retentionstrategi införs.
+
+Rekommendation inför etapp 5 (PWA Stability): börja med fysiska Safari/PWA-prov
+på samma iPhone, betrodd HTTPS och separata syntetiska data. Prioritera appbyte,
+OS-avslut/okänt PUT, skärmtangentbord/träffytor, kameraåtergång och signaturrotation.
+Gör därefter bara evidensstyrda, avgränsade viewport-/cache-/återhämtningsändringar.
+Större viewportomskrivning, service worker-förändringar och 3C kräver fortsatt
+separat godkännande. Fysisk användarupplevelse är inte slutgodkänd av dessa tester.
+
+### Leveransläge efter slutkontroll
+
+Appkoden är slutligt verifierad på 47baa7b med regressionstesterna i bc26a6c.
+Ingen appändring har gjorts efter den sammanhängande gröna produktions-E2E-
+körningen. Det senare fristående mätverktyget och samtliga kontrollserier ligger
+i separat lokal commit f0045d6; verktyget har lint/typecheck och två fullständiga
+100-skanningsprov med exakt QR-textkontroll. Underlagen skiljer tydligt mellan
+historiska mätningar, diagnostik och slutligt kontrollpar.
+
+Etapp 4 är implementerad och funktionellt automatiskt verifierad. Fysisk
+iPhone/Safari/PWA/VoiceOver, stabil P95-bedömning, QR-etiketternas missfrekvens,
+staging och produktionsgodkännande kvarstår. Ingen push, produktionsändring,
+etapp 3C eller etapp 5 har genomförts. Inför nästa godkännande rekommenderas
+det fysiska protokollet först; QR-kvalitetsfyndet och eventuell beständig
+operationsmetadata ska bedömas separat innan ytterligare implementation.

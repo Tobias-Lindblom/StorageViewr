@@ -162,7 +162,10 @@ Logga in med test-results/mobile/access.json. Skriv ut labels.pdf på annan skä
 eller papper. QR-länkarna måste öppna samma HTTPS-origin. För en redan identifierad .next-e2e-build: lägg till --existing-e2e-build;
 kommandot skriver då inte över den. Flaggan garanterar inte att builden är
 föreversionen: kontrollera alltid git-ref och BUILD_ID. För fysisk föreversion,
-använd taggen i separat arbetskopia och kopiera testriggen dit.
+använd taggen i separat arbetskopia och kopiera enbart testriggen dit:
+scripts/mobile-test-app.ts, scripts/seed-interaction-users.ts och
+tests/fixtures/interaction-users.ts. Behåll appkoden på referenstaggen och
+använd samma låsfil och Node 22. Kopiera inga .env-filer eller riktiga användardata.
 Klientinstrumentering bestäms vid build och kan inte aktiveras i en gammal build
 med en runtime-flagga. Ny fysisk förebuild ska därför byggas på referenstaggen.
 
@@ -175,7 +178,9 @@ räknas inte som fysisk iOS-acceptans. Ingen produktion ändras.
 Kör samma sekvens separat på före-taggen och etapp 4. Fyll i modell, iOS/Safari-
 version, git-ref/BUILD_ID, origin, instrumenteringsval, nätprofil, kall/varm och
 orientering. Starta utan service-worker-cache från den andra versionen; använd
-skilda testorigins och förhindra blandade chunks. Behåll backend/index från 3B.
+skilda testorigins och förhindra blandade chunks. Samma testnamn med port 3443
+respektive 3444 fungerar med certifikatets SAN; kör miljöerna sekventiellt eftersom
+Next-upstream använder port 3112. Behåll backend/index från 3B.
 
 | Steg | Förväntat utfall | Safari före/efter | PWA före/efter |
 | --- | --- | --- | --- |
@@ -190,6 +195,12 @@ skilda testorigins och förhindra blandade chunks. Behåll backend/index från 3
 | Flygplansläge före/efter PUT | Okänt resultat visas; ingen automatisk ny mutation; återkontroll ger eget kvitto | Väntar | Väntar |
 | Avsluta PWA-process efter skickat PUT, före känt svar | Servern kan ha sparat; minnesutkast/ID kan gå förlorade. Läs aktuellt läge utan automatisk omsändning | Väntar | Väntar |
 | Rotation/signering/PDF | Signatur och exakta historiska värden oförändrade | Väntar | Väntar |
+
+Prova flera olika giltiga QR-etiketter, avstånd, vinklar och ljusförhållanden.
+Ett syntetiskt prov visade en QR-matris som den befintliga decodern läser i
+1280-upplösning men missar efter nedskalning till 960; andra maskmönster för samma
+text lästes. Algoritmen är oförändrad i etapp 4. Logga missade etiketter separat
+och bedöm avläsningskvalitet fysiskt, inte enbart tiden för lyckade skanningar.
 
 Vid OS-avslut: använd nätinspektion/testproxy för att hålla svaret efter servercommit,
 avsluta PWA:n i appväxlaren, öppna igen och kontrollera serverhistorik från en annan

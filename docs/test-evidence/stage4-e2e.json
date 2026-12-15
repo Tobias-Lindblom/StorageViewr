@@ -1,0 +1,30 @@
+{
+  "date": "2026-12-14",
+  "appRef": "47baa7b",
+  "sourceRef": "bc26a6c",
+  "productionBuildId": "ioB2p-uWkBuUAq-WLkzpy",
+  "node": "v22.20.0",
+  "result": {
+    "passed": 58,
+    "failed": 0,
+    "skipped": 6,
+    "wholeRun": true,
+    "duration": "7.1 minutes"
+  },
+  "projects": [
+    "desktop-chromium",
+    "mobile-chromium"
+  ],
+  "workers": 2,
+  "retries": 0,
+  "instrumentation": true,
+  "baseline": {
+    "passed": 48,
+    "skipped": 6
+  },
+  "newCases": 10,
+  "existingTimeouts": "unchanged",
+  "existingAssertions": "preserved; late-response focus assertion added",
+  "expectedFaultInjection": "Client close after commit can log abortIncoming 500; recovered original receipt remains saved and no automatic PUT occurs.",
+  "longPanelKeyboardScroll": "verified"
+}

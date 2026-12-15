@@ -1,0 +1,40 @@
+{
+  "date": "2026-12-14",
+  "appRef": "47baa7b",
+  "sourceRef": "bc26a6c",
+  "node": "v22.20.0",
+  "lint": "passed",
+  "typecheck": "passed",
+  "integration": {
+    "passed": 136,
+    "failed": 0
+  },
+  "productionBuild": {
+    "result": "passed",
+    "buildId": "C2WaaUHoMa2pRVgH0s_qf",
+    "instrumentation": false,
+    "db": "unreachable loopback sentinel; no production database used"
+  },
+  "audit": {
+    "threshold": "moderate",
+    "vulnerabilities": 0
+  },
+  "protectedServerApiModelsDependenciesServiceWorker": "unchanged from perf-stage4-before",
+  "measurementTool": {
+    "date": "2026-12-15",
+    "node": "v22.20.0",
+    "fullLint": "passed",
+    "typecheck": "passed; incremental build-info hash matches final helper source",
+    "appCode": "unchanged from 47baa7b; full app suite remains the final 58 passed / 6 skipped run",
+    "controlledScanner": {
+      "before": 100,
+      "after": 100,
+      "exactDecodedText": true,
+      "passed": true
+    },
+    "helperSha256": "1b633dfa9e27b0f7e7c870650e3c5346859f87db172fa59f10502be1cdf5f755",
+    "targetedLint": "passed after exact decoded-text assertion",
+    "commit": "f0045d6",
+    "originalScannerTestNormalizedSha256": "a84f6f72b8368a46cc3f512075512a472de144148c5326254de5df28e95d6731"
+  }
+}

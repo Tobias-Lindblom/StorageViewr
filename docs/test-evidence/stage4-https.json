@@ -1,14 +1,13 @@
 {
   "date": "2026-12-14",
-  "appRef": "2ebe29a",
-  "productionBuildId": "QFCm_l1r1R8B329J_xk5_",
+  "appRef": "47baa7b",
+  "productionBuildId": "odfnDjjqzshMls6jEkaMO",
   "node": "v22.20.0",
   "result": {
     "passed": 8,
     "failed": 0,
     "skipped": 0,
-    "wholeRun": true,
-    "duration": "2.4 minutes"
+    "wholeRun": true
   },
   "projects": [
     "mobile-webkit-https (4 cases)",
@@ -19,5 +18,7 @@
     "automation": "short-lived loopback certificate; trust errors ignored only by automated clients",
     "preparedPhoneCertificate": "storageviewr.test: strict CA chain and SAN loopback probe passed; no OS root trust installed"
   },
-  "physicalIOS": "pending"
+  "physicalIOS": "pending",
+  "sourceRef": "bc26a6c",
+  "longPanelKeyboardScroll": "verified"
 }
