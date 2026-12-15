@@ -1,0 +1,102 @@
+{
+  "date": "2026-12-15T13:19:36.122Z",
+  "browser": "156.0.8078.4",
+  "profile": "mobile-chromium",
+  "method": "production build, synthetic 1280x720 canvas stream at 30 fps; QR reveal delay recorded separately, not physical camera",
+  "revealMs": 120,
+  "cameraDuringDecoderDownload": true,
+  "cold": [
+    {
+      "type": "client-performance",
+      "operation": "scanner.camera.first",
+      "durationMs": 14.1,
+      "outcome": "ok"
+    },
+    {
+      "type": "client-performance",
+      "operation": "scanner.decoder-load",
+      "durationMs": 445.2,
+      "outcome": "ok"
+    },
+    {
+      "type": "client-performance",
+      "operation": "scanner.first-frame",
+      "durationMs": 445.9,
+      "outcome": "ok"
+    },
+    {
+      "type": "client-performance",
+      "operation": "scanner.first-frame-to-code",
+      "durationMs": 134.9,
+      "outcome": "ok"
+    },
+    {
+      "type": "client-performance",
+      "operation": "scanner.decode-total",
+      "durationMs": 124,
+      "samples": 1
+    },
+    {
+      "type": "client-performance",
+      "operation": "scanner.code-to-request",
+      "durationMs": 2.4
+    },
+    {
+      "type": "client-performance",
+      "operation": "inventory.scan-request",
+      "durationMs": 137.2,
+      "outcome": "ok",
+      "responseBytes": 541
+    },
+    {
+      "type": "client-performance",
+      "operation": "inventory.scan-to-count",
+      "durationMs": 24.2,
+      "outcome": "ok"
+    },
+    {
+      "type": "client-performance",
+      "operation": "scanner.resolve",
+      "durationMs": 162.7,
+      "outcome": "ok"
+    }
+  ],
+  "warm": {
+    "firstFrame": {
+      "samples": 100,
+      "p50Ms": 53,
+      "p95Ms": 60.2,
+      "minMs": 46,
+      "maxMs": 68.3
+    },
+    "decodeDetection": {
+      "samples": 100,
+      "p50Ms": 189.6,
+      "p95Ms": 288,
+      "minMs": 157.9,
+      "maxMs": 353.2
+    },
+    "decodeCpuTotal": {
+      "samples": 100,
+      "p50Ms": 104.9,
+      "p95Ms": 144.3,
+      "minMs": 78.2,
+      "maxMs": 190.4
+    }
+  },
+  "harness": {
+    "starts": 101,
+    "stops": 101,
+    "resizes": 202
+  },
+  "sourceRef": "bc26a6c40ce76e19b730d95e6ca9c193bdf41cb7",
+  "productionBuildId": "3wM3FueWp4BN7gObkRXSE",
+  "node": "v22.20.0",
+  "controlledFixture": {
+    "sha256": "33e80c6c40e1b0739113f3f19ff64ac65fbf9c121d75673134b9b08359010a41",
+    "maskPattern": 0,
+    "mapping": "Context route substitutes the owned location's real QR only after decoder identification; no decoder/timing/assertion changes",
+    "originalTestSha256": "a84f6f72b8368a46cc3f512075512a472de144148c5326254de5df28e95d6731"
+  },
+  "build": "Existing identified production build; generated launcher only omits rebuild; owned temporary replica set and explicit indexes retained"
+}

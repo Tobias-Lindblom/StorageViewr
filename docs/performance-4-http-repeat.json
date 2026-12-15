@@ -1,0 +1,1021 @@
+{
+  "date": "2026-12-15T13:04:44.571Z",
+  "sourceRef": "bc26a6c40ce76e19b730d95e6ca9c193bdf41cb7",
+  "productionBuildId": "y1Pg3DkfZhVIyBWkcXnbA",
+  "node": "v22.20.0",
+  "mongoose": "9.13.4",
+  "countContract": "place-v1",
+  "countIndex": "on",
+  "mongodb": "7.0.24",
+  "method": "production HTTP + auth + rate-limit + services + JSON parsing, indexed temporary replica set, loopback; excludes physical camera",
+  "datasets": [
+    {
+      "browserWorkflow": {
+        "samples": 10,
+        "method": "production Chromium mobile viewport, synthetic QR payload via manual trigger; Playwright click-to-detached and two-frame paint proxy, no physical camera/device",
+        "timings": {
+          "inventory.save-feedback": {
+            "samples": 10,
+            "p50": 10,
+            "p95": 13
+          },
+          "inventory.save-request": {
+            "samples": 10,
+            "p50": 84,
+            "p95": 113.7
+          },
+          "inventory.state-to-paint": {
+            "samples": 10,
+            "p50": 12.8,
+            "p95": 17.1
+          },
+          "inventory.after-save": {
+            "samples": 10,
+            "p50": 12.9,
+            "p95": 17.2
+          },
+          "inventory.save-workflow": {
+            "samples": 10,
+            "p50": 96.2,
+            "p95": 130.7
+          },
+          "clickToContinueMs": {
+            "samples": 10,
+            "p50": 175.72379999999976,
+            "p95": 205.80140000000392
+          },
+          "clickToPaintMs": {
+            "samples": 10,
+            "p50": 187.89519999999902,
+            "p95": 247.6739000000016
+          },
+          "blockingFullReads": {
+            "samples": 10,
+            "p50": 0,
+            "p95": 0
+          }
+        }
+      },
+      "products": 40,
+      "locations": 10,
+      "rowsOnCountedPlace": 4,
+      "distribution": "uniform",
+      "verificationReads": {
+        "counts": {
+          "returned": 4,
+          "examinedDocuments": 4,
+          "examinedKeys": 4
+        },
+        "levels": {
+          "returned": 4,
+          "examinedDocuments": 4,
+          "examinedKeys": 4
+        }
+      },
+      "firstInvocation": {
+        "scan": {
+          "type": "request-performance",
+          "operation": "inventory.scan",
+          "status": 200,
+          "durationMs": 3666.3,
+          "phases": {
+            "auth_tenant": 830.9,
+            "rate_limit": 14.3,
+            "validation": 6.1,
+            "verify": 44.2,
+            "serialize": 1.7
+          },
+          "databaseCommands": 13,
+          "databaseCommandMs": 48,
+          "transactionAttempts": 0,
+          "transactionRetries": 0,
+          "responseBytes": 1365,
+          "serverDurationMs": 899.4
+        },
+        "save": {
+          "type": "request-performance",
+          "operation": "inventory.count",
+          "status": 200,
+          "durationMs": 301.1,
+          "phases": {
+            "auth_tenant": 12.6,
+            "rate_limit": 10.5,
+            "validation": 4.8,
+            "transaction": 97.8,
+            "serialize": 0.3
+          },
+          "databaseCommands": 24,
+          "databaseCommandMs": 59,
+          "transactionAttempts": 1,
+          "transactionRetries": 0,
+          "responseBytes": 1947,
+          "serverDurationMs": 133.2
+        },
+        "reload": {
+          "type": "request-performance",
+          "operation": "inventory.reload",
+          "status": 200,
+          "durationMs": 69.9,
+          "phases": {
+            "auth_tenant": 12,
+            "inventory_read": 35.6,
+            "serialize": 0.3
+          },
+          "databaseCommands": 11,
+          "databaseCommandMs": 29.3,
+          "transactionAttempts": 0,
+          "transactionRetries": 0,
+          "responseBytes": 12967,
+          "serverDurationMs": 49
+        }
+      },
+      "warm": {
+        "scan": {
+          "samples": 100,
+          "p50Ms": 43,
+          "p95Ms": 57.8,
+          "minMs": 35.1,
+          "maxMs": 128.7,
+          "responseBytes": 1487,
+          "databaseCommands": 13,
+          "databaseCommandP50Ms": 24.8,
+          "transactionP50Ms": 0,
+          "transactionP95Ms": 0,
+          "transactionRetries": 0,
+          "serverP50Ms": 35.1,
+          "serverP95Ms": 47
+        },
+        "save": {
+          "samples": 100,
+          "p50Ms": 68.9,
+          "p95Ms": 82.3,
+          "minMs": 57.2,
+          "maxMs": 161.8,
+          "responseBytes": 1953,
+          "databaseCommands": 23,
+          "databaseCommandP50Ms": 39,
+          "transactionP50Ms": 46,
+          "transactionP95Ms": 58.5,
+          "transactionRetries": 0,
+          "serverP50Ms": 61,
+          "serverP95Ms": 72
+        },
+        "reload": {
+          "samples": 100,
+          "p50Ms": 35.9,
+          "p95Ms": 49.9,
+          "minMs": 29.8,
+          "maxMs": 66.1,
+          "responseBytes": 12971,
+          "databaseCommands": 11,
+          "databaseCommandP50Ms": 18.7,
+          "transactionP50Ms": 0,
+          "transactionP95Ms": 0,
+          "transactionRetries": 0,
+          "serverP50Ms": 28.2,
+          "serverP95Ms": 37.5
+        }
+      }
+    },
+    {
+      "browserWorkflow": {
+        "samples": 10,
+        "method": "production Chromium mobile viewport, synthetic QR payload via manual trigger; Playwright click-to-detached and two-frame paint proxy, no physical camera/device",
+        "timings": {
+          "inventory.save-feedback": {
+            "samples": 10,
+            "p50": 8.7,
+            "p95": 11.8
+          },
+          "inventory.save-request": {
+            "samples": 10,
+            "p50": 85.3,
+            "p95": 130.5
+          },
+          "inventory.state-to-paint": {
+            "samples": 10,
+            "p50": 26.5,
+            "p95": 35.6
+          },
+          "inventory.after-save": {
+            "samples": 10,
+            "p50": 27.7,
+            "p95": 35.8
+          },
+          "inventory.save-workflow": {
+            "samples": 10,
+            "p50": 109.6,
+            "p95": 165.5
+          },
+          "clickToContinueMs": {
+            "samples": 10,
+            "p50": 183.49749999999767,
+            "p95": 284.9328999999998
+          },
+          "clickToPaintMs": {
+            "samples": 10,
+            "p50": 205.8318999999974,
+            "p95": 310.1938000000009
+          },
+          "blockingFullReads": {
+            "samples": 10,
+            "p50": 0,
+            "p95": 0
+          }
+        }
+      },
+      "products": 100,
+      "locations": 40,
+      "rowsOnCountedPlace": 3,
+      "distribution": "uniform",
+      "verificationReads": {
+        "counts": {
+          "returned": 3,
+          "examinedDocuments": 3,
+          "examinedKeys": 3
+        },
+        "levels": {
+          "returned": 3,
+          "examinedDocuments": 3,
+          "examinedKeys": 3
+        }
+      },
+      "firstInvocation": {
+        "scan": {
+          "type": "request-performance",
+          "operation": "inventory.scan",
+          "status": 200,
+          "durationMs": 51.4,
+          "phases": {
+            "auth_tenant": 9.7,
+            "rate_limit": 4.7,
+            "validation": 0.3,
+            "verify": 23.2,
+            "serialize": 0.2
+          },
+          "databaseCommands": 13,
+          "databaseCommandMs": 25.8,
+          "transactionAttempts": 0,
+          "transactionRetries": 0,
+          "responseBytes": 1091,
+          "serverDurationMs": 38.6
+        },
+        "save": {
+          "type": "request-performance",
+          "operation": "inventory.count",
+          "status": 200,
+          "durationMs": 84.4,
+          "phases": {
+            "auth_tenant": 8.7,
+            "rate_limit": 5.9,
+            "validation": 0.9,
+            "transaction": 53.4,
+            "serialize": 0.2
+          },
+          "databaseCommands": 23,
+          "databaseCommandMs": 44.6,
+          "transactionAttempts": 1,
+          "transactionRetries": 0,
+          "responseBytes": 2761,
+          "serverDurationMs": 70.3
+        },
+        "reload": {
+          "type": "request-performance",
+          "operation": "inventory.reload",
+          "status": 200,
+          "durationMs": 62.7,
+          "phases": {
+            "auth_tenant": 7.5,
+            "inventory_read": 41.1,
+            "serialize": 0.5
+          },
+          "databaseCommands": 11,
+          "databaseCommandMs": 31.4,
+          "transactionAttempts": 0,
+          "transactionRetries": 0,
+          "responseBytes": 33855,
+          "serverDurationMs": 49.8
+        }
+      },
+      "warm": {
+        "scan": {
+          "samples": 100,
+          "p50Ms": 40.7,
+          "p95Ms": 53,
+          "minMs": 32.2,
+          "maxMs": 123.5,
+          "responseBytes": 1191,
+          "databaseCommands": 13,
+          "databaseCommandP50Ms": 24.2,
+          "transactionP50Ms": 0,
+          "transactionP95Ms": 0,
+          "transactionRetries": 0,
+          "serverP50Ms": 33,
+          "serverP95Ms": 44
+        },
+        "save": {
+          "samples": 100,
+          "p50Ms": 63.1,
+          "p95Ms": 87.5,
+          "minMs": 54.2,
+          "maxMs": 157.2,
+          "responseBytes": 2767,
+          "databaseCommands": 23,
+          "databaseCommandP50Ms": 37.3,
+          "transactionP50Ms": 41.9,
+          "transactionP95Ms": 58.6,
+          "transactionRetries": 0,
+          "serverP50Ms": 55,
+          "serverP95Ms": 77.5
+        },
+        "reload": {
+          "samples": 100,
+          "p50Ms": 40.5,
+          "p95Ms": 53.4,
+          "minMs": 32.9,
+          "maxMs": 59.6,
+          "responseBytes": 33859,
+          "databaseCommands": 11,
+          "databaseCommandP50Ms": 22,
+          "transactionP50Ms": 0,
+          "transactionP95Ms": 0,
+          "transactionRetries": 0,
+          "serverP50Ms": 32.2,
+          "serverP95Ms": 42.3
+        }
+      }
+    },
+    {
+      "browserWorkflow": {
+        "samples": 10,
+        "method": "production Chromium mobile viewport, synthetic QR payload via manual trigger; Playwright click-to-detached and two-frame paint proxy, no physical camera/device",
+        "timings": {
+          "inventory.save-feedback": {
+            "samples": 10,
+            "p50": 10.3,
+            "p95": 12.3
+          },
+          "inventory.save-request": {
+            "samples": 10,
+            "p50": 89,
+            "p95": 102.6
+          },
+          "inventory.state-to-paint": {
+            "samples": 10,
+            "p50": 45.7,
+            "p95": 58.5
+          },
+          "inventory.after-save": {
+            "samples": 10,
+            "p50": 45.8,
+            "p95": 58.6
+          },
+          "inventory.save-workflow": {
+            "samples": 10,
+            "p50": 135,
+            "p95": 159.8
+          },
+          "clickToContinueMs": {
+            "samples": 10,
+            "p50": 203.27629999999772,
+            "p95": 244.84350000000268
+          },
+          "clickToPaintMs": {
+            "samples": 10,
+            "p50": 230.92489999999816,
+            "p95": 270.367499999993
+          },
+          "blockingFullReads": {
+            "samples": 10,
+            "p50": 0,
+            "p95": 0
+          }
+        }
+      },
+      "products": 500,
+      "locations": 100,
+      "rowsOnCountedPlace": 5,
+      "distribution": "uniform",
+      "verificationReads": {
+        "counts": {
+          "returned": 5,
+          "examinedDocuments": 5,
+          "examinedKeys": 5
+        },
+        "levels": {
+          "returned": 5,
+          "examinedDocuments": 5,
+          "examinedKeys": 5
+        }
+      },
+      "firstInvocation": {
+        "scan": {
+          "type": "request-performance",
+          "operation": "inventory.scan",
+          "status": 200,
+          "durationMs": 38.6,
+          "phases": {
+            "auth_tenant": 6.7,
+            "rate_limit": 4.3,
+            "validation": 0.3,
+            "verify": 17.7,
+            "serialize": 0.1
+          },
+          "databaseCommands": 13,
+          "databaseCommandMs": 21.7,
+          "transactionAttempts": 0,
+          "transactionRetries": 0,
+          "responseBytes": 1643,
+          "serverDurationMs": 29.4
+        },
+        "save": {
+          "type": "request-performance",
+          "operation": "inventory.count",
+          "status": 200,
+          "durationMs": 68.9,
+          "phases": {
+            "auth_tenant": 6.4,
+            "rate_limit": 5.7,
+            "validation": 0.4,
+            "transaction": 46.7,
+            "serialize": 0.2
+          },
+          "databaseCommands": 23,
+          "databaseCommandMs": 41,
+          "transactionAttempts": 1,
+          "transactionRetries": 0,
+          "responseBytes": 5578,
+          "serverDurationMs": 59.8
+        },
+        "reload": {
+          "type": "request-performance",
+          "operation": "inventory.reload",
+          "status": 200,
+          "durationMs": 87.2,
+          "phases": {
+            "auth_tenant": 9.6,
+            "inventory_read": 64.8,
+            "serialize": 1.7
+          },
+          "databaseCommands": 13,
+          "databaseCommandMs": 43.8,
+          "transactionAttempts": 0,
+          "transactionRetries": 0,
+          "responseBytes": 152839,
+          "serverDurationMs": 76.6
+        }
+      },
+      "warm": {
+        "scan": {
+          "samples": 100,
+          "p50Ms": 41,
+          "p95Ms": 57.7,
+          "minMs": 32.8,
+          "maxMs": 148.2,
+          "responseBytes": 1787,
+          "databaseCommands": 13,
+          "databaseCommandP50Ms": 24.7,
+          "transactionP50Ms": 0,
+          "transactionP95Ms": 0,
+          "transactionRetries": 0,
+          "serverP50Ms": 33.2,
+          "serverP95Ms": 46.8
+        },
+        "save": {
+          "samples": 100,
+          "p50Ms": 65.8,
+          "p95Ms": 96.5,
+          "minMs": 55.9,
+          "maxMs": 184.5,
+          "responseBytes": 5584,
+          "databaseCommands": 23,
+          "databaseCommandP50Ms": 39.9,
+          "transactionP50Ms": 44.6,
+          "transactionP95Ms": 64.1,
+          "transactionRetries": 0,
+          "serverP50Ms": 58.4,
+          "serverP95Ms": 84.2
+        },
+        "reload": {
+          "samples": 100,
+          "p50Ms": 68.7,
+          "p95Ms": 99,
+          "minMs": 57.9,
+          "maxMs": 225.3,
+          "responseBytes": 152843,
+          "databaseCommands": 13,
+          "databaseCommandP50Ms": 36.6,
+          "transactionP50Ms": 0,
+          "transactionP95Ms": 0,
+          "transactionRetries": 0,
+          "serverP50Ms": 59.3,
+          "serverP95Ms": 86
+        }
+      }
+    },
+    {
+      "browserWorkflow": {
+        "samples": 10,
+        "method": "production Chromium mobile viewport, synthetic QR payload via manual trigger; Playwright click-to-detached and two-frame paint proxy, no physical camera/device",
+        "timings": {
+          "inventory.save-feedback": {
+            "samples": 10,
+            "p50": 11.9,
+            "p95": 17.5
+          },
+          "inventory.save-request": {
+            "samples": 10,
+            "p50": 103.9,
+            "p95": 124.9
+          },
+          "inventory.state-to-paint": {
+            "samples": 10,
+            "p50": 91.2,
+            "p95": 108.7
+          },
+          "inventory.after-save": {
+            "samples": 10,
+            "p50": 91.5,
+            "p95": 109.6
+          },
+          "inventory.save-workflow": {
+            "samples": 10,
+            "p50": 201.8,
+            "p95": 226.9
+          },
+          "clickToContinueMs": {
+            "samples": 10,
+            "p50": 275.3975999999966,
+            "p95": 328.7494000000006
+          },
+          "clickToPaintMs": {
+            "samples": 10,
+            "p50": 300.46179999999003,
+            "p95": 350.14199999999255
+          },
+          "blockingFullReads": {
+            "samples": 10,
+            "p50": 0,
+            "p95": 0
+          }
+        }
+      },
+      "products": 2000,
+      "locations": 200,
+      "rowsOnCountedPlace": 10,
+      "distribution": "uniform",
+      "verificationReads": {
+        "counts": {
+          "returned": 10,
+          "examinedDocuments": 10,
+          "examinedKeys": 10
+        },
+        "levels": {
+          "returned": 10,
+          "examinedDocuments": 10,
+          "examinedKeys": 10
+        }
+      },
+      "firstInvocation": {
+        "scan": {
+          "type": "request-performance",
+          "operation": "inventory.scan",
+          "status": 200,
+          "durationMs": 36.9,
+          "phases": {
+            "auth_tenant": 5.7,
+            "rate_limit": 5.7,
+            "validation": 0.5,
+            "verify": 17.1,
+            "serialize": 0.1
+          },
+          "databaseCommands": 13,
+          "databaseCommandMs": 22,
+          "transactionAttempts": 0,
+          "transactionRetries": 0,
+          "responseBytes": 3023,
+          "serverDurationMs": 29.4
+        },
+        "save": {
+          "type": "request-performance",
+          "operation": "inventory.count",
+          "status": 200,
+          "durationMs": 72.1,
+          "phases": {
+            "auth_tenant": 6,
+            "rate_limit": 5.9,
+            "validation": 0.4,
+            "transaction": 49.7,
+            "serialize": 0.2
+          },
+          "databaseCommands": 24,
+          "databaseCommandMs": 42,
+          "transactionAttempts": 1,
+          "transactionRetries": 0,
+          "responseBytes": 10768,
+          "serverDurationMs": 62.7
+        },
+        "reload": {
+          "type": "request-performance",
+          "operation": "inventory.reload",
+          "status": 200,
+          "durationMs": 159.6,
+          "phases": {
+            "auth_tenant": 6.3,
+            "inventory_read": 128.8,
+            "serialize": 3.9
+          },
+          "databaseCommands": 14,
+          "databaseCommandMs": 65.1,
+          "transactionAttempts": 0,
+          "transactionRetries": 0,
+          "responseBytes": 581349,
+          "serverDurationMs": 139.5
+        }
+      },
+      "warm": {
+        "scan": {
+          "samples": 100,
+          "p50Ms": 39.4,
+          "p95Ms": 55.6,
+          "minMs": 33.1,
+          "maxMs": 136.7,
+          "responseBytes": 3277,
+          "databaseCommands": 13,
+          "databaseCommandP50Ms": 23.7,
+          "transactionP50Ms": 0,
+          "transactionP95Ms": 0,
+          "transactionRetries": 0,
+          "serverP50Ms": 32.3,
+          "serverP95Ms": 45.3
+        },
+        "save": {
+          "samples": 100,
+          "p50Ms": 70.9,
+          "p95Ms": 89.8,
+          "minMs": 59.1,
+          "maxMs": 104.4,
+          "responseBytes": 10774,
+          "databaseCommands": 24,
+          "databaseCommandP50Ms": 44.7,
+          "transactionP50Ms": 49.4,
+          "transactionP95Ms": 64.7,
+          "transactionRetries": 0,
+          "serverP50Ms": 64,
+          "serverP95Ms": 80
+        },
+        "reload": {
+          "samples": 100,
+          "p50Ms": 162.7,
+          "p95Ms": 266.2,
+          "minMs": 134.9,
+          "maxMs": 307.7,
+          "responseBytes": 581353,
+          "databaseCommands": 14,
+          "databaseCommandP50Ms": 69.1,
+          "transactionP50Ms": 0,
+          "transactionP95Ms": 0,
+          "transactionRetries": 0,
+          "serverP50Ms": 144.9,
+          "serverP95Ms": 246.1
+        }
+      }
+    },
+    {
+      "browserWorkflow": {
+        "samples": 10,
+        "method": "production Chromium mobile viewport, synthetic QR payload via manual trigger; Playwright click-to-detached and two-frame paint proxy, no physical camera/device",
+        "timings": {
+          "inventory.save-feedback": {
+            "samples": 10,
+            "p50": 78.1,
+            "p95": 89
+          },
+          "inventory.save-request": {
+            "samples": 10,
+            "p50": 456.5,
+            "p95": 587
+          },
+          "inventory.state-to-paint": {
+            "samples": 10,
+            "p50": 109.4,
+            "p95": 184.5
+          },
+          "inventory.after-save": {
+            "samples": 10,
+            "p50": 109.5,
+            "p95": 184.9
+          },
+          "inventory.save-workflow": {
+            "samples": 10,
+            "p50": 566.4,
+            "p95": 679.5
+          },
+          "clickToContinueMs": {
+            "samples": 10,
+            "p50": 1068.7234999999928,
+            "p95": 1154.329400000017
+          },
+          "clickToPaintMs": {
+            "samples": 10,
+            "p50": 1075.7925000000105,
+            "p95": 1170.1117000000086
+          },
+          "blockingFullReads": {
+            "samples": 10,
+            "p50": 0,
+            "p95": 0
+          }
+        }
+      },
+      "products": 2000,
+      "locations": 200,
+      "rowsOnCountedPlace": 500,
+      "distribution": "skewed",
+      "verificationReads": {
+        "counts": {
+          "returned": 500,
+          "examinedDocuments": 500,
+          "examinedKeys": 500
+        },
+        "levels": {
+          "returned": 500,
+          "examinedDocuments": 500,
+          "examinedKeys": 500
+        }
+      },
+      "firstInvocation": {
+        "scan": {
+          "type": "request-performance",
+          "operation": "inventory.scan",
+          "status": 200,
+          "durationMs": 94.9,
+          "phases": {
+            "auth_tenant": 9,
+            "rate_limit": 6.3,
+            "validation": 1,
+            "verify": 57.5,
+            "serialize": 1.5
+          },
+          "databaseCommands": 15,
+          "databaseCommandMs": 51.3,
+          "transactionAttempts": 0,
+          "transactionRetries": 0,
+          "responseBytes": 137660,
+          "serverDurationMs": 75.8
+        },
+        "save": {
+          "type": "request-performance",
+          "operation": "inventory.count",
+          "status": 200,
+          "durationMs": 256.4,
+          "phases": {
+            "auth_tenant": 8.2,
+            "rate_limit": 5.4,
+            "validation": 1.1,
+            "transaction": 228.3,
+            "serialize": 1.4
+          },
+          "databaseCommands": 27,
+          "databaseCommandMs": 109.3,
+          "transactionAttempts": 1,
+          "transactionRetries": 0,
+          "responseBytes": 156185,
+          "serverDurationMs": 246.4
+        },
+        "reload": {
+          "type": "request-performance",
+          "operation": "inventory.reload",
+          "status": 200,
+          "durationMs": 324.9,
+          "phases": {
+            "auth_tenant": 11,
+            "inventory_read": 290.8,
+            "serialize": 4.6
+          },
+          "databaseCommands": 15,
+          "databaseCommandMs": 92.9,
+          "transactionAttempts": 0,
+          "transactionRetries": 0,
+          "responseBytes": 592130,
+          "serverDurationMs": 306.9
+        }
+      },
+      "warm": {
+        "scan": {
+          "samples": 100,
+          "p50Ms": 83.4,
+          "p95Ms": 119.4,
+          "minMs": 68.3,
+          "maxMs": 324.7,
+          "responseBytes": 148694,
+          "databaseCommands": 16,
+          "databaseCommandP50Ms": 52.9,
+          "transactionP50Ms": 0,
+          "transactionP95Ms": 0,
+          "transactionRetries": 0,
+          "serverP50Ms": 73.8,
+          "serverP95Ms": 102.6
+        },
+        "save": {
+          "samples": 100,
+          "p50Ms": 313.7,
+          "p95Ms": 439.1,
+          "minMs": 269.8,
+          "maxMs": 494.8,
+          "responseBytes": 156191,
+          "databaseCommands": 27,
+          "databaseCommandP50Ms": 158.6,
+          "transactionP50Ms": 287.6,
+          "transactionP95Ms": 403.9,
+          "transactionRetries": 0,
+          "serverP50Ms": 304.3,
+          "serverP95Ms": 429.9
+        },
+        "reload": {
+          "samples": 100,
+          "p50Ms": 310.4,
+          "p95Ms": 417.8,
+          "minMs": 276.1,
+          "maxMs": 612.9,
+          "responseBytes": 592134,
+          "databaseCommands": 15,
+          "databaseCommandP50Ms": 85.2,
+          "transactionP50Ms": 0,
+          "transactionP95Ms": 0,
+          "transactionRetries": 0,
+          "serverP50Ms": 292.6,
+          "serverP95Ms": 403.4
+        }
+      }
+    },
+    {
+      "browserWorkflow": {
+        "samples": 10,
+        "method": "production Chromium mobile viewport, synthetic QR payload via manual trigger; Playwright click-to-detached and two-frame paint proxy, no physical camera/device",
+        "timings": {
+          "inventory.save-feedback": {
+            "samples": 10,
+            "p50": 10.1,
+            "p95": 14.8
+          },
+          "inventory.save-request": {
+            "samples": 10,
+            "p50": 84.9,
+            "p95": 100.7
+          },
+          "inventory.state-to-paint": {
+            "samples": 10,
+            "p50": 77.4,
+            "p95": 184.8
+          },
+          "inventory.after-save": {
+            "samples": 10,
+            "p50": 77.5,
+            "p95": 185.2
+          },
+          "inventory.save-workflow": {
+            "samples": 10,
+            "p50": 158,
+            "p95": 286.2
+          },
+          "clickToContinueMs": {
+            "samples": 10,
+            "p50": 239.24910000001546,
+            "p95": 373.89420000003884
+          },
+          "clickToPaintMs": {
+            "samples": 10,
+            "p50": 264.23239999997895,
+            "p95": 399.7529000000213
+          },
+          "blockingFullReads": {
+            "samples": 10,
+            "p50": 0,
+            "p95": 0
+          }
+        }
+      },
+      "products": 2000,
+      "locations": 200,
+      "rowsOnCountedPlace": 0,
+      "distribution": "skewed-empty",
+      "verificationReads": {
+        "counts": {
+          "returned": 0,
+          "examinedDocuments": 0,
+          "examinedKeys": 0
+        },
+        "levels": {
+          "returned": 0,
+          "examinedDocuments": 0,
+          "examinedKeys": 0
+        }
+      },
+      "firstInvocation": {
+        "scan": {
+          "type": "request-performance",
+          "operation": "inventory.scan",
+          "status": 200,
+          "durationMs": 41.1,
+          "phases": {
+            "auth_tenant": 7,
+            "rate_limit": 5,
+            "validation": 0.4,
+            "verify": 16.6,
+            "serialize": 0.1
+          },
+          "databaseCommands": 12,
+          "databaseCommandMs": 22,
+          "transactionAttempts": 0,
+          "transactionRetries": 0,
+          "responseBytes": 271,
+          "serverDurationMs": 29.3
+        },
+        "save": {
+          "type": "request-performance",
+          "operation": "inventory.count",
+          "status": 200,
+          "durationMs": 72.8,
+          "phases": {
+            "auth_tenant": 8.9,
+            "rate_limit": 6.4,
+            "validation": 0.5,
+            "transaction": 45.9,
+            "serialize": 0.2
+          },
+          "databaseCommands": 23,
+          "databaseCommandMs": 45.1,
+          "transactionAttempts": 1,
+          "transactionRetries": 0,
+          "responseBytes": 7796,
+          "serverDurationMs": 62.4
+        },
+        "reload": {
+          "type": "request-performance",
+          "operation": "inventory.reload",
+          "status": 200,
+          "durationMs": 283.3,
+          "phases": {
+            "auth_tenant": 7.9,
+            "inventory_read": 256,
+            "serialize": 4.2
+          },
+          "databaseCommands": 14,
+          "databaseCommandMs": 88.8,
+          "transactionAttempts": 0,
+          "transactionRetries": 0,
+          "responseBytes": 581130,
+          "serverDurationMs": 268.7
+        }
+      },
+      "warm": {
+        "scan": {
+          "samples": 100,
+          "p50Ms": 35.8,
+          "p95Ms": 53.1,
+          "minMs": 27.6,
+          "maxMs": 132.7,
+          "responseBytes": 305,
+          "databaseCommands": 12,
+          "databaseCommandP50Ms": 21.8,
+          "transactionP50Ms": 0,
+          "transactionP95Ms": 0,
+          "transactionRetries": 0,
+          "serverP50Ms": 29,
+          "serverP95Ms": 43.5
+        },
+        "save": {
+          "samples": 100,
+          "p50Ms": 60,
+          "p95Ms": 78.7,
+          "minMs": 49.5,
+          "maxMs": 101.3,
+          "responseBytes": 7802,
+          "databaseCommands": 23,
+          "databaseCommandP50Ms": 38.5,
+          "transactionP50Ms": 40.1,
+          "transactionP95Ms": 51.9,
+          "transactionRetries": 0,
+          "serverP50Ms": 53.7,
+          "serverP95Ms": 70.8
+        },
+        "reload": {
+          "samples": 100,
+          "p50Ms": 214.5,
+          "p95Ms": 281.5,
+          "minMs": 190.6,
+          "maxMs": 389.7,
+          "responseBytes": 581134,
+          "databaseCommands": 14,
+          "databaseCommandP50Ms": 68,
+          "transactionP50Ms": 0,
+          "transactionP95Ms": 0,
+          "transactionRetries": 0,
+          "serverP50Ms": 200.9,
+          "serverP95Ms": 261.9
+        }
+      }
+    }
+  ]
+}

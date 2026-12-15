@@ -1,0 +1,56 @@
+{
+  "date": "2026-12-15T13:05:37.722Z",
+  "appRef": "47baa7b",
+  "sourceRef": "bc26a6c",
+  "browser": "156.0.8078.4",
+  "fixtureSha256": "33e80c6c40e1b0739113f3f19ff64ac65fbf9c121d75673134b9b08359010a41",
+  "method": "Static canvas reconstruction of failed synthetic QR; same 1280x720 source and 960x540 decoder size; not a camera or timing sample",
+  "autoMask": 2,
+  "results": [
+    {
+      "960": false,
+      "1280": true,
+      "mask": "auto"
+    },
+    {
+      "960": true,
+      "1280": true,
+      "mask": 0
+    },
+    {
+      "960": true,
+      "1280": true,
+      "mask": 1
+    },
+    {
+      "960": false,
+      "1280": true,
+      "mask": 2
+    },
+    {
+      "960": true,
+      "1280": true,
+      "mask": 3
+    },
+    {
+      "960": true,
+      "1280": true,
+      "mask": 4
+    },
+    {
+      "960": true,
+      "1280": true,
+      "mask": 5
+    },
+    {
+      "960": true,
+      "1280": true,
+      "mask": 6
+    },
+    {
+      "960": true,
+      "1280": true,
+      "mask": 7
+    }
+  ]
+}

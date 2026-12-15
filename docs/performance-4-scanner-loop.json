@@ -1,0 +1,96 @@
+{
+  "date": "2026-12-15T13:07:58.091Z",
+  "browser": "156.0.8078.4",
+  "profile": "mobile-chromium",
+  "method": "production build, synthetic 1280x720 canvas stream at 30 fps; QR reveal delay recorded separately, not physical camera",
+  "revealMs": 120,
+  "cameraDuringDecoderDownload": true,
+  "cold": [
+    {
+      "type": "client-performance",
+      "operation": "scanner.camera.first",
+      "durationMs": 34.8,
+      "outcome": "ok"
+    },
+    {
+      "type": "client-performance",
+      "operation": "scanner.decoder-load",
+      "durationMs": 501.8,
+      "outcome": "ok"
+    },
+    {
+      "type": "client-performance",
+      "operation": "scanner.first-frame",
+      "durationMs": 502.9,
+      "outcome": "ok"
+    },
+    {
+      "type": "client-performance",
+      "operation": "scanner.first-frame-to-code",
+      "durationMs": 175,
+      "outcome": "ok"
+    },
+    {
+      "type": "client-performance",
+      "operation": "scanner.decode-total",
+      "durationMs": 161.5,
+      "samples": 1
+    },
+    {
+      "type": "client-performance",
+      "operation": "scanner.code-to-request",
+      "durationMs": 3
+    },
+    {
+      "type": "client-performance",
+      "operation": "inventory.scan-request",
+      "durationMs": 265.3,
+      "outcome": "ok",
+      "responseBytes": 541
+    },
+    {
+      "type": "client-performance",
+      "operation": "inventory.scan-to-count",
+      "durationMs": 28.3,
+      "outcome": "ok"
+    },
+    {
+      "type": "client-performance",
+      "operation": "scanner.resolve",
+      "durationMs": 294.9,
+      "outcome": "ok"
+    }
+  ],
+  "warm": {
+    "firstFrame": {
+      "samples": 100,
+      "p50Ms": 53.9,
+      "p95Ms": 62.7,
+      "minMs": 46.8,
+      "maxMs": 85.8
+    },
+    "decodeDetection": {
+      "samples": 100,
+      "p50Ms": 193.3,
+      "p95Ms": 284.8,
+      "minMs": 154.9,
+      "maxMs": 297
+    },
+    "decodeCpuTotal": {
+      "samples": 100,
+      "p50Ms": 104,
+      "p95Ms": 137.1,
+      "minMs": 83,
+      "maxMs": 166.9
+    }
+  },
+  "harness": {
+    "starts": 101,
+    "stops": 101,
+    "resizes": 202
+  },
+  "sourceRef": "bc26a6c40ce76e19b730d95e6ca9c193bdf41cb7",
+  "appRef": "47baa7b",
+  "node": "v22.20.0",
+  "productionBuildId": "3wM3FueWp4BN7gObkRXSE"
+}
