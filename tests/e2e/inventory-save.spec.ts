@@ -8,7 +8,7 @@ async function fixture(page: Page, info: TestInfo, seeded = false) {
     return (await response.json()).data;
   };
   const suffix = "save-"+info.project.name+"-"+Date.now();
-  if (seeded) await post("/api/auth/login", { email: interactionEmail(info.parallelIndex), password: interactionPassword });
+  if (seeded) await post("/api/auth/login", { email: interactionEmail(info.parallelIndex+2), password: interactionPassword });
   else await post("/api/auth/register",{name:"Count test",email:suffix+"@example.test",password:"e2e-sakert-losenord-2026"});
   await post("/api/organizations",{name:"Save fixture",slug:suffix});
   const warehouse = await post("/api/warehouses",{name:"Fixture",code:"SAVE"});

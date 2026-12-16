@@ -14,6 +14,7 @@ import {
 } from "./count-place-state";
 
 export function CountPlace({
+  scannerActive,
   inventoryId,
   place,
   verified,
@@ -26,6 +27,7 @@ export function CountPlace({
   onRecover,
   onVerifiedSnapshot,
 }: {
+  scannerActive: boolean;
   inventoryId: string;
   place: InventoryPlace;
   verified: boolean;
@@ -141,6 +143,7 @@ export function CountPlace({
             {verified ? "Tillbaka till räkningen" : "Tillbaka"}
           </button>
           <InventoryScanner
+            active={scannerActive}
             inventoryId={inventoryId}
             locationId={place.id}
             locationCode={place.code}

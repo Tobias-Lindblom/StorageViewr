@@ -6,10 +6,10 @@ import { afterClientPaint, startClientTiming } from "@/lib/client-performance";
 import { clientApi } from "@/lib/client-api";
 import { QrScanner } from "./qr-scanner";
 
-export function InventoryScanner({ inventoryId, locationId, locationCode, onResolved }: {
-  inventoryId: string; locationId: string; locationCode: string; onResolved: (result: VerifiedInventoryLocation) => void;
+export function InventoryScanner({ active, inventoryId, locationId, locationCode, onResolved }: {
+  active: boolean; inventoryId: string; locationId: string; locationCode: string; onResolved: (result: VerifiedInventoryLocation) => void;
 }) {
-  return <QrScanner locationCode={locationCode}
+  return <QrScanner active={active} locationCode={locationCode}
     description={"Rikta kameran mot QR-etiketten på " + locationCode + ". Räkningen öppnas när rätt kod har lästs."}
     resolveCode={async (input, signal) => {
       const data = await clientApi<VerifiedInventoryLocation & { inventory?: InventoryDetail }>(

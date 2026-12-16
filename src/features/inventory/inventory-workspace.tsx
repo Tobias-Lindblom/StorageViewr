@@ -99,6 +99,7 @@ export function InventoryWorkspace({
   const [verifiedPlaceId, setVerifiedPlaceId] = useState<string | null>(
     initialLocationVerified ? (initialLocationId ?? null) : null,
   );
+  const [closingPlace,setClosingPlace] = useState(false);
   const [review, setReview] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [signerName, setSignerName] = useState("");
@@ -127,6 +128,7 @@ export function InventoryWorkspace({
     if (finishing.current || completion) return;
     generation.current++;
     setPanelGeneration(generation.current);
+    setClosingPlace(false);
     setActiveDraft(drafts.current.get(id));
     setVerifiedPlaceId(null);
     setPlaceId(id);
@@ -436,8 +438,9 @@ export function InventoryWorkspace({
           </button>}
       </div>}
       {place && !completed && (
-        <BottomSheet title={(verifiedPlaceId === place.id ? "Räkna " : "Skanna ") + place.code} onClose={close}>
+        <BottomSheet title={(verifiedPlaceId === place.id ? "Räkna " : "Skanna ") + place.code} onClosing={() => setClosingPlace(true)} onClose={close}>
           <CountPlace
+            scannerActive={!closingPlace}
             key={place.id + ":" + panelGeneration}
             inventoryId={data.id}
             place={place}

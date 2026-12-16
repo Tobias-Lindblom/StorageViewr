@@ -86,6 +86,7 @@ export function QrScanner({ locationCode, description, resolveCode, actionLabel 
     let stopped = false;
     let decodeMs = 0, decodedFrames = 0;
     let sawFrame = false;
+    let misses = 0;
     let toCode: ClientTiming | undefined;
     const toFrame = startClientTiming("scanner.first-frame");
     let decoder: ClientTiming | undefined, camera: ClientTiming | undefined;
@@ -102,12 +103,14 @@ export function QrScanner({ locationCode, description, resolveCode, actionLabel 
       if (element && element.srcObject === stream) element.srcObject = null;
     }
     stopCamera.current = stop;
-    function visibility() {
-      if (document.hidden) {
-        stop();
-        setState("paused");
-      }
+    function pause() {
+      stop();
+      setState("paused");
     }
+    function visibility() {
+      if (document.hidden) pause();
+    }
+    window.addEventListener("pagehide", pause);
     document.addEventListener("visibilitychange", visibility);
     async function start() {
       try {
@@ -151,10 +154,9 @@ export function QrScanner({ locationCode, description, resolveCode, actionLabel 
           try {
             if (element.readyState >= 2 && element.videoWidth > 0) {
               if (!sawFrame) { sawFrame = true; toFrame?.(); toCode = startClientTiming("scanner.first-frame-to-code"); }
-              const scale = Math.min(
-                1,
-                960 / Math.max(element.videoWidth, element.videoHeight),
-              );
+              // Replace one ordinary attempt, never decode twice on the same frame.
+              const limit = misses === 7 ? 1280 : 960;
+              const scale = Math.min(1, limit / Math.max(element.videoWidth, element.videoHeight));
               const width = Math.round(element.videoWidth * scale);
               const height = Math.round(element.videoHeight * scale);
               if (canvas.width !== width) canvas.width = width;
@@ -171,6 +173,7 @@ export function QrScanner({ locationCode, description, resolveCode, actionLabel 
                 inversionAttempts: "dontInvert",
               });
               if (decodeStart !== undefined) { decodeMs += performance.now() - decodeStart; decodedFrames++; }
+              misses = (misses + 1) % 8;
               if (result?.data) {
                 codeReadAt.current = clientPerformanceNow();
                 toCode?.();
@@ -211,11 +214,13 @@ export function QrScanner({ locationCode, description, resolveCode, actionLabel 
         );
       }
     }
-    void start();
+    if (document.hidden) pause();
+    else void start();
     return () => {
       disposed = true;
       stop();
       document.removeEventListener("visibilitychange", visibility);
+      window.removeEventListener("pagehide", pause);
     };
   }, [attempt, active]);
   useEffect(
