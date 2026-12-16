@@ -131,6 +131,7 @@ export function AppViewport() {
     viewport?.addEventListener("resize", schedule);
     viewport?.addEventListener("scroll", schedule);
     window.addEventListener("resize", schedule);
+    window.addEventListener("pagehide", suspend);
     window.addEventListener("pageshow", resume);
     window.addEventListener("focus", resume);
     document.addEventListener("visibilitychange", visibilityChanged);
@@ -145,6 +146,7 @@ export function AppViewport() {
       viewport?.removeEventListener("resize", schedule);
       viewport?.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
+      window.removeEventListener("pagehide", suspend);
       window.removeEventListener("pageshow", resume);
       window.removeEventListener("focus", resume);
       document.removeEventListener("visibilitychange", visibilityChanged);

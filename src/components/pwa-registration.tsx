@@ -9,7 +9,7 @@ export function PwaRegistration() {
       !("serviceWorker" in navigator)
     )
       return;
-    navigator.serviceWorker.register("/sw.js").catch(() => {
+    navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {
       // The application remains fully usable if registration is unavailable.
     });
   }, []);

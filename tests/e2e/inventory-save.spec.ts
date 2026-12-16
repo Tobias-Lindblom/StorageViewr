@@ -299,3 +299,30 @@ for (const lost of ["acknowledgment", "refresh"] as const) {
     expect(posts).toBe(1);
   });
 }
+
+test("count survives app switching and offline recovery without submitting a second PUT",async ({page,context},info)=>{
+  const f = await fixture(page,info,true);
+  await f.open(f.a.code);
+  await f.prepare("17");
+  const input = page.getByRole("spinbutton");
+  await input.focus();
+  await page.evaluate(()=>{
+    window.dispatchEvent(new PageTransitionEvent("pagehide",{persisted:true}));
+    window.dispatchEvent(new PageTransitionEvent("pageshow",{persisted:true}));
+  });
+  await expect(input).toHaveValue("17");
+  await input.click();
+  await expect(input).toBeFocused();
+  let puts = 0;
+  page.on("request",r=>{if(r.method()==="PUT" && r.url().includes(f.path+"/count/")) puts++;});
+  try {
+    await context.setOffline(true);
+    await f.save();
+    await expect(page.getByRole("dialog").getByRole("alert")).toContainText("fortfarande okänt");
+    await expect(input).toHaveValue("17");
+  } finally { await context.setOffline(false); }
+  await page.getByRole("button",{name:"Kontrollera sparresultatet",exact:true}).click();
+  await expect(page.getByRole("dialog").getByRole("alert")).toContainText("Räkningen sparades inte");
+  await expect(input).toHaveValue("17");
+  expect(puts).toBe(1);
+});
