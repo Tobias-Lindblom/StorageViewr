@@ -98,6 +98,7 @@ export function CountPlace({
           currentQuantity: pair.quantity,
           currentVersion: pair.version,
           value: "",
+          edited: true,
         },
       ]);
       setChoices([]);
@@ -225,7 +226,7 @@ export function CountPlace({
                             setRows((current) =>
                               current.map((item) =>
                                 item.productId === row.productId
-                                  ? { ...item, value: event.target.value }
+                                  ? { ...item, value: event.target.value, edited: true }
                                   : item,
                               ),
                             );

@@ -225,3 +225,25 @@ test("closing the client after commit loses memory but never replays the operati
     expect(recovered.ok()).toBeTruthy(); expect((await recovered.json()).data.outcome).toBe("saved");
   } finally { release(); }
 });
+
+test("verification replaces an untouched stale count but preserves deliberate edits", async ({page},info) => {
+  const f = await fixture(page,info,true);
+  async function count(expectedRevision: number, countedQuantity: number) {
+    const response = await page.request.put(f.path+"/count/"+f.a.id,{headers,data:{
+      expectedRevision, confirmComplete:true, confirmReplace:expectedRevision>0,
+      rows:[{productId:f.product.id,expectedVersion:1,countedQuantity}],
+    }});
+    expect(response.ok(), await response.text()).toBeTruthy();
+  }
+  await count(0,5);
+  await page.reload();
+  await count(1,8);
+  await f.open(f.a.code);
+  const input = page.getByRole("dialog").getByRole("spinbutton");
+  await expect(input).toHaveValue("8");
+  await input.fill("");
+  await count(2,9);
+  await page.getByRole("button",{name:"Skanna igen",exact:true}).click();
+  await f.verify(f.a.code);
+  await expect(input).toHaveValue("");
+});

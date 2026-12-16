@@ -1052,6 +1052,7 @@ test("targeted verification preserves drafts while stock-version and concurrent-
   const f = await fixture(5);
   const verified = await resolveInventoryLocation(f.context, f.inventory.id, { code: f.location.code });
   const draft = createCountRows(verified.place);
+  draft[0].edited = true;
   draft[0].value = "0";
   await correctStock(f.context, { ...f.pair, quantity: 9, expectedVersion: 1, reason: "Under räkning" });
   await assert.rejects(saveLocationCount(f.context, f.inventory.id, f.location.id, f.count(0, 1)), status(409));
@@ -1064,6 +1065,14 @@ test("targeted verification preserves drafts while stock-version and concurrent-
   await assert.rejects(saveLocationCount(f.context, f.inventory.id, f.location.id, f.count(0, 2, rescanned.place.revision)), status(409));
   const latest = await resolveInventoryLocation(f.context, f.inventory.id, { code: f.location.code });
   assert.equal(latest.place.rows[0].countedQuantity, 8);
+  // A prefilled field is not an edit, even when it contains an old count.
+  for (const countedQuantity of [null, 5]) {
+    const old = createCountRows({ ...latest.place, rows: [{ ...latest.place.rows[0], countedQuantity }] });
+    const refreshed = mergeRefreshedCountRows(old, latest.place);
+    assert.equal(refreshed[0].value, "8");
+    assert.equal(refreshed[0].edited, false);
+    assert.equal(mergeRefreshedCountRows(old, {...latest.place, rows: []}).length, 0);
+  }
   for (const value of ["", "0", "17"]) {
     merged[0].value = value;
     assert.equal(mergeRefreshedCountRows(merged, latest.place)[0].value, value);
