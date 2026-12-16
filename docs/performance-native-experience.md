@@ -1481,3 +1481,135 @@ staging och produktionsgodkännande kvarstår. Ingen push, produktionsändring,
 etapp 3C eller etapp 5 har genomförts. Inför nästa godkännande rekommenderas
 det fysiska protokollet först; QR-kvalitetsfyndet och eventuell beständig
 operationsmetadata ska bedömas separat innan ytterligare implementation.
+
+
+## Uppföljning av etapp 1–5 den 16 december 2026
+
+### Föregående release
+
+Efter godkännande publicerades d7039cc den 15 december på main. Vercel
+rapporterade en lyckad [produktionsdeployment](https://vercel.com/tobias-lindbloms-projects/storage-viewr/t7pFKLzCqTcTBhJzkJmArwHi1jaV).
+Platsindexet för inventoryCounts och det unika operationsindexet för
+inventoryCountOperations skapades och kontrollerades före push.
+[Quality-körningen](https://github.com/Tobias-Lindblom/StorageViewr/actions/runs/49552047779)
+startade inga steg på grund av en faktureringsspärr. Vercels inloggningsskydd
+hindrade separat HTTP-verifiering. Dessa uppgifter beskriver föregående release.
+Korrigeringarna nedan finns på den lokala grenen fix/inventory-recovery-pwa.
+
+### Ändringar och gränser
+
+- Vid skanning ersätts orörda förifyllda antal från den nya platsbilden.
+  Egen inmatning, även 0 och avsiktligt tomt fält, bevaras per produkt.
+  Bekräftelser nollställs och aktuella revisioner och versioner används.
+  Ett Map-uppslag ersätter upprepad sökning vid sammanslagning. Oförändrade
+  platsknappar återanvänds med React.memo.
+- Skannern provar högst 1280 pixlar i stället för 960 var åttonde bild vid
+  utebliven träff. Ingen andra avkodning på samma bild. En återanvänd canvas
+  växer vid behov och läser den aktuella bildytan. Stängning och pagehide
+  stoppar kameran. Verifiering kräver fortfarande serversvar.
+- Klientens tidsgränser omfattar anrop och svarskropp. Skanning och kontroll
+  av platskvitto har 15 s, GET via clientApi 20 s, platsräkning 30 s och
+  inventeringsavslut 60 s. Dessa är val för felhantering, inga svarstidsmål.
+  Inga höjda E2E-gränser. Vid okänd PUT används befintlig kvittokontroll.
+- Före ett place-v1 PUT sparas endast plats-ID och operations-UUID med en
+  kontraktsversion och en SHA-256-nyckel för organisation, användare och
+  inventering i localStorage. Hashen är en avgränsning, inte kryptering.
+  Servern avgör behörighet och kontrollerar ursprunglig aktör och plats.
+  Varje operation har en egen nyckel. Kontroll efter omstart sker först efter
+  användarens val eftersom POST kan spärra en ännu ej genomförd skrivning.
+  Kända utfall och läsning av avslutad inventering rensar lokala referenser.
+  De kan annars finnas kvar på en delad enhet efter utloggning. Legacy saknar
+  spårbart kvitto. Blockerad eller rensad webbläsarlagring kan förhindra
+  återhämtning efter processavslut. Ingen beständig lagring av antal, QR,
+  signatur eller begärans innehåll. Ingen offlinekö eller TTL.
+- Vid avslut verifieras befintligt svar med id och status. En förlorad
+  bekräftelse skiljs från misslyckad hämtning efter bekräftat avslut.
+  Kontrollknappen gör bara GET. En genomförd inventering visar serverns
+  status och ger inget påstående om vem som slutförde den vid okänt svar.
+  Avslut saknar ett eget personbundet operationskvitto.
+- Service worker v5 behåller endast ikoner och offlinesida, städar egna äldre
+  skalcacher och undantar API-vägar. Uppdatering av arbetaren sker utan
+  HTTP-cache. Ingen framtvingad omladdning av en öppen räkningsvy.
+- Serverkontrakt, transaktioner, behörigheter, PDF, beräkningar, signering och
+  historiska underlag är oförändrade. Etapp 3C är fortsatt uppskjuten.
+  Se [mobilprotokollet](mobile-verification.md) för kvarvarande fysiska prov.
+
+
+### Uppföljande mätning på c53d79c
+
+Node v22.20.0, produktionsbygge ivK4QuTMK2rJkBYmSi2Ap, lokalt HTTP med egen
+replikuppsättning och syntetiska data. P50 / P95 i ms från [etapp 4](performance-4-http-repeat.json)
+→ [ny körning](performance-5-http.json). 100 varma prover per HTTP-operation.
+Kommandon och okomprimerade JSON-byte avser scan / PUT och är oförändrade.
+Diagnostisk GET ingår enbart i mätverktyget.
+
+| Produkter / platser (rader här) | Skanna | Spara | DB-kommandon | JSON-byte |
+| --- | --- | --- | --- | --- |
+| 40 / 10 (4) | 43 / 57,8 → 52,1 / 89 | 68,9 / 82,3 → 84,4 / 150 | 13 / 23 | 1487 / 1953 |
+| 100 / 40 (3) | 40,7 / 53 → 45,9 / 58,3 | 63,1 / 87,5 → 70,2 / 93 | 13 / 23 | 1191 / 2767 |
+| 500 / 100 (5) | 41 / 57,7 → 42,9 / 56 | 65,8 / 96,5 → 71,8 / 86,8 | 13 / 23 | 1787 / 5584 |
+| 2000 / 200 (10) | 39,4 / 55,6 → 43,9 / 69,9 | 70,9 / 89,8 → 79,1 / 100,7 | 13 / 24 | 3277 / 10774 |
+| 2000 / 200 (500) | 83,4 / 119,4 → 92,2 / 111,7 | 313,7 / 439,1 → 355,7 / 481,5 | 16 / 27 | 148694 / 156191 |
+| 2000 / 200 (0) | 35,8 / 53,1 → 39,2 / 67,8 | 60 / 78,7 → 64,8 / 80,6 | 12 / 23 | 305 / 7802 |
+
+Chromium har tio varma prover per fall. Samtliga normala sparflöden har noll
+blockerande fullständiga GET vid P50 och P95. Tiderna använder samma
+renderingsindikator som tidigare. P95 här motsvarar högsta observationen av tio.
+
+| Produkter / platser (rader här) | Återkoppling | Efter svar | Hela sparflödet |
+| --- | --- | --- | --- |
+| 40 / 10 (4) | 10 / 13 → 10,4 / 15,2 | 12,9 / 17,2 → 20,7 / 26,6 | 96,2 / 130,7 → 127,7 / 160,8 |
+| 100 / 40 (3) | 8,7 / 11,8 → 12,1 / 13,9 | 27,7 / 35,8 → 35,2 / 43,6 | 109,6 / 165,5 → 134,8 / 147,3 |
+| 500 / 100 (5) | 10,3 / 12,3 → 14,6 / 17 | 45,8 / 58,6 → 65,9 / 82,7 | 135 / 159,8 → 174,2 / 191,2 |
+| 2000 / 200 (10) | 11,9 / 17,5 → 16,7 / 24,3 | 91,5 / 109,6 → 92,7 / 110,9 | 201,8 / 226,9 → 191,8 / 229,9 |
+| 2000 / 200 (500) | 78,1 / 89 → 98,9 / 139 | 109,5 / 184,9 → 121,7 / 147,1 | 566,4 / 679,5 → 687,8 / 875,5 |
+| 2000 / 200 (0) | 10,1 / 14,8 → 14,3 / 23,4 | 77,5 / 185,2 → 97,3 / 120,7 | 158 / 286,2 → 194,1 / 307,8 |
+
+[Skanner före](performance-4-scanner-control-after.json) → [efter](performance-5-scanner.json)
+med samma syntetiska QR-text och mask 0, 100 varma avläsningar.
+Första bild 53 / 60,2 → 51,6 / 58,6 ms,
+identifiering 189,6 / 288 → 183,9 / 285,8 ms,
+sammanlagd avkodningstid 104,9 / 144,3 → 102,6 / 144,6 ms.
+Kameran startades och stoppades 101 gånger med 202 dimensionsändringar.
+Mask 2 med den tidigare missade QR-texten kontrolleras separat i E2E.
+Dessa mätningar saknar fysisk kamera, mobilnät och produktionslast.
+
+### Resultat och kvarstående risker
+
+Den första HTTP-verifieringen tog 5 368,3 ms mot tidigare 3 666,3 ms vid lokal
+serverstart. Detta är ett enskilt prov, ingen mätning på Vercel. För den jämnt
+fördelade inventeringen med 2 000 produkter sjönk medianen för sparflödet från
+201,8 till 191,8 ms. P95 steg från 226,9 till 229,9 ms. Efter svar tog
+uppdateringen 110,9 ms vid P95 och missade riktvärdet 100 ms.
+
+För platsen med 500 produkter sjönk P95 efter svar från 184,9 till 147,1 ms,
+men återkopplingen tog 139 ms och hela sparflödet steg från 679,5 till 875,5 ms
+vid P95. Den tomma platsens P95 efter svar sjönk från 185,2 till 120,7 ms.
+Fem av sex medianer för hela sparflödet var högre. Mätningarna är från skilda
+körningar och även serverns svarstider varierade. Underlaget räcker inte för
+att tillskriva ändringarna en generell förbättring eller en säker förklaring.
+Profilera nästa gång 500-radersformuläret och kallstarten separat på staging
+och gör fler parade webbläsarprov innan ytterligare optimering av full GET.
+
+### Kvalitetskontroll den 16 december
+
+- Node 22.20.0. Lint och typkontroll godkända. 138 av 138 enhets- och
+  integrationstester godkända. Produktionsbyggen med isolerade databaser.
+- Slutlig Chromium-körning från c53d79c med två arbetare och noll omförsök
+  gav 72 godkända, 6 avsiktligt hoppade, 0 fel på 9,8 minuter. Båda profilerna
+  läste den tidigare missade mask 2-koden med exakt text. Förlorade svar vid
+  signering gav exakt ett avslutsanrop i båda fallen. Testet av återöppning
+  krävde uttrycklig kvittokontroll och gjorde ingen ny PUT.
+- Under samtidig körning av HTTPS och Chromium nådde tre WebKit-fall 30 s
+  trots att sista kontrollen i respektive spår slutfördes utan rapporterat fel.
+  Hela HTTPS-sviten separat med en arbetare och oförändrad tidsgräns gav
+  8 av 8 godkända, varav fyra WebKit, på bygget J_iNhKnBxLese5wx6ZBqi.
+  Den isolerade körningen bevisar inte orsaken till tidsöverskridandet.
+- npm audit identifierade ett måttligt semver-problem. Låsfilen uppdaterades
+  till 6.3.2 och 7.8.6 och rapporterade sedan noll sårbarheter. Den lokala
+  installationen hade fortfarande 6.3.1 och 7.8.5 på berörda sökvägar trots
+  npm install. Ominstallation med flytt av den lokala npm-låsfilen godkändes
+  inte. Kontrollera därför en ren installation från låsfilen före release.
+- Fysisk iPhone, VoiceOver, operativsystemets processavslut, faktisk
+  uppgradering mellan två releaser, långsam mobilanslutning och kontroll
+  av proxyhuvuden är kvar. Ingen ändring av extern drift eller fakturering.

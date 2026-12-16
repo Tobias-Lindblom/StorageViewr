@@ -208,11 +208,38 @@ testenhet. Upprepa före commit och med avbruten anslutning. Skriv inte samma
 räkning igen förrän utfallet har undersökts. Automatisk klientstängning testar
 minnesgränsen men motsvarar inte iOS-processavslut eller kamerans OS-livscykel.
 
-Avgränsat förslag inför senare godkännande: spara endast operations-ID, tenant,
-session, plats och kontraktsversion beständigt **före** PUT, utan antal/signatur.
-Vid återstart ska rätt inloggad tenant kontrollera originaloperationen via 3B-API,
-aldrig automatiskt skicka PUT. Hantera lagringsfel, logout/tenantbyte och radering
-först efter känt utfall. Detta är inte implementerat och ingen offlinekö/TTL införs.
+### Etapp 5 – kontroll efter processavslut och avbrott
+
+Kör både Safari och installerad PWA med syntetiska data. Anteckna varje resultat
+med version, enhet, nätprofil och tid. Alla fysiska prov nedan väntar.
+
+1. Öppna en plats med förifyllt antal 5. Räkna om till 8 på en annan klient.
+   Verifiera platsen igen. Ett orört värde ska bli 8. Ändra själv till 0 eller
+   rensa fältet och skanna igen. Den egna ändringen ska stå kvar.
+2. Växla till Kalkylatorn med tangentbordet öppet. Kontrollera fält, rullning
+   och knappens synliga träffyta vid återgång. Upprepa med kamera och signering.
+   Vid återgång från bakgrunden startar användaren själv kameran igen.
+3. Bryt nätet under verifiering, efter skickat PUT och under kvittokontroll.
+   Kontrollera att räkningen aldrig skickas om automatiskt. Gå till listan och
+   tryck på **Kontrollera sparresultatet för [platskod]** när nätet är tillbaka.
+   Kontrollera också en långsam anslutning med fördröjt svar och fördröjd svarskropp.
+4. Avsluta processen efter PUT med nätverkssvaret kvarhållet. Logga in med samma
+   användare och organisation. Kontrollera referensen från platslistan, en gång
+   för sparad och en gång för avbruten operation. En annan användare eller
+   organisation ska inte se referensen. Upprepa med lagring blockerad. Då kan
+   klienten bara kontrollera resultatet medan vyn finns kvar. Inga antal eller
+   signaturer återställs från enhetens lagring.
+5. Håll tillbaka avslutssvaret och bryt sedan nätet. Upprepa med mottaget svar
+   och bruten efterföljande GET. Kontrollera att okänt respektive bekräftat
+   avslut framgår. **Kontrollera inventeringens status** ska bara göra en GET.
+6. Installera en ny version över en gammal på samma testorigin. Prova gammal
+   öppen flik, ny flik, avbrutet nät, manuell platskod om skannerns kod inte
+   laddas, utloggning och organisationsbyte. Kontrollera att endast offlinesida
+   och ikoner finns i appens Cache Storage och att inga saldon visas offline.
+7. Prova små och tydliga QR-etiketter på olika avstånd. Notera missar, värme,
+   batteriförbrukning, tid och bildflyt även vid längre avläsningar. Efter sju
+   missar får nästa bild analyseras med upp till 1280 pixlar på längsta sidan.
+
 Utkast kräver en separat integritets- och lagringsbedömning om de ska bevaras.
 
 Automatisk HTTPS/WebKit-körning: sätt MOBILE_TEST_ORIGIN=https://127.0.0.1:3443,
