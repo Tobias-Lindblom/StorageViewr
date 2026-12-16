@@ -247,3 +247,50 @@ test("verification replaces an untouched stale count but preserves deliberate ed
   await f.verify(f.a.code);
   await expect(input).toHaveValue("");
 });
+
+for (const lost of ["acknowledgment", "refresh"] as const) {
+  test("completion never replays a signature after lost "+lost, async ({page},info) => {
+    const f = await fixture(page,info,true);
+    for (const location of [f.a, f.b]) {
+      const result = await page.request.put(f.path+"/count/"+location.id,{headers,data:{
+        expectedRevision:0,confirmComplete:true,confirmReplace:false,
+        rows:location === f.a ? [{productId:f.product.id,expectedVersion:1,countedQuantity:0}] : [],
+      }});
+      expect(result.ok(),await result.text()).toBeTruthy();
+    }
+    await page.reload();
+    let posts = 0, drop = false;
+    await page.route("**"+f.path+"/complete", async route => {
+      posts++;
+      const response = await route.fetch();
+      expect(response.ok(), await response.text()).toBeTruthy();
+      if (lost === "acknowledgment") return route.abort("failed");
+      drop = true;
+      await route.fulfill({response});
+    });
+    await page.route("**"+f.path, route => {
+      if (!drop) return route.continue();
+      drop = false;
+      return route.abort("failed");
+    });
+    await page.getByRole("button",{name:"Granska och genomför"}).click();
+    await page.getByRole("button",{name:"Öppna signeringsytan"}).click();
+    const canvas = page.getByLabel("Skriv din signatur här");
+    await expect(canvas).toBeVisible();
+    const bounds = (await canvas.boundingBox())!;
+    await page.mouse.move(bounds.x+bounds.width*0.2,bounds.y+bounds.height*0.55);
+    await page.mouse.down();
+    await page.mouse.move(bounds.x+bounds.width*0.42,bounds.y+bounds.height*0.35,{steps:6});
+    await page.mouse.move(bounds.x+bounds.width*0.68,bounds.y+bounds.height*0.62,{steps:6});
+    await page.mouse.up();
+    await page.getByRole("button",{name:"Använd signaturen"}).click();
+    await page.getByPlaceholder("För- och efternamn").fill("Test Signatur");
+    await page.locator(".inventory-review-confirm input").check();
+    await page.getByRole("button",{name:"Signera och genomför"}).click();
+    await expect(page.getByText(lost === "refresh" ? /Översikten visar fortfarande/ : /Resultatet av avslutet är okänt/)).toBeVisible();
+    await expect(page.locator(".inventory-place-row").first()).toBeDisabled();
+    await page.getByRole("button",{name:"Kontrollera inventeringens status"}).click();
+    await expect(page.locator(".inventory-detail-signed")).toContainText("Test Signatur");
+    expect(posts).toBe(1);
+  });
+}

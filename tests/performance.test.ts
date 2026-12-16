@@ -107,3 +107,17 @@ test("MongoDB monitoring records actual commands without command contents", asyn
     assert.doesNotMatch(JSON.stringify(rows), /secret|synthetic|must never/);
   } finally { await db.disconnect(); await replica.stop(); }
 });
+
+test("client deadlines abort stalled requests without replaying mutations", async () => {
+  const {clientApi} = await import("../src/lib/client-api");
+  const original = globalThis.fetch;
+  let calls = 0;
+  try {
+    globalThis.fetch = async (_, options) => {
+      calls++;
+      return new Promise((_,reject) => options?.signal?.addEventListener("abort", () => reject(new Error("aborted"))));
+    };
+    await assert.rejects(clientApi("/held","PUT",{},undefined,{timeoutMs:15}), {code:"REQUEST_TIMEOUT"});
+    assert.equal(calls,1);
+  } finally { globalThis.fetch = original; }
+});

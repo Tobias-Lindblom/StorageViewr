@@ -3,7 +3,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AppIcon } from "@/components/app-icon";
-import { startClientTiming, performanceResponseBytes } from "@/lib/client-performance";
+import { clientApi } from "@/lib/client-api";
 import { QrScanner } from "./qr-scanner";
 
 type Place = { id: string; code: string; warehouseName: string; qrToken: string };
@@ -27,26 +27,12 @@ export function LocationScanner({ active = true, onResolved }: { active?: boolea
   return <QrScanner locationCode="A-01-03" compact active={active}
     description="Rikta kameran mot en QR-etikett. Du kan också ange platskoden manuellt."
     actionLabel="Öppna lagerplats" resolveCode={async (input, signal) => {
-      const finish = startClientTiming("scanner.request");
-      let measuredResponse: Response | undefined;
-      try {
-        const response = await fetch("/api/locations/scan", {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(input), signal,
-        });
-        measuredResponse = response;
-        const result = await response.json();
-        finish?.(response.ok ? "ok" : "error", performanceResponseBytes(response));
-        if (!response.ok) throw new Error(result.error?.details?.[0]?.message ?? result.error?.message ?? "Platsen kunde inte öppnas.");
-        if (signal.aborted) return;
-        const matches: Place[] = result.data;
-        if (matches.length === 1) {
-          onResolved?.();
-          router.push("/location/" + matches[0].qrToken);
-        } else setPlaces(matches);
-      } catch (error) {
-        finish?.(signal.aborted ? "cancelled" : "error", measuredResponse ? performanceResponseBytes(measuredResponse) : undefined);
-        throw error;
-      }
+      const matches = await clientApi<Place[]>("/api/locations/scan", "POST", input, "scanner.request", { signal, timeoutMs: 15_000 });
+      if (signal.aborted) return;
+      if (!Array.isArray(matches) || !matches.length) throw new Error("Platsen kunde inte öppnas.");
+      if (matches.length === 1) {
+        onResolved?.();
+        router.push("/location/" + matches[0].qrToken);
+      } else setPlaces(matches);
     }} />;
 }

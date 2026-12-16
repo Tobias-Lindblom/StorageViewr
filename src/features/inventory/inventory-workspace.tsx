@@ -69,6 +69,7 @@ export function InventoryWorkspace({
   const [signatureDataUrl, setSignatureDataUrl] = useState<string | null>(null);
   const [incomingValueEntries, setIncomingValueEntries] = useState<IncomingValueDraft[]>([]);
   const [resolutions, setResolutions] = useState<Record<string, "APPROVE" | "INVESTIGATE">>({});
+  const [completion, setCompletion] = useState<"confirmed" | "unknown" | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -87,6 +88,7 @@ export function InventoryWorkspace({
     Boolean(resolutions[discrepancyKey(row.productId, row.locationId)]));
   const place = data.places.find((row) => row.id === placeId);
   function openPlace(id: string) {
+    if (finishing.current || completion) return;
     generation.current++;
     setPanelGeneration(generation.current);
     setActiveDraft(drafts.current.get(id));
@@ -152,7 +154,7 @@ export function InventoryWorkspace({
     }
     try {
       const recovery = await clientApi<CountRecovery>("/api/inventory/sessions/"+data.id+"/count/"+locationId,"POST",undefined,"inventory.recover-request",{
-        headers: { [COUNT_RESPONSE_HEADER]: COUNT_CONTRACT, [COUNT_OPERATION_HEADER]: operation.id },
+        timeoutMs: 15_000, headers: { [COUNT_RESPONSE_HEADER]: COUNT_CONTRACT, [COUNT_OPERATION_HEADER]: operation.id },
       });
       if (recovery.outcome === "saved") {
         const result = parseCountResponse(recovery.result,data.id,locationId,operation.id);
@@ -174,14 +176,14 @@ export function InventoryWorkspace({
       let result: CountResponse;
       try {
         result = await clientApi<CountResponse>("/api/inventory/sessions/"+data.id+"/count/"+locationId,"PUT",{...(input as object),operationId:operation.id},"inventory.save-request",{
-          headers: { [COUNT_RESPONSE_HEADER]: COUNT_CONTRACT, [COUNT_OPERATION_HEADER]: operation.id },
+          timeoutMs: 30_000, headers: { [COUNT_RESPONSE_HEADER]: COUNT_CONTRACT, [COUNT_OPERATION_HEADER]: operation.id },
         });
       } catch (error) {
         if (!(isApiError(error) && error.status === 400 && error.code === "VALIDATION_ERROR")) throw error;
         // Known pre-mutation schema rejection, never an unknown-outcome retry.
         operation.legacy = true;
         updateOperation(locationId,{...operation});
-        result = await clientApi<CountResponse>("/api/inventory/sessions/"+data.id+"/count/"+locationId,"PUT",input,"inventory.save-request");
+        result = await clientApi<CountResponse>("/api/inventory/sessions/"+data.id+"/count/"+locationId,"PUT",input,"inventory.save-request",{timeoutMs:30_000});
       }
       const afterSave = startClientTiming("inventory.after-save");
       acceptSaved(locationId,operation,parseCountResponse(result,data.id,locationId,operation.id));
@@ -189,7 +191,7 @@ export function InventoryWorkspace({
       afterClientPaint(workflow);
     } catch (error) {
       workflow?.("error");
-      if (isApiError(error) && ((error.status >= 400 && error.status < 500) || error.code === "COUNT_INDEX_REQUIRED")) {
+      if (isApiError(error) && ((error.status >= 400 && error.status < 500 && error.status !== 408) || error.code === "COUNT_INDEX_REQUIRED")) {
         updateOperation(locationId,{ ...operation,state: error.status === 409 ? "conflict" : "failed",error: error.message });
       } else {
         updateOperation(locationId,{ ...operation,state: "unknown",error: "Sparresultatet är okänt. Kontrollerar operationen utan att skicka räkningen igen." });
@@ -209,20 +211,45 @@ export function InventoryWorkspace({
     } catch (error) { if (generation.current === opened) setError(error instanceof Error ? error.message : "Kunde inte läsa inventeringen."); }
     finally { setBusy(false); }
   }
+  async function checkCompletion(outcome: "confirmed" | "unknown") {
+    setBusy(true);
+    setError("");
+    try {
+      const current = await reload();
+      if (current.status === "completed") {
+        setCompletion(null);
+        setNotice(outcome === "unknown" ? "Servern visar att inventeringen är genomförd." :
+          current.establishesBaseline ? "Baseline är etablerad. Startsaldon och historik har uppdaterats." :
+          "Inventeringen är genomförd. Saldon och historik har uppdaterats.");
+        setSignerName("");
+        setIncomingValueEntries([]);
+      } else if (outcome === "unknown") {
+        setCompletion(null);
+        setError("Inventeringen är fortfarande öppen på servern. Kontrollera statusen och granska på nytt innan du signerar igen.");
+      }
+    } catch {
+      // Keep the outcome visible. A failed read cannot invalidate an acknowledged completion.
+      setError("Kunde inte läsa in aktuell status. Kontrollera anslutningen.");
+    } finally { setBusy(false); }
+  }
   async function finish() {
-    if (finishing.current) return;
+    if (finishing.current || completion || !ready || !review) return;
+    const opened = generation.current;
+    let sent = false;
     finishing.current = true;
     setBusy(true);
     setError("");
     try {
       const latest = await reload();
+      if (generation.current !== opened) return;
       if (JSON.stringify(latest) !== reviewSnapshot.current) {
         reviewSnapshot.current = JSON.stringify(latest);
         setConfirmed(false); setSignatureDataUrl(null); setResolutions({});
         setError("Inventeringen har ändrats. Granska uppgifterna och signera igen.");
         return;
       }
-      await clientApi(
+      sent = true;
+      const receipt = await clientApi<{id:string; status:string}>(
         "/api/inventory/sessions/" + data.id + "/complete",
         "POST",
         { expectedRevision: data.revision, confirmed, signerName, signatureDataUrl,
@@ -231,18 +258,21 @@ export function InventoryWorkspace({
             productId: row.productId, locationId: row.locationId,
             action: resolutions[discrepancyKey(row.productId, row.locationId)],
           })) },
+        undefined, {timeoutMs: 60_000},
       );
-      await reload();
+      if (receipt?.status !== "completed" || receipt.id !== data.id) throw new Error("Ogiltigt svar.");
       close();
-      setNotice(
-        data.establishesBaseline
-          ? "Baseline är etablerad. Startsaldon och historik har uppdaterats."
-          : "Inventeringen är genomförd. Saldon och historik har uppdaterats.",
-      );
-      setSignerName("");
       setSignatureDataUrl(null);
-      setIncomingValueEntries([]);
+      setCompletion("confirmed");
+      await checkCompletion("confirmed");
     } catch (error) {
+      if (sent && !(isApiError(error) && error.status >= 400 && error.status < 500 && error.status !== 408)) {
+        close();
+        setConfirmed(false);
+        setSignatureDataUrl(null);
+        setCompletion("unknown");
+        return;
+      }
       setError(
         error instanceof Error
           ? error.message
@@ -309,6 +339,13 @@ export function InventoryWorkspace({
       {!completed && data.places.some(row => row.stale) && <p className="inventory-detail-stale-note">
         Saldot har ändrats på en räknad plats. Räkna om markerade platser före slutförande.
       </p>}
+      {completion && !completed && <div role="status" className="notice notice-warning mt-4">
+        <p>{completion === "confirmed"
+          ? "Inventeringen är genomförd. Översikten visar fortfarande tidigare uppgifter."
+          : "Resultatet av avslutet är okänt. Kontrollera statusen innan du går vidare."}</p>
+        <button type="button" className="button-secondary mt-2" disabled={busy}
+          onClick={() => checkCompletion(completion)}>{busy ? "Hämtar status…" : "Kontrollera inventeringens status"}</button>
+      </div>}
       {notice && <p role="status" className="inventory-detail-notice">{notice}</p>}
       {syncing && <p role="status" className="inventory-detail-notice">Räkningen är sparad. Synkroniserar vyn…</p>}
       {syncError && <p role="alert" className="error">{syncError} <button type="button" className="min-h-11 text-accent" onClick={() => { void reload().then(()=>setSyncError("")).catch(()=>setSyncError("Räkningen är sparad, men vyn kunde inte uppdateras.")); }}>Försök uppdatera vyn igen</button></p>}
@@ -319,7 +356,7 @@ export function InventoryWorkspace({
         </div>
         <ul className="inventory-place-list">
           {data.places.map(row => <li key={row.id}>
-            {completed ? <CompletedInventoryPlace place={row} establishesBaseline={data.establishesBaseline} /> : <button type="button" className="inventory-place-row" aria-haspopup="dialog"
+            {completed ? <CompletedInventoryPlace place={row} establishesBaseline={data.establishesBaseline} /> : <button type="button" className="inventory-place-row" disabled={!!completion} aria-haspopup="dialog"
               onClick={() => openPlace(row.id)} data-state={row.stale ? "stale" : row.status}>
               <span className="inventory-place-marker"><AppIcon name="location" width={27} height={27}
                 fill="currentColor" strokeWidth={0} fillRule="evenodd" /></span>
@@ -341,7 +378,7 @@ export function InventoryWorkspace({
       {(completed || data.counted > 0) && <div className="inventory-detail-actions">
         {completed ? <DownloadInventoryReport inventoryId={data.id} className="location-inventory-action inventory-report-action" /> :
           <button type="button" className={(admin && ready ? "location-inventory-action" : "inventory-review-action-secondary") + " inventory-review-action"}
-            disabled={busy} onClick={openReview}>
+            disabled={busy || !!completion} onClick={openReview}>
             <AppIcon name="inventory" width={17} height={17} />
             {admin && ready ? "Granska och genomför" : data.discrepancies.length ? "Granska avvikelser" : "Granska räkningar"}
           </button>}

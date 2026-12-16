@@ -49,17 +49,25 @@ export async function clientApi<T>(
   method: string,
   data?: unknown,
   operation?: ClientOperation,
-  options?: { headers?: Record<string, string>; signal?: AbortSignal },
+  options?: { headers?: Record<string, string>; signal?: AbortSignal; timeoutMs?: number },
 ): Promise<T> {
   const finish = operation ? startClientTiming(operation) : undefined;
   let measuredResponse: Response | undefined;
+  // Bound both the request and its response body. Never retry a write on timeout.
+  const timeoutMs = options?.timeoutMs ?? (method === "GET" ? 20_000 : undefined);
+  const controller = timeoutMs ? new AbortController() : undefined;
+  const cancel = () => controller?.abort();
+  const signal = options?.signal;
+  if (signal?.aborted) cancel();
+  else if (controller) signal?.addEventListener("abort", cancel, { once: true });
+  const timer = controller && setTimeout(cancel, timeoutMs);
   try {
     let response: Response;
     try {
       response = await fetch(url, {
         method,
         headers: { ...(data === undefined ? {} : { "Content-Type": "application/json" }), ...options?.headers },
-        signal: options?.signal,
+        signal: controller?.signal ?? signal,
         body: data === undefined ? undefined : JSON.stringify(data),
       });
     } catch {
@@ -98,7 +106,14 @@ export async function clientApi<T>(
     }
     return result.data as T;
   } catch (error) {
-    finish?.("error", measuredResponse ? performanceResponseBytes(measuredResponse) : undefined);
+    finish?.(signal?.aborted ? "cancelled" : "error", measuredResponse ? performanceResponseBytes(measuredResponse) : undefined);
+    if (controller?.signal.aborted && !signal?.aborted) {
+      throw new ApiError("Svaret dröjer för länge. Kontrollera anslutningen.", 0, "REQUEST_TIMEOUT");
+    }
     throw error;
-  } finally { finish?.("ok", measuredResponse ? performanceResponseBytes(measuredResponse) : undefined); }
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", cancel);
+    finish?.("ok", measuredResponse ? performanceResponseBytes(measuredResponse) : undefined);
+  }
 }
