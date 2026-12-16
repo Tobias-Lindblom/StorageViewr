@@ -159,15 +159,11 @@ export function QrScanner({ locationCode, description, resolveCode, actionLabel 
               const scale = Math.min(1, limit / Math.max(element.videoWidth, element.videoHeight));
               const width = Math.round(element.videoWidth * scale);
               const height = Math.round(element.videoHeight * scale);
-              if (canvas.width !== width) canvas.width = width;
-              if (canvas.height !== height) canvas.height = height;
-              context.drawImage(element, 0, 0, canvas.width, canvas.height);
-              const pixels = context.getImageData(
-                0,
-                0,
-                canvas.width,
-                canvas.height,
-              );
+              // Grow once for the detail pass, then read only the current frame's rectangle.
+              if (canvas.width < width) canvas.width = width;
+              if (canvas.height < height) canvas.height = height;
+              context.drawImage(element, 0, 0, width, height);
+              const pixels = context.getImageData(0, 0, width, height);
               const decodeStart = clientPerformanceNow();
               const result = jsQR(pixels.data, pixels.width, pixels.height, {
                 inversionAttempts: "dontInvert",

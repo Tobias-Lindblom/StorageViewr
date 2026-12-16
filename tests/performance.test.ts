@@ -121,3 +121,36 @@ test("client deadlines abort stalled requests without replaying mutations", asyn
     assert.equal(calls,1);
   } finally { globalThis.fetch = original; }
 });
+
+test("count recovery references are scoped, validated, independently removable and optional",async ()=>{
+  const {pendingCounts,rememberCount,forgetCount} = await import("../src/features/inventory/pending-counts");
+  const original = Object.getOwnPropertyDescriptor(globalThis,"localStorage");
+  const records = new Map<string,string>();
+  const first = "12345678-1234-4234-8234-123456789abc";
+  const second = "12345678-1234-4234-8234-123456789abd";
+  try {
+    Object.defineProperty(globalThis,"localStorage",{configurable:true,value:{
+      get length(){ return records.size; },
+      key:(i:number)=>Array.from(records.keys())[i],
+      setItem:(key:string,value:string)=>records.set(key,value),
+      getItem:(key:string)=>records.get(key),
+      removeItem:(key:string)=>records.delete(key),
+    }});
+    const places = new Set(["a"]);
+    assert.equal(rememberCount("one",first,"a"),true);
+    rememberCount("one",second,"a");
+    rememberCount("one","invalid","a");
+    rememberCount("two",first,"b");
+    assert.deepEqual(pendingCounts("one",places).get("a"),[first,second]);
+    assert.equal(pendingCounts("two",places).size,0);
+    forgetCount("one",first);
+    assert.deepEqual(pendingCounts("one",places).get("a"),[second]);
+    Object.defineProperty(globalThis,"localStorage",{configurable:true,get(){throw new Error("disabled");}});
+    assert.equal(rememberCount("one",first,"a"),false);
+    assert.equal(pendingCounts("one",places).size,0);
+    forgetCount("one",second);
+  } finally {
+    if (original) Object.defineProperty(globalThis,"localStorage",original);
+    else Reflect.deleteProperty(globalThis,"localStorage");
+  }
+});

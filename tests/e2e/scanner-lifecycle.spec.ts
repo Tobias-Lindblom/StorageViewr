@@ -27,7 +27,7 @@ async function setup(page: Page, highResolution = false) {
       harness.showQr = async source => { const image = new Image(); image.src = source; await image.decode(); qr = image; };
       const stream = canvas.captureStream(30);
       const frames = setInterval(() => { context.fillStyle = "white"; context.fillRect(0,0,canvas.width,canvas.height);
-        if (qr) context.drawImage(qr,highResolution ? 440 : 120,highResolution ? 160 : 40,400,400); }, 33);
+        if (qr) context.drawImage(qr,(canvas.width-qr.width)/2,(canvas.height-qr.height)/2); }, 33);
       for (const track of stream.getTracks()) {
         const stop = track.stop.bind(track); let stopped = false;
         track.stop = () => { if (!stopped) { stopped = true; harness.stops++; clearInterval(frames); } stop(); };
@@ -147,5 +147,26 @@ test("repeated downscaled misses trigger one higher resolution attempt and one v
   await expect(page.getByRole("spinbutton")).toBeVisible();
   expect(await page.evaluate(() => (window as unknown as {widths:number[]}).widths.filter(w=>w===960 || w===1280).slice(0,8))).toEqual([...Array(7).fill(960),1280]);
   expect(scans).toEqual([qr]);
+  expect(await count(page,"stops")).toBe(1);
+});
+
+test("the original stage 4 missed QR reaches the server with its exact text",async ({page})=>{
+  const place = await setup(page,true);
+  const prefix = "http://127.0.0.1:3100/location/";
+  const qr = prefix+"5467a5a43de7c2055a42941eff67792c226bf2447ac0de9a";
+  const image = await QRCode.toDataURL(qr,{width:500,margin:4,maskPattern:2});
+  let requests = 0;
+  await page.route("**/api/inventory/sessions/*/scan",route=>{
+    const data = route.request().postDataJSON();
+    expect(data.qr).toBe(qr);
+    requests++;
+    return route.continue({postData: JSON.stringify({...data,qr:prefix+place.qrToken})});
+  });
+  await page.locator(".inventory-place-row").first().click();
+  await expect.poll(()=>count(page,"starts")).toBe(1);
+  await grant(page);
+  await page.evaluate(image=>(window as unknown as {scannerHarness:Harness}).scannerHarness.showQr!(image),image);
+  await expect(page.getByRole("spinbutton")).toBeVisible();
+  expect(requests).toBe(1);
   expect(await count(page,"stops")).toBe(1);
 });

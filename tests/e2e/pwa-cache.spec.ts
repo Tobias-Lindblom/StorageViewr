@@ -1,6 +1,11 @@
 import { test, expect } from "@playwright/test";
 
 test("worker updates preserve unrelated caches and only serve an offline navigation shell",async ({page,context})=>{
+  await page.goto("/offline.html");
+  await page.evaluate(async () => {
+    await caches.open("storageviewr-shell-v4");
+    await caches.open("unrelated");
+  });
   await page.goto("/login");
   const worker = await page.request.get("/sw.js");
   expect(worker.headers()["cache-control"]).toContain("no-store");
@@ -15,6 +20,9 @@ test("worker updates preserve unrelated caches and only serve an offline navigat
   });
   expect(urls).toEqual(["/icons/apple-touch-icon.png","/icons/icon-192.png","/icons/icon-512.png","/offline.html"]);
   await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
+  const keys = await page.evaluate(()=>caches.keys());
+  expect(keys).toContain("unrelated");
+  expect(keys).not.toContain("storageviewr-shell-v4");
   try {
     await context.setOffline(true);
     expect(await page.evaluate(()=>fetch("/api/health",{cache:"no-store"}).then(()=>true,()=>false))).toBe(false);
