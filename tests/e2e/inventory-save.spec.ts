@@ -220,7 +220,12 @@ test("closing the client after commit loses memory but never replays the operati
     await expect(resumed.getByRole("progressbar", { name: "Räknade platser" })).toHaveAttribute("aria-valuenow", "1");
     await expect(resumed.getByText(f.a.code + " har räknats och sparats.", { exact: true })).toHaveCount(0);
     expect(puts).toBe(1); expect(newPuts).toBe(0); expect(recoveries).toBe(0);
-    // The test retains the ID externally; a killed client currently cannot do this.
+    await resumed.getByRole("button",{name:"Kontrollera sparresultatet för "+f.a.code}).click();
+    await expect(resumed.getByText(f.a.code+" har räknats och sparats.",{exact:true})).toBeVisible();
+    expect(newPuts).toBe(0);
+    expect(recoveries).toBe(1);
+    expect(await resumed.evaluate(id=>Object.keys(localStorage).some(key=>key.endsWith(id)),operationId)).toBe(false);
+    // Verify that the server receipt remains available after local cleanup.
     const recovered = await context.request.post(f.path + "/count/" + f.a.id, { headers: { ...headers, "X-Inventory-Response": "place-v1", "X-Inventory-Operation": operationId } });
     expect(recovered.ok()).toBeTruthy(); expect((await recovered.json()).data.outcome).toBe("saved");
   } finally { release(); }

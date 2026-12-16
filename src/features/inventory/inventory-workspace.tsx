@@ -1,5 +1,6 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { forgetCount, pendingCounts, rememberCount } from "./pending-counts";
 import { afterClientPaint, startClientTiming } from "@/lib/client-performance";
 import { PageHeading } from "@/components/page-heading";
 import { AppIcon } from "@/components/app-icon";
@@ -15,6 +16,11 @@ import { initialWorkspace, applyFullRead, applyCountSaved, type WorkspaceState }
 class SupersededInventoryRead extends Error {}
 type SaveOperation = { id: string; state: "saving" | "checking" | "unknown" | "failed" | "conflict"; error?: string; generation: number; readSequence: number; legacy?: boolean };
 
+function restoredOperation(id: string): SaveOperation {
+  return {id, state:"unknown", generation:-1, readSequence:-1,
+    error:"Kontrollera den tidigare sparningen. Osparade antal lagras bara medan vyn är öppen."};
+}
+
 import { InventorySignature } from "./inventory-signature";
 import { BaselineSummary } from "./baseline-summary";
 import { IncomingValueEditor, type IncomingValueDraft } from "./incoming-value-editor";
@@ -28,11 +34,13 @@ import { CompletedInventoryPlace } from "./completed-inventory-place";
 
 export function InventoryWorkspace({
   initial,
+  recoveryScope,
   admin,
   initialLocationId,
   initialLocationVerified = false,
 }: {
   initial: InventoryDetail;
+  recoveryScope: string;
   admin: boolean;
   initialLocationId?: string;
   initialLocationVerified?: boolean;
@@ -47,6 +55,28 @@ export function InventoryWorkspace({
   const [activeDraft,setActiveDraft] = useState<{rows:CountRow[];snapshot:InventoryPlace}>();
   const operationRef = useRef(new Map<string, SaveOperation>());
   const [operations, setOperations] = useState<Record<string, SaveOperation>>({});
+  const remainingReceipts = useRef(new Map<string,string[]>());
+  const [memoryOnly,setMemoryOnly] = useState(false);
+  useEffect(() => {
+    const pending = pendingCounts(recoveryScope, new Set(initial.places.map(place => place.id)));
+    if (initial.status === "completed") {
+      for (const ids of pending.values()) for (const id of ids) forgetCount(recoveryScope,id);
+      return;
+    }
+    // Restoring never sends a request. Recovery can fence an in-flight PUT.
+    let live = true;
+    queueMicrotask(() => {
+      if (!live) return;
+      for (const [locationId, ids] of pending) {
+        if (operationRef.current.has(locationId)) continue;
+        const [id,...rest] = ids;
+        remainingReceipts.current.set(locationId,rest);
+        operationRef.current.set(locationId, restoredOperation(id));
+      }
+      if (pending.size) setOperations(Object.fromEntries(operationRef.current));
+    });
+    return () => { live = false; };
+  },[initial,recoveryScope]);
   const [syncError, setSyncError] = useState("");
   const [syncing,setSyncing] = useState(false);
   const syncGeneration = useRef(0);
@@ -54,6 +84,12 @@ export function InventoryWorkspace({
   const finishing = useRef(false);
   function publish(next: WorkspaceState) { workspaceRef.current = next; setWorkspace(next); }
   function updateOperation(id: string, operation?: SaveOperation) {
+    const previous = operationRef.current.get(id);
+    if (previous && (!operation || operation.state === "failed" || operation.state === "conflict" || operation.legacy)) {
+      forgetCount(recoveryScope, previous.id);
+      const next = remainingReceipts.current.get(id)?.shift();
+      if (next) operation = restoredOperation(next);
+    }
     if (operation) operationRef.current.set(id,operation); else operationRef.current.delete(id);
     setOperations(Object.fromEntries(operationRef.current));
   }
@@ -160,7 +196,12 @@ export function InventoryWorkspace({
         const result = parseCountResponse(recovery.result,data.id,locationId,operation.id);
         if (!("contract" in result)) throw new Error("Återhämtningen saknar operationskvitto.");
         acceptSaved(locationId,operation,result);
-      } else if (recovery.outcome === "not_saved") updateOperation(locationId,{ ...operation,state: "failed",error: "Räkningen sparades inte. Dina inmatade antal finns kvar. Kontrollera dem och spara igen." });
+      } else if (recovery.outcome === "not_saved") {
+        const message = operation.generation < 0
+          ? "Räkningen sparades inte. Verifiera platsen och ange antalen igen."
+          : "Räkningen sparades inte. Dina inmatade antal finns kvar. Kontrollera dem och spara igen.";
+        updateOperation(locationId,{ ...operation,state: "failed",error:message });
+      }
       else throw new Error("Återhämtningens resultat är okänt.");
     } catch {
       updateOperation(locationId,{ ...operation,state: "unknown",error: "Sparresultatet är fortfarande okänt. Kontrollera anslutningen och kontrollera resultatet igen. Räkningen skickas inte på nytt." });
@@ -170,6 +211,7 @@ export function InventoryWorkspace({
     const existing = operationRef.current.get(locationId);
     if (existing?.state === "saving" || existing?.state === "checking" || existing?.state === "unknown") return;
     const operation: SaveOperation = { id: newCountOperationId(),state: "saving",generation: generation.current,readSequence: ++readSequence.current };
+    if (!rememberCount(recoveryScope,operation.id,locationId)) setMemoryOnly(true);
     updateOperation(locationId,operation);
     const workflow = startClientTiming("inventory.save-workflow");
     try {
@@ -339,6 +381,9 @@ export function InventoryWorkspace({
       {!completed && data.places.some(row => row.stale) && <p className="inventory-detail-stale-note">
         Saldot har ändrats på en räknad plats. Räkna om markerade platser före slutförande.
       </p>}
+      {memoryOnly && !completed && <p role="status" className="notice notice-warning mt-4">
+        Webbläsaren kan inte spara kvittoreferenser. Stanna kvar i vyn tills sparningen är bekräftad.
+      </p>}
       {completion && !completed && <div role="status" className="notice notice-warning mt-4">
         <p>{completion === "confirmed"
           ? "Inventeringen är genomförd. Översikten visar fortfarande tidigare uppgifter."
@@ -362,16 +407,23 @@ export function InventoryWorkspace({
                 fill="currentColor" strokeWidth={0} fillRule="evenodd" /></span>
               <span className="inventory-place-identity">
                 <span>{row.code}</span>
-                <span>{workspace.uncertainPlaces.includes(row.id) ? "Räkningen har uppdaterats. Verifiera platsen igen." : row.stale ? "Saldot har ändrats" : row.status === "counted"
+                <span>{operations[row.id]?.state === "unknown" ? "Sparresultat behöver kontrolleras"
+                  : operations[row.id]?.state === "checking" ? "Kontrollerar sparresultatet…"
+                  : operations[row.id]?.state === "saving" ? "Sparar…"
+                  : operations[row.id]?.error ?? (workspace.uncertainPlaces.includes(row.id) ? "Räkningen har uppdaterats. Verifiera platsen igen." : row.stale ? "Saldot har ändrats" : row.status === "counted"
                   ? row.completedByName || "Platsen är räknad"
                   : row.rows.length ? row.rows.length + (row.rows.length === 1 ? " produkt att räkna" : " produkter att räkna")
-                  : "Bekräfta tom plats eller lägg till produkt"}</span>
+                  : "Bekräfta tom plats eller lägg till produkt")}</span>
               </span>
               <span className={"inventory-place-badge " + (row.stale ? "is-stale" : row.status === "counted" ? "is-counted" : "")}>
                 {row.stale ? "Räkna om" : row.status === "counted" ? "Räknad" : "Ej räknad"}
               </span>
               <AppIcon name="chevron" width={15} height={15} className="inventory-place-arrow" />
             </button>}
+            {!completed && operations[row.id]?.state === "unknown" &&
+              <button type="button" className="button-secondary w-full" onClick={() => recover(row.id)}>
+                Kontrollera sparresultatet för {row.code}
+              </button>}
           </li>)}
         </ul>
       </section>

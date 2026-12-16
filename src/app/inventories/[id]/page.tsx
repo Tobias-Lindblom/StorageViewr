@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
 import { pageTenant } from "@/lib/server/page-auth";
@@ -36,9 +37,13 @@ export default async function InventoryPage({
       notFound();
     initialLocationVerified = true;
   }
+  const recoveryScope = createHash("sha256")
+    .update([context.organizationId, context.userId, inventory.id].join(":")).digest("hex");
   return (
     <AppShell context={context}>
       <InventoryWorkspace
+        key={recoveryScope}
+        recoveryScope={recoveryScope}
         initial={inventory}
         admin={context.role === "admin"}
         initialLocationId={typeof location === "string" ? location : undefined}
