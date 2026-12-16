@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { forgetCount, pendingCounts, rememberCount } from "./pending-counts";
 import { afterClientPaint, startClientTiming } from "@/lib/client-performance";
 import { PageHeading } from "@/components/page-heading";
@@ -124,7 +124,7 @@ export function InventoryWorkspace({
   const allDiscrepanciesHandled = data.discrepancies.every(row =>
     Boolean(resolutions[discrepancyKey(row.productId, row.locationId)]));
   const place = data.places.find((row) => row.id === placeId);
-  function openPlace(id: string) {
+  const openPlace = useCallback((id: string) => {
     if (finishing.current || completion) return;
     generation.current++;
     setPanelGeneration(generation.current);
@@ -133,7 +133,7 @@ export function InventoryWorkspace({
     setVerifiedPlaceId(null);
     setPlaceId(id);
     setNotice("");
-  }
+  }, [completion]);
   function close() {
     generation.current++;
     setPlaceId(null);
@@ -403,25 +403,9 @@ export function InventoryWorkspace({
         </div>
         <ul className="inventory-place-list">
           {data.places.map(row => <li key={row.id}>
-            {completed ? <CompletedInventoryPlace place={row} establishesBaseline={data.establishesBaseline} /> : <button type="button" className="inventory-place-row" disabled={!!completion} aria-haspopup="dialog"
-              onClick={() => openPlace(row.id)} data-state={row.stale ? "stale" : row.status}>
-              <span className="inventory-place-marker"><AppIcon name="location" width={27} height={27}
-                fill="currentColor" strokeWidth={0} fillRule="evenodd" /></span>
-              <span className="inventory-place-identity">
-                <span>{row.code}</span>
-                <span>{operations[row.id]?.state === "unknown" ? "Sparresultat behöver kontrolleras"
-                  : operations[row.id]?.state === "checking" ? "Kontrollerar sparresultatet…"
-                  : operations[row.id]?.state === "saving" ? "Sparar…"
-                  : operations[row.id]?.error ?? (workspace.uncertainPlaces.includes(row.id) ? "Räkningen har uppdaterats. Verifiera platsen igen." : row.stale ? "Saldot har ändrats" : row.status === "counted"
-                  ? row.completedByName || "Platsen är räknad"
-                  : row.rows.length ? row.rows.length + (row.rows.length === 1 ? " produkt att räkna" : " produkter att räkna")
-                  : "Bekräfta tom plats eller lägg till produkt")}</span>
-              </span>
-              <span className={"inventory-place-badge " + (row.stale ? "is-stale" : row.status === "counted" ? "is-counted" : "")}>
-                {row.stale ? "Räkna om" : row.status === "counted" ? "Räknad" : "Ej räknad"}
-              </span>
-              <AppIcon name="chevron" width={15} height={15} className="inventory-place-arrow" />
-            </button>}
+            {completed ? <CompletedInventoryPlace place={row} establishesBaseline={data.establishesBaseline} /> : <InventoryPlaceButton
+              row={row} openPlace={openPlace} operation={operations[row.id]}
+              disabled={!!completion} uncertain={workspace.uncertainPlaces.includes(row.id)} />}
             {!completed && operations[row.id]?.state === "unknown" &&
               <button type="button" className="button-secondary w-full" onClick={() => recover(row.id)}>
                 Kontrollera sparresultatet för {row.code}
@@ -544,3 +528,33 @@ export function InventoryWorkspace({
     </article>
   );
 }
+
+
+// Untouched places retain their references across partial saves.
+const InventoryPlaceButton = memo(function InventoryPlaceButton({row,openPlace,operation,disabled,uncertain}: {
+  row: InventoryPlace;
+  openPlace: (id: string) => void;
+  operation?: SaveOperation;
+  disabled: boolean;
+  uncertain: boolean;
+}) {
+  return <button type="button" className="inventory-place-row" disabled={disabled} aria-haspopup="dialog"
+  onClick={() => openPlace(row.id)} data-state={row.stale ? "stale" : row.status}>
+  <span className="inventory-place-marker"><AppIcon name="location" width={27} height={27}
+    fill="currentColor" strokeWidth={0} fillRule="evenodd" /></span>
+  <span className="inventory-place-identity">
+    <span>{row.code}</span>
+    <span>{operation?.state === "unknown" ? "Sparresultat behöver kontrolleras"
+      : operation?.state === "checking" ? "Kontrollerar sparresultatet…"
+      : operation?.state === "saving" ? "Sparar…"
+      : operation?.error ?? (uncertain ? "Räkningen har uppdaterats. Verifiera platsen igen." : row.stale ? "Saldot har ändrats" : row.status === "counted"
+      ? row.completedByName || "Platsen är räknad"
+      : row.rows.length ? row.rows.length + (row.rows.length === 1 ? " produkt att räkna" : " produkter att räkna")
+      : "Bekräfta tom plats eller lägg till produkt")}</span>
+  </span>
+  <span className={"inventory-place-badge " + (row.stale ? "is-stale" : row.status === "counted" ? "is-counted" : "")}>
+    {row.stale ? "Räkna om" : row.status === "counted" ? "Räknad" : "Ej räknad"}
+  </span>
+  <AppIcon name="chevron" width={15} height={15} className="inventory-place-arrow" />
+</button>;
+});
